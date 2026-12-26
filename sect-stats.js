@@ -22,10 +22,10 @@ window.SECT_BASE_STATS = {
 
   // 各門派獨立基礎素質（key 對應 SECTS 中的 id）
   sects: {
-    chunyang: { maxHp: 3500, baseDef: 0, baseAtk: 1000, moveTimeLimit: 6.0 }, // 純陽
-    wanhua:   { maxHp: 3500, baseDef: 0, baseAtk: 1000, moveTimeLimit: 6.0 }, // 萬花
-    tiance:   { maxHp: 3500, baseDef: 0, baseAtk: 1000, moveTimeLimit: 6.0 }, // 天策
-    shaolin:  { maxHp: 3500, baseDef: 0, baseAtk: 1000, moveTimeLimit: 6.0 }, // 少林
-    qixiu:    { maxHp: 3500, baseDef: 0, baseAtk: 1000, moveTimeLimit: 6.0 }  // 七秀
+    chunyang: { maxHp: 3500, baseDef: 50, baseAtk: 1200, moveTimeLimit: 6.0 }, // 純陽
+    wanhua:   { maxHp: 3000, baseDef: 0, baseAtk: 1000, moveTimeLimit: 6.0 }, // 萬花
+    tiance:   { maxHp: 4000, baseDef: 0, baseAtk: 1500, moveTimeLimit: 6.0 }, // 天策
+    shaolin:  { maxHp: 4000, baseDef: 200, baseAtk: 900, moveTimeLimit: 6.0 }, // 少林
+    qixiu:    { maxHp: 2500, baseDef: 0, baseAtk: 1300, moveTimeLimit: 6.0 }  // 七秀
   }
 };
