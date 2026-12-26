@@ -11,13 +11,10 @@
   <style>
     :root {
       --ink-deep: #0d0f14;
-      --ink-panel: #161922;
       --gold: #d4af37;
       --gold-bright: #f5d76e;
       --gold-dim: rgba(212, 175, 55, 0.36);
       --parchment: #f5ebd6;
-      --parchment-dim: #cbbfa6;
-      --jade: #2dd4bf;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -54,7 +51,6 @@
     }
     .btn-gold:hover { filter: brightness(1.15); }
     .btn-gold:active { transform: scale(0.96); }
-    .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
 
     .btn-ink {
       background: rgba(23,26,34,0.94);
@@ -131,11 +127,6 @@
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .rev-tag {
-      display: inline-block; padding: 1px 6px; border-radius: 4px;
-      background: linear-gradient(90deg, #b45309, #f5d76e);
-      color: #0e0f13; font-size: 9px; font-weight: 900; letter-spacing: 0.04em;
-    }
   </style>
 </head>
 <body>
@@ -146,7 +137,7 @@
         <div class="absolute inset-0 opacity-20 pointer-events-none" style="background: radial-gradient(circle at 18% 18%, #f5d76e 0%, transparent 45%), radial-gradient(circle at 82% 82%, #2dd4bf 0%, transparent 45%);"></div>
         <div class="text-[10px] tracking-[0.38em] text-[#d4af37] font-medium mb-0.5">大唐開元・五行演武</div>
         <h1 class="font-serif-tc text-[25px] font-black tracking-wider text-[#f5ebd6] drop-shadow">劍網三・五行轉珠錄</h1>
-        <p class="text-[10px] text-[#cbbfa6]/90 mt-0.5">生太極護盾・單體五層點穴炸彈・劍舞迴避與主動回血</p>
+        <p class="text-[10px] text-[#cbbfa6]/90 mt-0.5">老五門各展絕學・氣盾・點穴・三寶・鐵壁・劍舞</p>
         <div class="flex flex-wrap items-center justify-center gap-1.5 mt-2.5">
           <button onclick="openRulesModal('general')" class="btn-ink rounded-lg px-2.5 py-1 text-[11px] font-bold">📖 規則/紀錄</button>
           <button onclick="openQaDrawer()" class="btn-ink rounded-lg px-2.5 py-1 text-[11px] font-bold">🛠️ 測試</button>
@@ -159,7 +150,7 @@
       <div class="shrink-0">
         <div class="flex items-center justify-between mb-1 px-1">
           <h2 class="font-serif-tc text-xs font-bold text-[#f5d76e] tracking-wider">壹・選擇出戰門派（老五門）</h2>
-          <span class="text-[10px] text-[#cbbfa6]/75">攻 1000・血 3500</span>
+          <span id="menu-base-stats" class="text-[10px] text-[#cbbfa6]/75"></span>
         </div>
         <div id="sect-grid" class="grid grid-cols-5 gap-1.5"></div>
         <div id="sect-detail" class="mt-2 rounded-xl parchment-panel p-2.5"></div>
@@ -204,17 +195,17 @@
 
         <!-- 左上：波次與當前鎖定敵人血條 -->
         <div class="absolute top-1.5 left-2 z-20 pointer-events-none">
-          <div id="hud-dungeon-wave" class="bg-[#0e1015]/88 border border-[#d4af37]/45 rounded-lg px-2 py-0.5 font-serif-tc text-[11px] font-bold text-[#f5d76e]">三才陣・第 1/3 波</div>
+          <div id="hud-dungeon-wave" class="bg-[#0e1015]/88 border border-[#d4af37]/45 rounded-lg px-2 py-0.5 font-serif-tc text-[11px] font-bold text-[#f5d76e]">—</div>
           <div class="mt-1 bg-[#0e1015]/90 border border-white/15 rounded-lg px-2 py-1 min-w-[156px]">
             <div class="flex items-center justify-between gap-2 text-[10px]">
-              <span id="target-name" class="font-bold text-[#f5ebd6] truncate">三才巡衛</span>
-              <span id="target-cd-hit" class="text-[9px] font-bold text-[#fca5a5] shrink-0">CD 2・1連</span>
+              <span id="target-name" class="font-bold text-[#f5ebd6] truncate">—</span>
+              <span id="target-cd-hit" class="text-[9px] font-bold text-[#fca5a5] shrink-0"></span>
             </div>
             <div class="mt-0.5 h-1.5 bg-black/75 rounded-full overflow-hidden border border-white/10">
               <div id="target-hp-bar" class="h-full bg-gradient-to-r from-[#b91c1c] to-[#f97316] transition-all duration-200" style="width:100%;"></div>
             </div>
             <div class="flex justify-between text-[9px] text-[#cbbfa6] mt-0.5">
-              <span id="target-hp-text" class="tabular-nums">8000 / 8000</span>
+              <span id="target-hp-text" class="tabular-nums">— / —</span>
               <span id="target-statuses" class="text-[#f5d76e] font-bold"></span>
             </div>
           </div>
@@ -237,9 +228,9 @@
         <!-- 玩家血條 + 資源徽章 -->
         <div class="flex flex-col gap-1">
           <div class="flex items-center justify-between text-[10px] gap-1">
-            <span id="player-sect-badge" class="font-serif-tc font-bold text-[#f5d76e] truncate">純陽（金）</span>
-            <span id="hud-turn-info" class="text-[9px] text-[#cbbfa6]/80">第 1 回合｜金→木→土→水→火→金</span>
-            <span id="player-hp-text" class="font-bold text-[#86efac] tabular-nums shrink-0">3500 / 3500</span>
+            <span id="player-sect-badge" class="font-serif-tc font-bold text-[#f5d76e] truncate">—</span>
+            <span id="hud-turn-info" class="text-[9px] text-[#cbbfa6]/80"></span>
+            <span id="player-hp-text" class="font-bold text-[#86efac] tabular-nums shrink-0">— / —</span>
           </div>
           <div id="player-hp-wrap" class="relative h-3.5 bg-black/80 rounded-full overflow-hidden border border-[#d4af37]/40 transition-all">
             <div id="player-hp-bar" class="h-full bg-gradient-to-r from-[#15803d] via-[#22c55e] to-[#86efac] transition-all duration-200" style="width:100%;"></div>
@@ -270,9 +261,10 @@
       <div class="flex-1 flex flex-col bg-[#0c0e12] px-2 pt-1 pb-1.5 min-h-0">
         <div class="shrink-0 mb-1 flex items-center gap-2">
           <div class="flex-1 h-2 bg-[#1a1f28] rounded-full overflow-hidden border border-[#d4af37]/30">
-            <div id="timer-bar" class="h-full bg-gradient-to-r from-[#d4af37] via-[#f5d76e] to-[#fff5c7] transition-[width] duration-75" style="width:100%;"></div>
+            <div id="timer-bar" class="h-full bg-gradient-to-r from-[#d4af37] via-[#f5d76e] to-[#fff5c7]" style="width:100%;"></div>
           </div>
-          <span id="timer-text" class="text-[10px] font-bold text-[#f5d76e] tabular-nums w-8 text-right">6.0s</span>
+          <span id="timer-mod-badge" class="hidden text-[9px] font-bold px-1 py-0.5 rounded border shrink-0 tabular-nums"></span>
+          <span id="timer-text" class="text-[10px] font-bold text-[#f5d76e] tabular-nums min-w-[2.4rem] text-right">6.0s</span>
         </div>
         <div id="live-trigger-strip" class="h-4 shrink-0 flex items-center gap-1 overflow-hidden mb-1 text-[9px] font-bold text-[#f5d76e]"></div>
 
@@ -339,58 +331,7 @@
               <span>主動直傷吃 Combo（萬花玉石固定不吃）</span>
             </label>
           </div>
-          <div class="text-[10px] text-[#cbbfa6] bg-[#0d1117] rounded-lg p-2 font-mono">
-            baseAtk = 1000 ｜ maxHp = 3500 ｜ baseHeal = 280 ｜ Combo倍率 = 1 + Combo×0.1（疾如風 +0.15）
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-          <!-- 萬花 -->
-          <div class="rounded-xl bg-[#191e27] border border-[#a855f7]/50 p-2.5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="font-bold text-[#d8b4fe]">萬花・陽明指 & 玉石</span>
-              <span class="rev-tag">最新修訂</span>
-            </div>
-            <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mb-1.5 space-y-0.5">
-              <div>10~11顆：N=1 → 隨機 0、1 層</div>
-              <div>12~17顆：N=2 → 隨機 0、1、2 層</div>
-              <div>18顆以上：N=3 → 隨機 0、1、2、3 層</div>
-            </div>
-            <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded space-y-0.5">
-              <div class="text-[#f5d76e]">30,000 HP 高血主目標試算：</div>
-              <div>3層 (60%)：1,000 + 18,000 = <b>19,000</b></div>
-              <div>4層 (80%)：1,000 + 24,000 = <b>25,000</b></div>
-              <div>5層(100%)：1,000 + 30,000 = <b>31,000</b></div>
-            </div>
-          </div>
-
-          <!-- 純陽 -->
-          <div class="rounded-xl bg-[#191e27] border border-[#2dd4bf]/45 p-2.5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="font-bold text-[#2dd4bf]">純陽・兩儀 & 生太極</span>
-              <span class="rev-tag">最新修訂</span>
-            </div>
-            <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px] mb-1.5">
-              <div class="bg-[#0d1117] p-1 rounded">3氣:<b>7,500</b></div>
-              <div class="bg-[#0d1117] p-1 rounded">4氣:<b>12,000</b></div>
-              <div class="bg-[#0d1117] p-1 rounded">5氣:<b>17,500</b></div>
-            </div>
-            <p class="text-[10px] text-[#cbbfa6]">施放展開/刷新【生太極】（不可疊加，3T，跨波次保留）：護盾 25% maxHp (875)；破盾即消失；到期剩盾 × 4 回血。</p>
-          </div>
-
-          <!-- 七秀 -->
-          <div class="rounded-xl bg-[#191e27] border border-[#f472b6]/45 p-2.5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="font-bold text-[#f472b6]">七秀・迴避 & 江海回血</span>
-              <span class="rev-tag">最新修訂</span>
-            </div>
-            <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mb-1">
-              迴避率：每層 5%（1~10層 = 5%~<b>50%</b>）
-            </div>
-            <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded">
-              江海回血：5~10層 = 50%~<b>100%</b> (1,750~3,500)
-            </div>
-          </div>
+          <div id="rm-base-params" class="text-[10px] text-[#cbbfa6] bg-[#0d1117] rounded-lg p-2 font-mono"></div>
         </div>
 
         <div id="rm-skills-table" class="flex flex-col gap-2"></div>
@@ -424,7 +365,15 @@
           </div>
         </div>
         <div>
-          <div class="text-[10px] text-[#d8b4fe] font-bold mb-1">萬花專屬（單體 5 層點穴 / 轉火 / 首消 10·12·18 擺盤）</div>
+          <div class="text-[10px] text-[#38bdf8] font-bold mb-1">轉珠時間測試（敵方扣秒 / Buff 加秒）</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="qaAddMoveTimeMod(-2.0, 2, '遲緩')" class="btn-ink rounded-lg py-1.5 font-bold border-rose-400/60 text-rose-200">時間 -2s (2T)</button>
+            <button onclick="qaAddMoveTimeMod(2.0, 2, '疾步')" class="btn-ink rounded-lg py-1.5 font-bold border-emerald-400/60 text-emerald-200">時間 +2s (2T)</button>
+            <button onclick="qaClearMoveTimeMods()" class="btn-ink rounded-lg py-1.5 font-bold">清除時間效果</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#d8b4fe] font-bold mb-1">萬花專屬</div>
           <div class="grid grid-cols-2 md:grid-cols-3 gap-1.5">
             <button onclick="qaSetAcupoint(3)" class="btn-gold rounded-lg py-1.5 font-bold">設主目標點穴 3 層</button>
             <button onclick="qaSetAcupoint(5)" class="btn-gold rounded-lg py-1.5 font-bold">設主目標點穴 5 層</button>
@@ -435,7 +384,7 @@
           </div>
         </div>
         <div>
-          <div class="text-[10px] text-[#2dd4bf] font-bold mb-1">純陽專屬（氣 / 鎮山河 / 生太極破盾）</div>
+          <div class="text-[10px] text-[#2dd4bf] font-bold mb-1">純陽專屬</div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-1.5">
             <button onclick="qaSetQi(3)" class="btn-ink rounded-lg py-1.5 font-bold">設氣 3</button>
             <button onclick="qaSetQi(5)" class="btn-gold rounded-lg py-1.5 font-bold">設氣 5</button>
@@ -444,7 +393,7 @@
           </div>
         </div>
         <div>
-          <div class="text-[10px] text-[#f472b6] font-bold mb-1">七秀專屬（劍舞 / 迴避檢定）</div>
+          <div class="text-[10px] text-[#f472b6] font-bold mb-1">七秀專屬</div>
           <div class="grid grid-cols-3 gap-1.5">
             <button onclick="qaSetJianwu(5)" class="btn-ink rounded-lg py-1.5 font-bold">設劍舞 5 層</button>
             <button onclick="qaSetJianwu(10)" class="btn-gold rounded-lg py-1.5 font-bold">設劍舞 10 層</button>
@@ -574,6 +523,9 @@
 
   <div id="toast">已儲存</div>
 
+  <!-- 外部各門派基礎素質設定檔（GitHub Pages / 本機皆相容；若遺失會自動退回內建 PLAYER_DEFAULTS） -->
+  <script src="./sect-stats.js" onerror="window.__SECT_STATS_LOAD_FAILED = true;"></script>
+
   <script>
     /* =========================================================================
      * 1. 五行與珠子定義
@@ -598,6 +550,52 @@
     /* =========================================================================
      * 2. 單一資料來源 (Single Source of Truth)：五門派與技能定義
      * ========================================================================= */
+    const MOVE_TIME_MIN = 1.0;  // 轉珠時間最低保底（避免敵方扣秒扣到無法操作）
+    const MOVE_TIME_MAX = 30.0; // 轉珠時間上限保護
+
+    // 內建通用預設值（當外部 sect-stats.js 無法讀取或缺漏欄位時使用）
+    const PLAYER_DEFAULTS = {
+      baseAtk: 1000,
+      baseDef: 0,
+      maxHp: 3500,
+      baseHeal: 280,
+      moveTimeLimit: 6.0
+    };
+
+    function toSafeNumber(val, fallback, minVal) {
+      if (val === null || val === undefined || typeof val === 'boolean') return fallback;
+      if (typeof val === 'string' && val.trim() === '') return fallback;
+      const n = Number(val);
+      return Number.isFinite(n) && n >= minVal ? n : fallback;
+    }
+
+    function getSectBaseStats(sectId) {
+      const ext = (!window.__SECT_STATS_LOAD_FAILED && window.SECT_BASE_STATS && typeof window.SECT_BASE_STATS === 'object')
+        ? window.SECT_BASE_STATS
+        : null;
+      const extDefaults = (ext && ext.defaults && typeof ext.defaults === 'object') ? ext.defaults : {};
+      const extSect = (ext && ext.sects && ext.sects[sectId] && typeof ext.sects[sectId] === 'object')
+        ? ext.sects[sectId]
+        : null;
+
+      // 合併優先順序：門派獨立值 > 外部 defaults > 內建 PLAYER_DEFAULTS
+      const pick = (key, minVal) => {
+        const baseFallback = PLAYER_DEFAULTS[key];
+        const dVal = toSafeNumber(extDefaults[key], baseFallback, minVal);
+        return extSect ? toSafeNumber(extSect[key], dVal, minVal) : dVal;
+      };
+
+      const source = !ext ? 'fallback' : (extSect ? 'external' : 'partial');
+      return {
+        maxHp: Math.round(pick('maxHp', 1)),
+        baseDef: Math.max(0, Math.round(pick('baseDef', 0))),
+        baseAtk: Math.round(pick('baseAtk', 1)),
+        moveTimeLimit: Math.max(MOVE_TIME_MIN, Math.min(MOVE_TIME_MAX, pick('moveTimeLimit', 0.1))),
+        baseHeal: Math.round(pick('baseHeal', 0)),
+        source
+      };
+    }
+
     const SECTS = [
       {
         id: 'chunyang', name: '純陽', element: 'metal', spriteKey: 'sect_chunyang',
@@ -606,10 +604,10 @@
         resourceDesc: '氣（0~5格）；狀態：鎮山河無敵（1T）、生太極氣場（3T，跨波次保留，不可疊加）。',
         skills: [
           { name: '太極無極', type: '被動', cond: '2種以上屬性珠合計 ≥ 10顆', desc: '1.5倍傷害（吃Combo），+1氣' },
-          { name: '兩儀化形', type: '主動', rev: true, cond: '氣 ≥ 3格', desc: '消耗全部氣N，直傷 (baseAtk×N)×(1+N×0.5)，並展開/刷新【生太極】(護盾 25% maxHp = 875，3T，到期剩盾×4回血)' },
+          { name: '兩儀化形', type: '主動', cond: '氣 ≥ 3格', desc: ({ maxHp }) => `消耗全部氣N，直傷 (baseAtk×N)×(1+N×0.5)，並展開/刷新【生太極】(護盾 25% maxHp = ${Math.round(maxHp * 0.25).toLocaleString()}，3T，到期剩盾×4回血)` },
           { name: '鎮山河',   type: '被動', cond: '全版面 30/30 格消除', desc: '無敵 1 回合（護盾不受損）' }
         ],
-        activeName: '兩儀化形', maxCd: 0
+        activeName: '兩儀化形'
       },
       {
         id: 'wanhua', name: '萬花', element: 'wood', spriteKey: 'sect_wanhua',
@@ -617,11 +615,11 @@
         primaryColor: '#a855f7', secondaryColor: '#581c87', accentColor: '#e9d5ff',
         resourceDesc: '點穴（上限5層、全場限1目標、2T）；春泥護花（0~5層，每層減傷15%、受擊逐段扣層回10%血）。',
         skills: [
-          { name: '陽明指',   type: '被動', rev: true, cond: '首消(不含天降)非心珠 ≥ 10顆', desc: '1.0倍傷害（吃Combo），隨機 0~N 層點穴，N = min(3, floor(顆數/6))。轉火骰到0層保留原目標層數；同目標骰到0層刷新至2T' },
-          { name: '春泥護花', type: '被動', cond: '消心珠 + 其他珠合計 ≥ 5 Combo', desc: '+1層春泥（上限5；每段受擊先減傷、扣1層、回10% maxHp = 350）' },
-          { name: '玉石俱焚', type: '主動', rev: true, cond: '場上有敵人點穴 ≥ 3層（無CD）', desc: '對全場敵人造成 baseAtk + 主目標當前HP×(層數×20%) 固定範圍傷害並清空點穴（不吃Combo/五行/Buff）' }
+          { name: '陽明指',   type: '被動', cond: '首消(不含天降)非心珠 ≥ 10顆', desc: '1.0倍傷害（吃Combo），隨機 0~N 層點穴，N = min(3, floor(顆數/6))。轉火骰到0層保留原目標層數；同目標骰到0層刷新至2T' },
+          { name: '春泥護花', type: '被動', cond: '消心珠 + 其他珠合計 ≥ 5 Combo', desc: ({ maxHp }) => `+1層春泥（上限5；每段受擊先減傷、扣1層、回10% maxHp = ${Math.round(maxHp * 0.10).toLocaleString()}）` },
+          { name: '玉石俱焚', type: '主動', cond: '場上有敵人點穴 ≥ 3層（無CD）', desc: '對全場敵人造成 baseAtk + 主目標當前HP×(層數×20%) 固定範圍傷害並清空點穴（不吃Combo/五行/Buff）' }
         ],
-        activeName: '玉石俱焚', maxCd: 0
+        activeName: '玉石俱焚'
       },
       {
         id: 'tiance', name: '天策', element: 'fire', spriteKey: 'sect_tiance',
@@ -655,11 +653,27 @@
         skills: [
           { name: '劍主天地', type: '被動', cond: '2種以上屬性珠 ≥ 8顆 或 ≥ 4 Combo', desc: '1.1倍傷害（吃Combo），+1層劍舞印記' },
           { name: '玳弦急曲', type: '被動', cond: '首消(不含天降)單串 ≥ 5顆', desc: '0.8×2段（共1.6倍，吃Combo），不疊劍舞' },
-          { name: '江海凝光', type: '主動', rev: true, cond: '劍舞 ≥ 5層', desc: '耗盡全部劍舞N層：立即回復 N×10% maxHp（50%~100%），並於接下來3T追擊 N次 baseAtk×1.0' }
+          { name: '江海凝光', type: '主動', cond: '劍舞 ≥ 5層', desc: '耗盡全部劍舞N層：立即回復 N×10% maxHp（50%~100%），並於接下來3T追擊 N次 baseAtk×1.0' }
         ],
-        activeName: '江海凝光', maxCd: 0
+        activeName: '江海凝光'
       }
     ];
+
+    function getSkillStatsCtx() {
+      const inBattle = state.screen === 'battle' && !!state.player;
+      const fallback = getSectBaseStats(state.selectedSectId);
+      return {
+        baseAtk: inBattle ? state.baseAtk : fallback.baseAtk,
+        baseDef: inBattle ? state.baseDef : fallback.baseDef,
+        maxHp: inBattle ? state.player.maxHp : fallback.maxHp,
+        baseHeal: inBattle ? state.baseHeal : fallback.baseHeal,
+        moveTimeLimit: inBattle ? state.baseMoveTimeLimit : fallback.moveTimeLimit
+      };
+    }
+
+    function formatSkillDesc(sk) {
+      return typeof sk.desc === 'function' ? sk.desc(getSkillStatsCtx()) : sk.desc;
+    }
 
     /* 尋找當前場上唯一帶有點穴的敵人 */
     function getAcupointEnemy() {
@@ -712,7 +726,7 @@
           ok: false,
           stateText: `點穴 ${stacks}/3`,
           sub1: `需點穴 ≥ 3 層（目前 ${stacks}/5${marked ? ` · ${marked.enemy.name}` : ''}）`,
-          sub2: `全場限1目標；引爆公式：1,000 + 主目標當前HP×(層數×20%)`
+          sub2: `全場限1目標；引爆公式：${state.baseAtk.toLocaleString()} + 主目標當前HP×(層數×20%)`
         };
       }
 
@@ -861,7 +875,7 @@
      * ========================================================================= */
     const DEFAULT_DUNGEONS = [
       {
-        id: 'sancai', name: '三才陣', subtitle: '高血首領＋低血連擊小怪（驗證萬花炸彈戰術）', bgTheme: 'courtyard',
+        id: 'sancai', name: '三才陣', subtitle: '高血首領＋低血連擊小怪', bgTheme: 'courtyard',
         waves: [
           { waveNo: 1, title: '前鋒哨站', enemies: [
             { id: 'sc_1a', name: '神策統領', element: 'metal', hp: 20000, atk: 520, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' },
@@ -912,7 +926,7 @@
       }
     ];
 
-    const STORAGE_KEY = 'jx3_orb_rpg_dungeons_v4';
+    const STORAGE_KEY = 'jx3_orb_rpg_dungeons';
     let DUNGEONS_DATA = (() => {
       try { const r = localStorage.getItem(STORAGE_KEY); if (r) { const p = JSON.parse(r); if (Array.isArray(p) && p.length) return p; } } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_DUNGEONS));
@@ -970,11 +984,15 @@
       lastTurnCombo: 0,
       enemies: [],
       targetEnemyIndex: 0,
-      baseAtk: 1000,
-      baseHeal: 280,
-      moveTimeLimit: 6.0,
-      moveTimeLeft: 6.0,
+      baseAtk: PLAYER_DEFAULTS.baseAtk,
+      baseDef: PLAYER_DEFAULTS.baseDef,
+      baseHeal: PLAYER_DEFAULTS.baseHeal,
+      baseMoveTimeLimit: PLAYER_DEFAULTS.moveTimeLimit,
+      moveTimeMods: [], // 轉珠秒數增減效果：{ id, label, delta, turns, clearOnWave, sourceEnemyIndex, skipDecayThisTurn }
+      moveTimeLimit: PLAYER_DEFAULTS.moveTimeLimit,
+      moveTimeLeft: PLAYER_DEFAULTS.moveTimeLimit,
       moveTimerStarted: false,
+      moveDeadlineMs: 0, // 第一次跨珠當下寫入的 performance.now() 結束時間戳
       isAnimating: false,
       phase: 'idle',
       board: [],
@@ -984,9 +1002,126 @@
       player: null
     };
 
-    function createInitialPlayer(sect) {
+    let moveTimeoutId = null;
+    function clearMoveTimeout() {
+      if (moveTimeoutId !== null) {
+        clearTimeout(moveTimeoutId);
+        moveTimeoutId = null;
+      }
+    }
+    function scheduleMoveTimeout(deadlineMs) {
+      clearMoveTimeout();
+      const delay = Math.max(0, deadlineMs - performance.now());
+      moveTimeoutId = setTimeout(() => {
+        moveTimeoutId = null;
+        if (state.screen === 'battle' && state.phase === 'dragging' && state.moveTimerStarted) {
+          state.moveTimeLeft = 0;
+          updateTimerHud();
+          finishDrag();
+        }
+      }, delay + 10);
+    }
+
+    function getMoveTimeBreakdown() {
+      const base = (state.screen === 'battle' && state.player && Number.isFinite(state.baseMoveTimeLimit))
+        ? state.baseMoveTimeLimit
+        : getSectBaseStats(state.selectedSectId).moveTimeLimit;
+      const delta = (state.moveTimeMods || []).reduce((sum, m) => sum + (Number(m.delta) || 0), 0);
+      const total = Math.max(MOVE_TIME_MIN, Math.min(MOVE_TIME_MAX, base + delta));
+      return { base, delta, total, mods: state.moveTimeMods || [] };
+    }
+    const getEffectiveMoveTimeLimit = () => getMoveTimeBreakdown().total;
+
+    function syncMoveTimeLimit(resetLeft = false) {
+      state.moveTimeLimit = getEffectiveMoveTimeLimit();
+      if (resetLeft || !state.moveTimerStarted) {
+        state.moveTimeLeft = state.moveTimeLimit;
+      }
+    }
+
+    // 新增或刷新回合型轉珠秒數增減（delta 為負代表減少、為正代表增加；turns 可為 Infinity 代表常駐）
+    // skipDecayThisTurn 若未指定，在敵方回合施放時自動為 true，避免當回合末立刻扣 1 回合
+    function addMoveTimeMod({ id, label = '轉珠時間修正', delta = 0, turns = 1, clearOnWave = false, sourceEnemyIndex = null, skipDecayThisTurn = null }) {
+      const d = Number(delta) || 0;
+      if (d === 0) return;
+      const modId = id || `${label}_${Date.now()}`;
+      const skipDecay = skipDecayThisTurn === null ? (state.phase === 'enemy_attack') : !!skipDecayThisTurn;
+      const next = { id: modId, label, delta: d, turns, clearOnWave, sourceEnemyIndex, skipDecayThisTurn: skipDecay };
+      const idx = state.moveTimeMods.findIndex(m => m.id === modId);
+      if (idx >= 0) state.moveTimeMods[idx] = next;
+      else state.moveTimeMods.push(next);
+
+      syncMoveTimeLimit(!state.moveTimerStarted);
+      const sign = d > 0 ? '+' : '';
+      const turnText = Number.isFinite(turns) ? `${turns}T` : '常駐';
+      addLog(`<span class="${d < 0 ? 'text-rose-300' : 'text-emerald-300'}">[轉珠時間] ${label}</span>：${sign}${d.toFixed(1)}s（${turnText}）→ 目前上限 <b>${state.moveTimeLimit.toFixed(1)}s</b>`);
+      updateHud();
+    }
+
+    function removeMoveTimeMod(id) {
+      const before = state.moveTimeMods.length;
+      state.moveTimeMods = state.moveTimeMods.filter(m => m.id !== id);
+      if (state.moveTimeMods.length !== before) {
+        syncMoveTimeLimit(!state.moveTimerStarted);
+        updateHud();
+      }
+    }
+
+    function clearMoveTimeMods({ clearOnWaveOnly = false } = {}) {
+      state.moveTimeMods = clearOnWaveOnly ? state.moveTimeMods.filter(m => !m.clearOnWave) : [];
+      syncMoveTimeLimit(!state.moveTimerStarted);
+    }
+
+    // 即時增減「本次進行中拖曳」的剩餘秒數（例如盤中即時干擾／機關）；回合前增減請改用 addMoveTimeMod()
+    function adjustActiveMoveTime(deltaSeconds, reason = '') {
+      const d = Number(deltaSeconds) || 0;
+      if (d === 0 || state.phase !== 'dragging' || !state.moveTimerStarted) return;
+      const nowMs = performance.now();
+      state.moveDeadlineMs += d * 1000;
+      const left = Math.max(0, (state.moveDeadlineMs - nowMs) / 1000);
+      if (left > state.moveTimeLimit) state.moveTimeLimit = left;
+      state.moveTimeLeft = left;
+      scheduleMoveTimeout(state.moveDeadlineMs);
+      updateTimerHud();
+      if (reason) addLog(`<span class="${d < 0 ? 'text-rose-300' : 'text-emerald-300'}">[即時時間變動] ${reason}</span>：${d > 0 ? '+' : ''}${d.toFixed(1)}s`);
+      if (left <= 0) finishDrag();
+    }
+
+    function updateTimerHud() {
+      const bar = document.getElementById('timer-bar');
+      const txt = document.getElementById('timer-text');
+      const badge = document.getElementById('timer-mod-badge');
+      if (!bar || !txt) return;
+      const pct = state.moveTimeLimit > 0 ? Math.max(0, Math.min(100, (state.moveTimeLeft / state.moveTimeLimit) * 100)) : 0;
+      bar.style.width = `${pct}%`;
+      txt.textContent = `${Math.max(0, state.moveTimeLeft).toFixed(1)}s`;
+
+      const { delta, mods } = getMoveTimeBreakdown();
+      if (badge) {
+        if (Math.abs(delta) > 0.001) {
+          badge.classList.remove('hidden');
+          badge.textContent = `${delta > 0 ? '+' : ''}${delta.toFixed(1)}s`;
+          badge.className = delta < 0
+            ? 'text-[9px] font-bold px-1 py-0.5 rounded border shrink-0 tabular-nums bg-rose-950/90 border-rose-400/70 text-rose-200'
+            : 'text-[9px] font-bold px-1 py-0.5 rounded border shrink-0 tabular-nums bg-emerald-950/90 border-emerald-400/70 text-emerald-200';
+          badge.title = mods.map(m => `${m.label} ${m.delta > 0 ? '+' : ''}${m.delta.toFixed(1)}s${Number.isFinite(m.turns) ? `(${m.turns}T)` : ''}`).join('、');
+        } else {
+          badge.classList.add('hidden');
+          badge.title = '';
+        }
+      }
+    }
+
+    function createInitialPlayer(sect, sectStats = getSectBaseStats(sect.id)) {
       return {
-        sect, hp: 3500, maxHp: 3500, activeCd: 0,
+        sect,
+        hp: sectStats.maxHp,
+        maxHp: sectStats.maxHp,
+        baseAtk: sectStats.baseAtk,
+        baseDef: sectStats.baseDef,
+        baseHeal: sectStats.baseHeal,
+        baseMoveTimeLimit: sectStats.moveTimeLimit,
+        activeCd: 0,
         qi: 0, invincibleTurns: 0, shengTaiJi: null,
         chunniStacks: 0,
         shouTurns: 0, hanTurns: 0, jiTurns: 0, undyingTurns: 0,
@@ -1013,6 +1148,12 @@
      * 7. 開場畫面渲染
      * ========================================================================= */
     function renderMenu() {
+      const baseStatsEl = document.getElementById('menu-base-stats');
+      const selStats = getSectBaseStats(state.selectedSectId);
+      if (baseStatsEl) {
+        const srcTag = selStats.source === 'fallback' ? '（預設）' : selStats.source === 'partial' ? '（部分預設）' : '';
+        baseStatsEl.textContent = `攻 ${selStats.baseAtk}・防 ${selStats.baseDef}・血 ${selStats.maxHp}・轉 ${selStats.moveTimeLimit.toFixed(1)}s${srcTag}`;
+      }
       const grid = document.getElementById('sect-grid'); grid.innerHTML = '';
       SECTS.forEach(s => {
         const active = s.id === state.selectedSectId, e = ELEMENTS[s.element];
@@ -1039,8 +1180,7 @@
           ${s.skills.map(sk => `
             <div class="bg-[#0e1117]/80 border border-white/10 rounded-lg px-2 py-1 text-[10px]">
               <span class="font-bold ${sk.type === '主動' ? 'text-[#f5d76e]' : 'text-[#86efac]'}">[${sk.type}] ${sk.name}</span>
-              ${sk.rev ? '<span class="rev-tag ml-1">最新修訂</span>' : ''}
-              <span class="text-[#cbbfa6]/80">（${sk.cond}）</span>：${sk.desc}
+              <span class="text-[#cbbfa6]/80">（${sk.cond}）</span>：${formatSkillDesc(sk)}
             </div>`).join('')}
         </div>`;
 
@@ -1074,13 +1214,21 @@
 
     function startBattleWith(sect, dungeon) {
       ensureAudio(); playSkillSound();
+      const sectStats = getSectBaseStats(sect.id);
       state.screen = 'battle'; state.currentDungeon = JSON.parse(JSON.stringify(dungeon));
       state.waveIndex = 0; state.turnCount = 1; state.lastTurnCombo = 0;
-      state.player = createInitialPlayer(sect);
+      state.baseAtk = sectStats.baseAtk;
+      state.baseDef = sectStats.baseDef;
+      state.baseHeal = sectStats.baseHeal;
+      state.baseMoveTimeLimit = sectStats.moveTimeLimit;
+      state.moveTimeMods = [];
+      state.player = createInitialPlayer(sect, sectStats);
       state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = [];
-      state.moveTimerStarted = false; state.moveTimeLeft = state.moveTimeLimit;
+      state.moveTimerStarted = false; state.moveDeadlineMs = 0; clearMoveTimeout();
+      syncMoveTimeLimit(true);
       combatLog = [];
-      addLog(`<span class="text-[#f5d76e]">【開戰】</span>門派 <b>${sect.name}</b>｜關卡 <b>${dungeon.name}</b>｜baseAtk ${state.baseAtk}｜maxHp ${state.player.maxHp}`);
+      const srcLabel = sectStats.source === 'fallback' ? '內建預設值' : sectStats.source === 'partial' ? 'sect-stats.js(部分預設)' : 'sect-stats.js';
+      addLog(`<span class="text-[#f5d76e]">【開戰】</span>門派 <b>${sect.name}</b>｜關卡 <b>${dungeon.name}</b>｜攻 ${state.baseAtk}｜防 ${state.baseDef}｜血 ${state.player.maxHp}｜轉 ${state.moveTimeLimit.toFixed(1)}s｜來源 ${srcLabel}`);
       document.getElementById('menu-screen').classList.add('hidden');
       document.getElementById('battle-screen').classList.remove('hidden');
       document.getElementById('result-overlay').classList.add('hidden');
@@ -1090,7 +1238,12 @@
 
     function restartCurrentBattle() { if (state.currentDungeon && state.player) startBattleWith(state.player.sect, state.currentDungeon); }
     function backToMenu() {
-      state.screen = 'menu'; state.phase = 'idle'; state.isAnimating = false; state.dragging = null; state.moveTimerStarted = false;
+      clearMoveTimeout();
+      state.screen = 'menu'; state.phase = 'idle'; state.isAnimating = false; state.dragging = null;
+      state.player = null;
+      state.moveTimerStarted = false; state.moveDeadlineMs = 0;
+      state.moveTimeMods = [];
+      syncMoveTimeLimit(true);
       document.getElementById('battle-screen').classList.add('hidden');
       document.getElementById('menu-screen').classList.remove('hidden');
       document.getElementById('result-overlay').classList.add('hidden');
@@ -1099,6 +1252,7 @@
 
     function loadWave(idx) {
       state.waveIndex = idx;
+      clearMoveTimeMods({ clearOnWaveOnly: true }); // 過波清除綁定波次／敵方的時間減益
       const w = state.currentDungeon.waves[idx];
       state.enemies = (w.enemies || []).map(e => ({
         ...e, maxHp: Math.max(1, Number(e.hp)||5000), hp: Math.max(1, Number(e.hp)||5000),
@@ -1107,6 +1261,8 @@
         acupoint: 0, acupointTurns: 0, refreshedThisTurn: false,
         atkDownStacks: 0, atkDownTurns: 0, stunTurns: 0, hurtFlash: 0, lunge: 0, alive: true
       }));
+      // 未來若關卡 JSON 設定 w.moveTimeDelta，可於此呼叫 addMoveTimeMod({ id: `wave_${idx}`, label: '場地壓制', delta: w.moveTimeDelta, turns: Infinity, clearOnWave: true })
+      syncMoveTimeLimit(true);
       state.targetEnemyIndex = 0;
       showStageBanner(`第 ${idx+1}/${state.currentDungeon.waves.length} 波・${w.title||'迎敵'}`);
       updateHud();
@@ -1234,9 +1390,7 @@
         avWrap.appendChild(card);
       });
 
-      const pct = Math.max(0, Math.min(100, (state.moveTimeLeft/state.moveTimeLimit)*100));
-      document.getElementById('timer-bar').style.width = `${pct}%`;
-      document.getElementById('timer-text').textContent = `${Math.max(0, state.moveTimeLeft).toFixed(1)}s`;
+      updateTimerHud();
     }
 
     /* =========================================================================
@@ -1294,14 +1448,14 @@
         spawnVfx('wood', w * 0.72, h * 0.56, 1.5);
 
       } else if (p.sect.id === 'tiance') {
-        p.undyingTurns = 2; p.shouTurns = 2; p.hanTurns = 2; p.jiTurns = 2; p.activeCd = p.sect.maxCd;
+        p.undyingTurns = 2; p.shouTurns = 2; p.hanTurns = 2; p.jiTurns = 2; p.activeCd = p.sect.maxCd || 0;
         playSkillSound(); spawnVfx('fire', w * 0.25, h * 0.58, 1.2);
         spawnFloatText(w * 0.25, h * 0.48, '嘯如虎！不死+三寶', '#facc15', 17);
         showStageBanner('嘯如虎！不死2回合＋三寶全開');
         addLog(`<span class="text-red-300">[主動] 嘯如虎</span>：不死(2T)＋守如山/撼如雷/疾如風(2T)，CD 6`);
 
       } else if (p.sect.id === 'shaolin') {
-        const stunT = Math.min(3, p.channa); p.channa = 0; p.activeCd = p.sect.maxCd;
+        const stunT = Math.min(3, p.channa); p.channa = 0; p.activeCd = p.sect.maxCd || 0;
         const dmg = Math.round(effAtk * 1.5 * activeComboMult);
         playSkillSound();
         const t = state.enemies[state.targetEnemyIndex];
@@ -1388,7 +1542,9 @@
     const sleep = ms => new Promise(res => setTimeout(res, ms));
 
     async function resolveTurn() {
-      state.isAnimating = true; state.phase = 'resolving'; state.dragging = null; state.moveTimerStarted = false;
+      clearMoveTimeout();
+      state.isAnimating = true; state.phase = 'resolving'; state.dragging = null;
+      state.moveTimerStarted = false; state.moveDeadlineMs = 0;
       const tel = { initialNonHeartOrbs: 0, initialMaxSingleGroup: 0, clearedAll30InTurn: false, totalColorsMatched: new Set(), totalNonHeartOrbs: 0, totalHeartOrbs: 0, heartCleared: false, comboCount: 0 };
       let step = 0;
       const cOv = document.getElementById('combo-overlay'), cTx = document.getElementById('combo-text');
@@ -1422,12 +1578,13 @@
       }
       cOv.classList.add('hidden');
       state.lastTurnCombo = tel.comboCount;
-      state.moveTimeLeft = state.moveTimeLimit;
+      syncMoveTimeLimit(true);
 
       await executeTurnCombat(tel);
       if (state.enemies.every(e => !e.alive)) { await handleWaveCleared(); return; }
       await executeEnemyTurn();
       endOfTurnDecay();
+      syncMoveTimeLimit(true); // 回合末時間效果消散後，立即刷新下回合轉珠上限與顯示
       state.turnCount++;
       if (state.player.hp <= 0) { state.phase = 'defeat'; playDefeatSound(); showResult(false); }
       else state.phase = 'idle';
@@ -1596,8 +1753,13 @@
       if (p.shouTurns > 0) dmg *= 0.8;
       const hadChunni = p.chunniStacks > 0;
       if (hadChunni) dmg *= (1 - p.chunniStacks * 0.15);
-      let hpDmg = Math.max(1, Math.round(dmg));
       const notes = [];
+      const defVal = Math.max(0, Number(p.baseDef) || 0);
+      if (defVal > 0) {
+        dmg -= defVal;
+        notes.push(`防禦-${defVal}`);
+      }
+      let hpDmg = Math.max(1, Math.round(dmg));
 
       // 4. 萬花春泥扣層回血
       if (hadChunni) {
@@ -1684,6 +1846,17 @@
       if (p.undyingTurns > 0) p.undyingTurns--;
       if (p.wuxiangTurns > 0) p.wuxiangTurns--;
       if (p.jianghaiTurns > 0) { p.jianghaiTurns--; if (p.jianghaiTurns === 0) p.jianghaiStacks = 0; }
+      if (state.moveTimeMods.length > 0) {
+        const kept = [];
+        state.moveTimeMods.forEach(m => {
+          if (!Number.isFinite(m.turns)) { kept.push(m); return; }
+          if (m.skipDecayThisTurn) { m.skipDecayThisTurn = false; kept.push(m); return; }
+          m.turns--;
+          if (m.turns > 0) kept.push(m);
+          else addLog(`<span class="text-[#cbbfa6]">[轉珠時間消散]</span> ${m.label} 結束`);
+        });
+        state.moveTimeMods = kept;
+      }
       state.enemies.forEach(en => {
         if (!en.alive) return;
         if (en.acupoint > 0 && !en.refreshedThisTurn) {
@@ -1699,7 +1872,7 @@
 
     async function handleWaveCleared() {
       if (state.waveIndex + 1 < state.currentDungeon.waves.length) {
-        showStageBanner('波次肅清！生太極與狀態保留');
+        showStageBanner('波次肅清！狀態保留');
         await sleep(600); loadWave(state.waveIndex + 1); state.isAnimating = false; state.phase = 'idle';
       } else { state.isAnimating = false; state.phase = 'victory'; playVictorySound(); showResult(true); }
     }
@@ -1737,18 +1910,43 @@
       ensureAudio(); try { boardCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
       const { r, c, x, y } = getBoardCell(ev); if (!state.board[r]?.[c]) return;
       state.phase = 'dragging'; state.dragging = { pointerId: ev.pointerId, r, c, x, y };
-      state.moveTimerStarted = false; state.moveTimeLeft = state.moveTimeLimit; updateHud();
+      clearMoveTimeout();
+      state.moveTimerStarted = false; state.moveDeadlineMs = 0;
+      syncMoveTimeLimit(true); updateHud();
     });
     boardCanvas.addEventListener('pointermove', ev => {
       if (state.phase !== 'dragging' || !state.dragging || ev.pointerId !== state.dragging.pointerId) return;
+      const nowMs = performance.now();
+      // 若已逾時（例如幀率卡頓期間仍持續滑動），先強制結算避免多換珠
+      if (state.moveTimerStarted && nowMs >= state.moveDeadlineMs) {
+        state.moveTimeLeft = 0;
+        updateTimerHud();
+        finishDrag();
+        return;
+      }
       const { r, c, x, y } = getBoardCell(ev); state.dragging.x = x; state.dragging.y = y;
       if (r !== state.dragging.r || c !== state.dragging.c) {
-        if (!state.moveTimerStarted) state.moveTimerStarted = true;
+        if (!state.moveTimerStarted) {
+          state.moveTimerStarted = true;
+          syncMoveTimeLimit(true);
+          state.moveDeadlineMs = nowMs + state.moveTimeLimit * 1000;
+          scheduleMoveTimeout(state.moveDeadlineMs);
+        }
         const a = state.board[state.dragging.r][state.dragging.c]; state.board[state.dragging.r][state.dragging.c] = state.board[r][c]; state.board[r][c] = a;
         state.dragging.r = r; state.dragging.c = c; playSwapSound();
       }
     });
-    function finishDrag() { if (state.phase !== 'dragging') return; if (!state.moveTimerStarted) { state.phase = 'idle'; state.dragging = null; return; } resolveTurn(); }
+    function finishDrag() {
+      if (state.phase !== 'dragging') return;
+      clearMoveTimeout();
+      if (!state.moveTimerStarted) {
+        state.phase = 'idle';
+        state.dragging = null;
+        state.moveDeadlineMs = 0;
+        return;
+      }
+      resolveTurn();
+    }
     boardCanvas.addEventListener('pointerup', finishDrag);
     boardCanvas.addEventListener('pointercancel', finishDrag);
 
@@ -1839,11 +2037,15 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; const t = now / 1000;
 
       if (state.screen === 'battle' && state.phase === 'dragging' && state.moveTimerStarted) {
-        state.moveTimeLeft -= dt;
-        const pct = Math.max(0, Math.min(100, (state.moveTimeLeft/state.moveTimeLimit)*100));
-        document.getElementById('timer-bar').style.width = `${pct}%`;
-        document.getElementById('timer-text').textContent = `${Math.max(0, state.moveTimeLeft).toFixed(1)}s`;
-        if (state.moveTimeLeft <= 0) finishDrag();
+        const nowMs = performance.now();
+        const remaining = (state.moveDeadlineMs - nowMs) / 1000;
+        state.moveTimeLeft = Math.max(0, Math.min(state.moveTimeLimit, remaining));
+        updateTimerHud();
+        if (nowMs >= state.moveDeadlineMs) {
+          state.moveTimeLeft = 0;
+          updateTimerHud();
+          finishDrag();
+        }
       }
 
       if (state.screen === 'battle') {
@@ -1979,21 +2181,85 @@
         <div class="text-[11px] text-[#cbbfa6]">${s.resourceDesc}</div>
         ${s.skills.map(sk => `
           <div class="rounded-xl bg-[#191e27] border border-white/10 p-2.5">
-            <div class="font-bold ${sk.type==='主動'?'text-[#f5d76e]':'text-[#86efac]'} mb-0.5">[${sk.type}] ${sk.name} ${sk.rev?'<span class="rev-tag ml-1">最新修訂</span>':''}</div>
+            <div class="font-bold ${sk.type==='主動'?'text-[#f5d76e]':'text-[#86efac]'} mb-0.5">[${sk.type}] ${sk.name}</div>
             <div class="text-[10px] text-[#cbbfa6]/85">觸發條件：${sk.cond}</div>
-            <div class="text-[11px] text-[#f5ebd6] mt-0.5">${sk.desc}</div>
+            <div class="text-[11px] text-[#f5ebd6] mt-0.5">${formatSkillDesc(sk)}</div>
           </div>`).join('')}`;
       document.getElementById('sect-detail-modal').classList.add('open');
     }
 
+    function buildSectFormulaHtml(s, ctx) {
+      const { baseAtk, maxHp } = ctx;
+      const fmt = n => Math.round(n).toLocaleString();
+      if (s.id === 'chunyang') {
+        const shield = Math.round(maxHp * 0.25);
+        return `
+          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px] mb-1">
+            ${[3, 4, 5].map(n => `<div class="bg-[#0d1117] p-1 rounded">${n}氣:<b>${fmt(baseAtk * n * (1 + n * 0.5))}</b></div>`).join('')}
+          </div>
+          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded text-[#cbbfa6]">生太極護盾（25% maxHp）：<b>${fmt(shield)}</b>（3T，跨波次保留，到期剩盾×4回血）</div>`;
+      }
+      if (s.id === 'wanhua') {
+        const poolEnemies = (state.currentDungeon || DUNGEONS_DATA[0] || DEFAULT_DUNGEONS[0]).waves.flatMap(w => w.enemies || []);
+        const sampleEnemy = poolEnemies.reduce((best, e) => (!best || (e.hp || 0) > (best.hp || 0)) ? e : best, null);
+        const sampleHp = sampleEnemy?.hp || 30000;
+        const sampleLabel = sampleEnemy ? `${sampleEnemy.name} ${fmt(sampleHp)} HP` : `${fmt(sampleHp)} HP`;
+        return `
+          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mb-1 space-y-0.5">
+            <div>陽明指：10~11顆 N=1(0~1) ｜ 12~17顆 N=2(0~2) ｜ 18+顆 N=3(0~3)</div>
+            <div>春泥護花每段回血（10% maxHp）：<b>${fmt(maxHp * 0.10)}</b></div>
+          </div>
+          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded space-y-0.5">
+            <div class="text-[#f5d76e]">玉石試算（參考目標：${sampleLabel}）：</div>
+            ${[3, 4, 5].map(st => {
+              const pct = st * 20;
+              const bonus = Math.round(sampleHp * (st * 0.2));
+              return `<div>${st}層(${pct}%)：${fmt(baseAtk)} + ${fmt(bonus)} = <b>${fmt(baseAtk + bonus)}</b></div>`;
+            }).join('')}
+          </div>`;
+      }
+      if (s.id === 'tiance') {
+        return `
+          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px]">
+            <div class="bg-[#0d1117] p-1 rounded">戰八方:<b>${fmt(baseAtk)}/${fmt(baseAtk * 0.6)}</b></div>
+            <div class="bg-[#0d1117] p-1 rounded">龍牙:<b>${fmt(baseAtk * 1.2)}</b></div>
+            <div class="bg-[#0d1117] p-1 rounded">撼如雷攻:<b>${fmt(baseAtk * 1.25)}</b></div>
+          </div>`;
+      }
+      if (s.id === 'shaolin') {
+        return `
+          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px]">
+            <div class="bg-[#0d1117] p-1 rounded">韋陀:<b>${fmt(baseAtk)}</b></div>
+            <div class="bg-[#0d1117] p-1 rounded">摩訶:<b>${fmt(baseAtk * 1.5)}</b></div>
+            <div class="bg-[#0d1117] p-1 rounded">滿層承傷:<b>42%</b></div>
+          </div>`;
+      }
+      if (s.id === 'qixiu') {
+        return `
+          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded space-y-0.5">
+            <div>迴避率：每層 5%（1~10層 = 5%~<b>50%</b>）｜劍主:<b>${fmt(baseAtk * 1.1)}</b>｜玳弦:<b>${fmt(baseAtk * 0.8)}×2</b></div>
+            <div>江海回血：5~10層 = 50%~<b>100%</b>（${fmt(maxHp * 0.5)}~${fmt(maxHp)}）</div>
+          </div>`;
+      }
+      return '';
+    }
+
     function openRulesModal(tab = 'general') {
+      const ctx = getSkillStatsCtx();
       document.getElementById('opt-elem-counter').checked = ruleOptions.elementCounter;
       document.getElementById('opt-active-combo').checked = ruleOptions.activeUsesCombo;
+      const { delta, total } = getMoveTimeBreakdown();
+      const showMod = state.screen === 'battle' && Math.abs(delta) > 0.001;
+      const modStr = showMod ? `（目前修正 ${delta > 0 ? '+' : ''}${delta.toFixed(1)}s → ${total.toFixed(1)}s）` : '';
+      document.getElementById('rm-base-params').textContent = `baseAtk = ${ctx.baseAtk.toLocaleString()} ｜ baseDef = ${ctx.baseDef.toLocaleString()} ｜ maxHp = ${ctx.maxHp.toLocaleString()} ｜ baseHeal = ${ctx.baseHeal.toLocaleString()} ｜ 轉珠基礎 = ${ctx.moveTimeLimit.toFixed(1)}s${modStr} ｜ Combo倍率 = 1 + Combo×0.1（疾如風 +0.15）`;
       document.getElementById('rules-modal').classList.add('open');
       document.getElementById('rm-skills-table').innerHTML = SECTS.map(s => `
-        <div class="rounded-xl bg-[#191e27] border border-white/10 p-2.5">
-          <div class="font-serif-tc font-bold text-[#f5d76e] mb-1">${s.name}（${ELEMENTS[s.element].name}）— ${s.resourceDesc}</div>
-          ${s.skills.map(sk => `<div class="text-[11px] py-0.5">• <b class="${sk.type==='主動'?'text-[#f5d76e]':'text-[#86efac]'}">[${sk.type}] ${sk.name}</b>${sk.rev?' <span class="rev-tag">最新修訂</span>':''}：${sk.cond} → ${sk.desc}</div>`).join('')}
+        <div class="rounded-xl bg-[#191e27] border p-2.5 space-y-1.5" style="border-color:${s.primaryColor}55;">
+          <div class="font-serif-tc font-bold text-[#f5d76e]">${s.name}（${ELEMENTS[s.element].name}）— ${s.resourceDesc}</div>
+          ${buildSectFormulaHtml(s, ctx)}
+          <div>
+            ${s.skills.map(sk => `<div class="text-[11px] py-0.5">• <b class="${sk.type==='主動'?'text-[#f5d76e]':'text-[#86efac]'}">[${sk.type}] ${sk.name}</b>：${sk.cond} → ${formatSkillDesc(sk)}</div>`).join('')}
+          </div>
         </div>`).join('');
       switchRulesTab(tab); renderCombatLog();
     }
@@ -2081,6 +2347,22 @@
     function qaSetJianwu(v) { if (!state.player) return; state.player.jianwu = v; updateHud(); showToast(`劍舞 ${v}/10 (迴避 ${v*5}%)`); }
     function qaTianceReady() { if (!state.player) return; state.player.hp = Math.floor(state.player.maxHp * 0.4); state.player.activeCd = 0; updateHud(); showToast('已降血40%且嘯如虎CD歸零'); }
     function qaShaolinReady() { if (!state.player) return; state.player.channa = 3; state.player.activeCd = 0; updateHud(); showToast('已設禪那3層且摩訶CD歸零'); }
+    function qaAddMoveTimeMod(delta, turns, label) {
+      if (state.screen !== 'battle') return showToast('請先進入戰鬥');
+      addMoveTimeMod({
+        id: delta < 0 ? 'qa_time_debuff' : 'qa_time_buff',
+        label,
+        delta,
+        turns,
+        clearOnWave: delta < 0
+      });
+      showToast(`${label}：${delta > 0 ? '+' : ''}${delta.toFixed(1)}s (${turns}T)`);
+    }
+    function qaClearMoveTimeMods() {
+      clearMoveTimeMods();
+      updateHud();
+      showToast('已清除轉珠時間效果');
+    }
 
     // 關卡設計器
     let ddIdx = 0;
@@ -2128,7 +2410,30 @@
     function ddAddEnemy(wi) { DUNGEONS_DATA[ddIdx].waves[wi].enemies.push({ id:'e_'+Date.now(), name:'護衛', element:'water', hp:10000, atk:420, cd:2, initCd:2, hitCount:1, isBoss:false, spriteId:'enemy_guard' }); saveDungeons(); renderDungeonDesigner(); }
     function resetDefaultDungeons() { DUNGEONS_DATA = JSON.parse(JSON.stringify(DEFAULT_DUNGEONS)); ddIdx = 0; saveDungeons(); renderDungeonDesigner(); showToast('已重設預設關卡'); }
     function ddApplyJson() { try { const p = JSON.parse(document.getElementById('dd-json-textarea').value); if (!Array.isArray(p)||!p.length) throw new Error(); DUNGEONS_DATA=p; ddIdx=0; saveDungeons(); renderDungeonDesigner(); showToast('JSON 已套用'); } catch(e) { showToast('JSON 格式錯誤'); } }
-    function ddCopyJson() { const ta = document.getElementById('dd-json-textarea'); ta.select(); document.execCommand('copy'); showToast('已複製 JSON'); }
+    function copyTextToClipboard(text, successMsg = '已複製 JSON') {
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          const ok = document.execCommand('copy');
+          showToast(ok ? successMsg : '複製失敗，請手動選取複製');
+        } catch (e) {
+          showToast('複製失敗，請手動選取複製');
+        }
+        ta.remove();
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function ddCopyJson() { copyTextToClipboard(document.getElementById('dd-json-textarea').value, '已複製 JSON'); }
     function ddExportJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(DUNGEONS_DATA,null,2)],{type:'application/json'})); a.download='jx3_dungeons.json'; a.click(); }
     function ddImportJson(ev) { const f=ev.target.files?.[0]; if (!f) return; const r=new FileReader(); r.onload=()=>{ document.getElementById('dd-json-textarea').value=r.result; ddApplyJson(); }; r.readAsText(f); }
     function ddPlaySelected() { const d=DUNGEONS_DATA[ddIdx]; if (!d) return; closeModal('dungeon-modal'); startBattleWith(SECTS.find(s=>s.id===state.selectedSectId)||SECTS[0], d); }
@@ -2158,8 +2463,7 @@
     function spUploadFile(ev) { const f=ev.target.files?.[0]; if (!f) return; const u=URL.createObjectURL(f); document.getElementById('sp-url').value=u; spUpdateField('url', u); showToast('已載入 PNG'); }
     function spClearImage() { document.getElementById('sp-url').value=''; spUpdateField('url',''); getRegistryEntry(spKey).customFrames=null; showToast('已還原向量圖'); }
     function spCopyJson() {
-      const ta=document.createElement('textarea'); ta.value=JSON.stringify({SPRITE_REGISTRY,VFX_REGISTRY},(k,v)=>k.startsWith('_')?undefined:v,2);
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast('已複製 JSON');
+      copyTextToClipboard(JSON.stringify({ SPRITE_REGISTRY, VFX_REGISTRY }, (k, v) => k.startsWith('_') ? undefined : v, 2), '已複製 JSON');
     }
     function renderSpritePreview(t) {
       const cv=document.getElementById('sp-preview-canvas'); if (!cv) return;
