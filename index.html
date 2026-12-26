@@ -12,61 +12,47 @@
     :root {
       --ink-deep: #0e0f13;
       --ink-panel: #171a22;
-      --ink-card: #1d222c;
       --gold: #d4af37;
+      --gold-mid: #c9a24b;
       --gold-bright: #f0d060;
       --gold-dim: rgba(212, 175, 55, 0.35);
       --parchment: #f5ebd6;
       --parchment-dim: #cbbfa6;
-      --jade: #22c55e;
-      --cinnabar: #ef4444;
+      --jade: #2dd4bf;
+      --jade-deep: #0f766e;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100dvh;
+      margin: 0; padding: 0;
+      width: 100%; height: 100dvh;
       background: radial-gradient(circle at 50% 15%, #1d222d 0%, #090a0e 72%);
       color: var(--parchment);
       font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
       overflow: hidden;
     }
 
-    .font-serif-tc {
-      font-family: 'Noto Serif TC', 'PMingLiU', 'Songti TC', serif;
-    }
+    .font-serif-tc { font-family: 'Noto Serif TC', 'PMingLiU', 'Songti TC', serif; }
 
-    /* 主直式舞台：桌面置中 500px，手機滿版 */
+    /* 手機直向主舞台置中 */
     #app-stage {
       position: relative;
-      width: 100%;
-      max-width: 500px;
-      height: 100dvh;
+      width: 100%; max-width: 500px; height: 100dvh;
       margin: 0 auto;
       background: var(--ink-deep);
-      box-shadow: 0 0 65px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--gold-dim);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      box-shadow: 0 0 65px rgba(0,0,0,0.9), 0 0 0 1px var(--gold-dim);
+      display: flex; flex-direction: column; overflow: hidden;
     }
 
-    /* 捲軸美化 */
     .wuxia-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-    .wuxia-scroll::-webkit-scrollbar-track { background: rgba(10, 12, 16, 0.65); }
-    .wuxia-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.45); border-radius: 999px; }
+    .wuxia-scroll::-webkit-scrollbar-track { background: rgba(10,12,16,0.65); }
+    .wuxia-scroll::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.45); border-radius: 999px; }
 
-    /* 暗金按鈕 */
     .btn-gold {
       background: linear-gradient(180deg, #4a3a1d 0%, #2a200f 100%);
-      border: 1px solid var(--gold);
-      color: var(--gold-bright);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 232, 179, 0.25);
+      border: 1px solid var(--gold); color: var(--gold-bright);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,232,179,0.25);
       transition: transform 0.12s ease, filter 0.15s ease;
     }
     .btn-gold:hover { filter: brightness(1.15); }
@@ -74,24 +60,17 @@
     .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
 
     .btn-ink {
-      background: rgba(23, 26, 34, 0.94);
-      border: 1px solid rgba(212, 175, 55, 0.32);
+      background: rgba(23,26,34,0.94);
+      border: 1px solid rgba(212,175,55,0.32);
       color: var(--parchment);
       transition: all 0.15s ease;
     }
-    .btn-ink:hover { border-color: var(--gold); background: rgba(34, 39, 50, 0.96); }
+    .btn-ink:hover { border-color: var(--gold); background: rgba(34,39,50,0.96); }
     .btn-ink:active { transform: scale(0.96); }
 
-    /* 主動技就緒呼吸金光 */
     @keyframes skillGlow {
-      0%, 100% {
-        box-shadow: 0 0 8px rgba(240, 208, 96, 0.55), inset 0 0 6px rgba(240, 208, 96, 0.35);
-        border-color: #f0d060;
-      }
-      50% {
-        box-shadow: 0 0 18px rgba(240, 208, 96, 0.98), inset 0 0 12px rgba(240, 208, 96, 0.6);
-        border-color: #fff6c9;
-      }
+      0%, 100% { box-shadow: 0 0 8px rgba(240,208,96,0.55), inset 0 0 6px rgba(240,208,96,0.35); border-color: #f0d060; }
+      50% { box-shadow: 0 0 18px rgba(240,208,96,0.98), inset 0 0 12px rgba(240,208,96,0.6); border-color: #fff6c9; }
     }
     .skill-ready {
       animation: skillGlow 1.5s ease-in-out infinite;
@@ -99,19 +78,12 @@
       color: #fff9de !important;
     }
 
-    /* 氣血條護盾/無敵/不死光環 */
-    .hp-glow-invincible { box-shadow: 0 0 12px rgba(240, 208, 96, 0.95), inset 0 0 6px rgba(255, 255, 255, 0.6); border-color: #f0d060 !important; }
-    .hp-glow-undying { box-shadow: 0 0 12px rgba(239, 68, 68, 0.95), inset 0 0 6px rgba(254, 202, 202, 0.6); border-color: #ef4444 !important; }
-    .hp-glow-shield { box-shadow: 0 0 10px rgba(56, 189, 248, 0.75); border-color: #38bdf8 !important; }
+    .hp-glow-invincible { box-shadow: 0 0 12px rgba(240,208,96,0.95); border-color: #f0d060 !important; }
+    .hp-glow-undying { box-shadow: 0 0 12px rgba(239,68,68,0.95); border-color: #ef4444 !important; }
+    .hp-glow-shield { box-shadow: 0 0 10px rgba(45,212,191,0.85); border-color: #2dd4bf !important; }
 
-    /* 盤面防觸控捲動 */
-    #orb-board-container {
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
+    #orb-board-container { touch-action: none; user-select: none; -webkit-user-select: none; }
 
-    /* 飄字動畫 */
     @keyframes floatUp {
       0% { opacity: 0; transform: translate(-50%, 8px) scale(0.72); }
       18% { opacity: 1; transform: translate(-50%, -8px) scale(1.16); }
@@ -119,16 +91,11 @@
       100% { opacity: 0; transform: translate(-50%, -56px) scale(0.9); }
     }
     .dmg-float {
-      position: absolute;
-      pointer-events: none;
-      font-weight: 900;
-      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.8);
-      animation: floatUp 1.05s ease-out forwards;
-      z-index: 45;
-      white-space: nowrap;
+      position: absolute; pointer-events: none; font-weight: 900;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.8);
+      animation: floatUp 1.05s ease-out forwards; z-index: 45; white-space: nowrap;
     }
 
-    /* Combo 彈出 */
     @keyframes comboPop {
       0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
       35% { transform: translate(-50%, -50%) scale(1.24); opacity: 1; }
@@ -136,101 +103,79 @@
     }
     .combo-badge { animation: comboPop 0.2s ease-out forwards; }
 
-    /* 宣紙卡片 */
     .parchment-panel {
-      background: linear-gradient(180deg, rgba(29, 34, 44, 0.96) 0%, rgba(16, 18, 24, 0.98) 100%);
+      background: linear-gradient(180deg, rgba(29,34,44,0.96) 0%, rgba(16,18,24,0.98) 100%);
       border: 1px solid var(--gold-dim);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.65);
     }
 
-    /* 寬版彈窗 */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 6, 9, 0.84);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 10px;
+      position: fixed; inset: 0;
+      background: rgba(5,6,9,0.84); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 100; padding: 10px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      width: 100%;
-      max-width: 920px;
-      max-height: 92dvh;
-      display: flex;
-      flex-direction: column;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--gold);
-      background: #12151c;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.92);
+      width: 100%; max-width: 920px; max-height: 92dvh;
+      display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--gold); background: #12151c;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.92);
     }
 
-    /* 輕量 Toast */
     #toast {
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
+      position: fixed; bottom: 22px; left: 50%;
       transform: translateX(-50%) translateY(18px);
-      background: rgba(20, 24, 31, 0.96);
-      border: 1px solid var(--gold);
-      color: var(--gold-bright);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.22s ease;
-      z-index: 200;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
-      white-space: nowrap;
+      background: rgba(20,24,31,0.96); border: 1px solid var(--gold);
+      color: var(--gold-bright); padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: all 0.22s ease; z-index: 200;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.75); white-space: nowrap;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .rev-tag {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      background: linear-gradient(90deg, #b45309, #d4af37);
+      color: #0e0f13; font-size: 9px; font-weight: 900; letter-spacing: 0.04em;
+    }
   </style>
 </head>
 <body>
   <div id="app-stage">
-    <!-- ==================== 開場畫面（老五門選角與關卡選擇） ==================== -->
+    <!-- ==================== 開場選門派畫面 ==================== -->
     <section id="menu-screen" class="flex-1 flex flex-col overflow-y-auto wuxia-scroll p-3 gap-2.5 bg-gradient-to-b from-[#141821] via-[#0e0f13] to-[#0a0b0e]">
-      <!-- 標題卡 -->
       <div class="relative rounded-2xl border border-[#d4af37]/45 bg-gradient-to-b from-[#1f2532]/90 to-[#11141b]/95 p-3.5 text-center overflow-hidden shrink-0">
-        <div class="absolute inset-0 opacity-20 pointer-events-none" style="background: radial-gradient(circle at 18% 18%, #f0d060 0%, transparent 45%), radial-gradient(circle at 82% 82%, #38bdf8 0%, transparent 45%);"></div>
-        <div class="text-[10px] tracking-[0.38em] text-[#d4af37] font-medium mb-0.5">大唐開元・江湖風雲</div>
+        <div class="absolute inset-0 opacity-20 pointer-events-none" style="background: radial-gradient(circle at 18% 18%, #f0d060 0%, transparent 45%), radial-gradient(circle at 82% 82%, #2dd4bf 0%, transparent 45%);"></div>
+        <div class="text-[10px] tracking-[0.38em] text-[#d4af37] font-medium mb-0.5">大唐開元・試玩修訂版</div>
         <h1 class="font-serif-tc text-[25px] font-black tracking-wider text-[#f5ebd6] drop-shadow">劍網三・五行轉珠錄</h1>
-        <p class="text-[10px] text-[#cbbfa6]/85 mt-0.5">完整實裝《門派與傷害規則設計表》・老五門 15 招・日常大戰</p>
+        <p class="text-[10px] text-[#cbbfa6]/90 mt-0.5">生太極護盾・玉石比例引爆・劍舞迴避與主動回血</p>
         <div class="flex flex-wrap items-center justify-center gap-1.5 mt-2.5">
           <button onclick="openRulesModal('general')" class="btn-ink rounded-lg px-2.5 py-1 text-[11px] font-bold">📖 規則/紀錄</button>
-          <button onclick="openSpriteManager()" class="btn-ink rounded-lg px-2.5 py-1 text-[11px] font-bold">🎨 精靈圖</button>
-          <button onclick="openDungeonDesigner()" class="btn-ink rounded-lg px-2.5 py-1 text-[11px] font-bold">📜 關卡</button>
           <button onclick="openQaDrawer()" class="btn-ink rounded-lg px-2.5 py-1 text-[11px] font-bold">🛠️ 測試</button>
+          <button onclick="openDungeonDesigner()" class="btn-ink rounded-lg px-2.5 py-1 text-[11px] font-bold">📜 關卡</button>
+          <button onclick="openSpriteManager()" class="btn-ink rounded-lg px-2.5 py-1 text-[11px] font-bold">🎨 精靈圖</button>
           <button id="menu-sound-btn" onclick="toggleSound()" class="btn-ink rounded-lg px-2 py-1 text-[11px] font-bold">🔊</button>
         </div>
       </div>
 
-      <!-- 壹：老五門選擇 -->
       <div class="shrink-0">
         <div class="flex items-center justify-between mb-1 px-1">
           <h2 class="font-serif-tc text-xs font-bold text-[#f0d060] tracking-wider">壹・選擇出戰門派（老五門）</h2>
-          <span class="text-[10px] text-[#cbbfa6]/75">基礎攻擊 1000・氣血 3500</span>
+          <span class="text-[10px] text-[#cbbfa6]/75">攻 1000・血 3500</span>
         </div>
         <div id="sect-grid" class="grid grid-cols-5 gap-1.5"></div>
         <div id="sect-detail" class="mt-2 rounded-xl parchment-panel p-2.5"></div>
       </div>
 
-      <!-- 貳：關卡選擇 -->
       <div class="flex-1 flex flex-col min-h-0">
         <div class="flex items-center justify-between mb-1 px-1">
           <h2 class="font-serif-tc text-xs font-bold text-[#f0d060] tracking-wider">貳・選擇經典日常大戰</h2>
-          <span class="text-[10px] text-[#cbbfa6]/75">含多段連擊敵人</span>
+          <span class="text-[10px] text-[#cbbfa6]/75">含連擊怪與高血首領</span>
         </div>
         <div id="dungeon-list" class="flex flex-col gap-1.5"></div>
       </div>
 
-      <!-- 踏入江湖 -->
       <div class="pt-1 pb-2 shrink-0">
         <button onclick="startSelectedBattle()" class="btn-gold w-full rounded-xl py-2.5 text-base font-serif-tc font-black tracking-[0.3em] shadow-lg">
           踏入江湖・開始對陣
@@ -238,33 +183,32 @@
       </div>
     </section>
 
-    <!-- ==================== 主遊戲視窗（上 34% / 中 14% / 下 52%） ==================== -->
+    <!-- ==================== 主遊戲視窗 ==================== -->
     <section id="battle-screen" class="hidden flex-1 flex flex-col overflow-hidden relative">
       <!-- 頂部工具列 -->
       <header class="h-9 shrink-0 px-2 flex items-center justify-between gap-1 bg-[#0e1117] border-b border-[#d4af37]/35 z-30">
         <div class="flex items-center gap-1 min-w-0">
-          <button onclick="backToMenu()" class="btn-ink rounded px-1.5 py-0.5 text-[10px] font-bold text-[#f0d060]">門派重選</button>
+          <button onclick="backToMenu()" class="btn-ink rounded px-1.5 py-0.5 text-[10px] font-bold text-[#f0d060]">換門派</button>
           <button onclick="openRulesModal('log')" class="btn-ink rounded px-1.5 py-0.5 text-[10px] font-bold">規則/紀錄</button>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button onclick="openSpriteManager()" class="btn-ink rounded px-1.5 py-0.5 text-[10px] font-bold">精靈圖</button>
-          <button onclick="openDungeonDesigner()" class="btn-ink rounded px-1.5 py-0.5 text-[10px] font-bold">關卡</button>
           <button onclick="openQaDrawer()" class="btn-ink rounded px-1.5 py-0.5 text-[10px] font-bold">測試</button>
+          <button onclick="openDungeonDesigner()" class="btn-ink rounded px-1.5 py-0.5 text-[10px] font-bold">關卡</button>
+          <button onclick="openSpriteManager()" class="btn-ink rounded px-1.5 py-0.5 text-[10px] font-bold">精靈圖</button>
           <button id="battle-sound-btn" onclick="toggleSound()" class="btn-ink rounded px-1.5 py-0.5 text-[10px]">🔊</button>
         </div>
       </header>
 
-      <!-- 上半部：戰鬥舞台 (~34%) -->
+      <!-- 上方戰鬥舞台 -->
       <div id="battle-stage-wrap" class="relative shrink-0 overflow-hidden border-b border-[#d4af37]/45" style="height: 33%;">
         <canvas id="battle-canvas" class="absolute inset-0 w-full h-full block"></canvas>
         <canvas id="vfx-canvas" class="absolute inset-0 w-full h-full block pointer-events-none"></canvas>
         <div id="float-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
 
-        <!-- 左上：關卡波次標籤 -->
+        <!-- 左上：波次與當前鎖定敵人血條 -->
         <div class="absolute top-1.5 left-2 z-20 pointer-events-none">
           <div id="hud-dungeon-wave" class="bg-[#0e1015]/85 border border-[#d4af37]/45 rounded-lg px-2 py-0.5 font-serif-tc text-[11px] font-bold text-[#f0d060]">三才陣・第 1/3 波</div>
-          <!-- 當前鎖定敵人精簡血條 -->
-          <div class="mt-1 bg-[#0e1015]/88 border border-white/15 rounded-lg px-2 py-1 min-w-[140px]">
+          <div class="mt-1 bg-[#0e1015]/88 border border-white/15 rounded-lg px-2 py-1 min-w-[148px]">
             <div class="flex items-center justify-between gap-2 text-[10px]">
               <span id="target-name" class="font-bold text-[#f5ebd6] truncate">三才巡衛</span>
               <span id="target-cd-hit" class="text-[9px] font-bold text-[#fca5a5] shrink-0">CD 2・1連</span>
@@ -279,7 +223,7 @@
           </div>
         </div>
 
-        <!-- 右上：波次所有敵人縮小頭像列 -->
+        <!-- 右上：敵方隊伍縮小頭像列 -->
         <div id="wave-enemy-avatars" class="absolute top-1.5 right-2 z-20 flex flex-col items-end gap-1 max-w-[44%]"></div>
 
         <!-- 狀態提示條 -->
@@ -291,45 +235,47 @@
         </div>
       </div>
 
-      <!-- 中間控制與狀態列 (~14%) -->
-      <div id="mid-status-bar" class="shrink-0 bg-[#14171f] border-b border-[#d4af37]/35 px-2.5 py-1.5 flex items-center gap-2 z-20" style="min-height: 86px;">
+      <!-- 中段狀態與主動技列 -->
+      <div id="mid-status-bar" class="shrink-0 bg-[#14171f] border-b border-[#d4af37]/35 px-2.5 py-1.5 flex items-center gap-2 z-20" style="min-height: 90px;">
         <div class="flex-1 min-w-0 flex flex-col justify-between gap-1">
-          <!-- 氣血條 -->
+          <!-- 血條 + 生太極護盾疊層 -->
           <div>
-            <div class="flex items-center justify-between text-[10px] mb-0.5">
+            <div class="flex items-center justify-between text-[10px] mb-0.5 gap-1">
               <span id="player-sect-badge" class="font-serif-tc font-bold text-[#f0d060] truncate">純陽（金）</span>
-              <span id="player-hp-text" class="font-bold text-[#86efac] tabular-nums">3500 / 3500</span>
+              <span id="player-hp-text" class="font-bold text-[#86efac] tabular-nums shrink-0">3500 / 3500</span>
             </div>
-            <div id="player-hp-wrap" class="h-3 bg-black/80 rounded-full overflow-hidden border border-[#d4af37]/40 transition-all">
+            <div id="player-hp-wrap" class="relative h-3.5 bg-black/80 rounded-full overflow-hidden border border-[#d4af37]/40 transition-all">
               <div id="player-hp-bar" class="h-full bg-gradient-to-r from-[#15803d] via-[#22c55e] to-[#86efac] transition-all duration-200" style="width:100%;"></div>
+              <!-- 生太極護盾進度段 -->
+              <div id="player-shield-bar" class="hidden absolute inset-y-0 left-0 bg-gradient-to-r from-[#2dd4bf]/70 via-[#f0d060]/65 to-[#2dd4bf]/70 border-r-2 border-[#f0d060] transition-all duration-200" style="width:0%;"></div>
+              <div id="player-shield-label" class="hidden absolute inset-0 flex items-center justify-center text-[9px] font-black text-[#fff9de] drop-shadow"></div>
             </div>
           </div>
 
-          <!-- 門派資源與狀態膠囊 -->
+          <!-- 狀態徽章 Chips -->
           <div id="player-resource-row" class="flex flex-wrap items-center gap-1 min-h-[20px]"></div>
 
-          <!-- 回合數與五行開關提示 -->
+          <!-- 回合與五行相剋小標 -->
           <div class="flex items-center justify-between text-[9px] text-[#cbbfa6]/80">
             <span id="hud-turn-info">第 1 回合｜金→木→土→水→火→金</span>
             <span id="hud-rule-flags" class="text-[#f0d060]">剋制:關</span>
           </div>
         </div>
 
-        <!-- 主動技能按鈕 -->
-        <button id="skill-btn" onclick="triggerActiveSkill()" class="shrink-0 rounded-xl border border-[#d4af37]/45 bg-[#1b202b] px-2 py-1.5 text-center w-[92px] h-[68px] flex flex-col items-center justify-center transition-all active:scale-95">
+        <!-- 主動技能大按鈕 -->
+        <button id="skill-btn" onclick="triggerActiveSkill()" class="shrink-0 rounded-xl border border-[#d4af37]/45 bg-[#1b202b] px-2 py-1.5 text-center w-[116px] h-[72px] flex flex-col items-center justify-center transition-all active:scale-95">
           <div id="skill-btn-name" class="font-serif-tc text-[12px] font-black text-[#f5ebd6] leading-tight">兩儀化形</div>
-          <div id="skill-btn-status" class="text-[9px] text-[#cbbfa6] mt-1 leading-tight">氣≥3</div>
+          <div id="skill-btn-status" class="text-[8.5px] text-[#cbbfa6] mt-1 leading-tight">氣 0/3</div>
         </button>
       </div>
 
-      <!-- 下半部：6×5 轉珠盤面 (~52%) -->
+      <!-- 下方 6×5 轉珠盤面 -->
       <div class="flex-1 flex flex-col bg-[#0c0e12] px-2 pt-1 pb-1.5 min-h-0">
-        <!-- 觸發被動即時閃示列 + 轉珠倒數 -->
         <div class="shrink-0 mb-1 flex items-center gap-2">
           <div class="flex-1 h-2 bg-[#1a1f28] rounded-full overflow-hidden border border-[#d4af37]/30">
             <div id="timer-bar" class="h-full bg-gradient-to-r from-[#d4af37] via-[#f0d060] to-[#fff5c7] transition-[width] duration-75" style="width:100%;"></div>
           </div>
-          <span id="timer-text" class="text-[10px] font-bold text-[#f0d060] tabular-nums w-8 text-right">7.0s</span>
+          <span id="timer-text" class="text-[10px] font-bold text-[#f0d060] tabular-nums w-8 text-right">8.0s</span>
         </div>
         <div id="live-trigger-strip" class="h-4 shrink-0 flex items-center gap-1 overflow-hidden mb-1 text-[9px] font-bold text-[#f0d060]"></div>
 
@@ -338,7 +284,7 @@
         </div>
       </div>
 
-      <!-- 勝負結算覆蓋層 -->
+      <!-- 勝負結算 -->
       <div id="result-overlay" class="hidden absolute inset-0 bg-black/84 backdrop-blur-sm z-50 flex items-center justify-center p-5">
         <div class="parchment-panel rounded-2xl p-5 w-full max-w-xs text-center border border-[#d4af37]">
           <div id="result-subtitle" class="text-[11px] tracking-[0.3em] text-[#d4af37] mb-1">戰果揭曉</div>
@@ -346,7 +292,7 @@
           <p id="result-desc" class="text-xs text-[#cbbfa6] mb-4"></p>
           <div class="flex flex-col gap-2">
             <button onclick="restartCurrentBattle()" class="btn-gold rounded-xl py-2.5 text-sm font-bold">再戰一次</button>
-            <button onclick="openRulesModal('log')" class="btn-ink rounded-xl py-2 text-xs font-bold">檢視實戰公式紀錄</button>
+            <button onclick="openRulesModal('log')" class="btn-ink rounded-xl py-2 text-xs font-bold">檢視戰鬥紀錄</button>
             <button onclick="backToMenu()" class="btn-ink rounded-xl py-2 text-xs font-bold">返回門派選擇</button>
           </div>
         </div>
@@ -354,91 +300,91 @@
     </section>
   </div>
 
-  <!-- ==================== 彈窗 1：規則與實戰紀錄 ==================== -->
+  <!-- ==================== 彈窗 1：規則與戰鬥紀錄 ==================== -->
   <div id="rules-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="px-4 py-2.5 bg-[#171b23] border-b border-[#d4af37]/40 flex items-center justify-between gap-2 shrink-0">
         <div>
-          <h2 class="font-serif-tc text-base font-black text-[#f0d060]">門派傷害規則與實戰紀錄</h2>
-          <p class="text-[10px] text-[#cbbfa6]/80">對照《劍網三轉珠版_門派與傷害規則設計表》定案公式</p>
+          <h2 class="font-serif-tc text-base font-black text-[#f0d060]">門派規則總覽與戰鬥紀錄</h2>
+          <p class="text-[10px] text-[#cbbfa6]/80">含本次三項「試玩版修訂」規則對照表</p>
         </div>
         <button onclick="closeModal('rules-modal')" class="btn-ink rounded-lg px-2.5 py-1 text-xs font-bold">關閉</button>
       </div>
-
       <div class="px-4 pt-2 bg-[#14171f] border-b border-white/10 flex items-center gap-1.5 shrink-0">
-        <button id="rm-tab-general" onclick="switchRulesTab('general')" class="px-3 py-1.5 text-xs font-bold rounded-t-lg bg-[#232936] text-[#f0d060] border-t border-x border-[#d4af37]/40">通用規則與開關</button>
-        <button id="rm-tab-skills" onclick="switchRulesTab('skills')" class="px-3 py-1.5 text-xs font-bold rounded-t-lg text-[#cbbfa6]">五門派 15 招總表</button>
-        <button id="rm-tab-log" onclick="switchRulesTab('log')" class="px-3 py-1.5 text-xs font-bold rounded-t-lg text-[#cbbfa6]">實戰公式紀錄</button>
+        <button id="rm-tab-general" onclick="switchRulesTab('general')" class="px-3 py-1.5 text-xs font-bold rounded-t-lg bg-[#232936] text-[#f0d060] border-t border-x border-[#d4af37]/40">門派規則總覽</button>
+        <button id="rm-tab-log" onclick="switchRulesTab('log')" class="px-3 py-1.5 text-xs font-bold rounded-t-lg text-[#cbbfa6]">戰鬥紀錄 Log</button>
       </div>
 
-      <!-- Tab 1: 通用規則與開關 -->
+      <!-- Tab 1: 規則總覽 -->
       <div id="rm-panel-general" class="flex-1 overflow-y-auto wuxia-scroll p-3.5 text-xs flex flex-col gap-3">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="rounded-xl bg-[#191e27] border border-white/10 p-3 space-y-1.5">
-            <div class="font-serif-tc text-sm font-bold text-[#f0d060]">通用傷害公式</div>
-            <p>• <b>Combo 加成倍率</b>：<code class="text-[#86efac]">1 + Combo * (0.1 + 疾如風? 0.05 : 0)</code></p>
-            <p>• <b>普通攻擊</b>：<code class="text-[#86efac]">基礎攻擊 * 1.0 * Combo倍率</code></p>
-            <p>• <b>被動招式攻擊</b>：<code class="text-[#86efac]">(基礎攻擊 * 招式倍率) * Combo倍率</code></p>
-            <p>• <b>心珠回血</b>：<code class="text-[#f472b6]">baseHeal * (心珠顆數 / 3) * (1 + Combo * 0.1)</code></p>
-            <p>• <b>規則開關（預設皆關，嚴格對齊設計表）</b>：</p>
-            <div class="pt-1 flex flex-col gap-2">
-              <label class="flex items-center gap-2 cursor-pointer bg-[#12161e] p-2 rounded-lg border border-white/10">
-                <input id="opt-elem-counter" type="checkbox" onchange="toggleRuleOption('elementCounter', this.checked)" class="accent-[#d4af37]" />
-                <span>啟用五行剋制倍率（金→木→土→水→火→金，剋 1.5× / 被剋 0.75×）</span>
-              </label>
-              <label class="flex items-center gap-2 cursor-pointer bg-[#12161e] p-2 rounded-lg border border-white/10">
-                <input id="opt-active-combo" type="checkbox" onchange="toggleRuleOption('activeUsesCombo', this.checked)" class="accent-[#d4af37]" />
-                <span>主動直傷技吃 Combo（使用上一回合 Combo 數）</span>
-              </label>
-            </div>
+        <div class="rounded-xl bg-[#191e27] border border-white/10 p-3 space-y-2">
+          <div class="font-serif-tc text-sm font-bold text-[#f0d060]">規則切換開關（預設皆關）</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 cursor-pointer bg-[#12161e] p-2 rounded-lg border border-white/10">
+              <input id="opt-elem-counter" type="checkbox" onchange="toggleRuleOption('elementCounter', this.checked)" class="accent-[#d4af37]" />
+              <span>啟用五行剋制（金→木→土→水→火→金，1.5× / 0.7×）</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer bg-[#12161e] p-2 rounded-lg border border-white/10">
+              <input id="opt-active-combo" type="checkbox" onchange="toggleRuleOption('activeUsesCombo', this.checked)" class="accent-[#d4af37]" />
+              <span>主動直傷技吃 Combo（僅影響兩儀化形與摩訶無量）</span>
+            </label>
           </div>
+        </div>
 
-          <div class="rounded-xl bg-[#191e27] border border-white/10 p-3 flex flex-col gap-2">
-            <div class="font-serif-tc text-sm font-bold text-[#f0d060]">公式試算器</div>
-            <div class="grid grid-cols-3 gap-2">
-              <div><label class="block text-[10px] text-[#cbbfa6]">基礎攻擊</label><input id="calc-atk" type="number" value="1000" oninput="updateFormulaCalc()" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" /></div>
-              <div><label class="block text-[10px] text-[#cbbfa6]">Combo</label><input id="calc-combo" type="number" value="6" oninput="updateFormulaCalc()" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" /></div>
-              <div><label class="block text-[10px] text-[#cbbfa6]">招式倍率</label><input id="calc-mult" type="number" step="0.1" value="1.5" oninput="updateFormulaCalc()" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" /></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <!-- 純陽 -->
+          <div class="rounded-xl bg-[#191e27] border border-[#2dd4bf]/40 p-2.5">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-[#2dd4bf]">純陽【兩儀化形】氣倍率</span>
+              <span class="rev-tag">新修訂</span>
             </div>
-            <div id="calc-result" class="mt-1 rounded-lg bg-[#0d1117] border border-[#d4af37]/40 p-2.5 text-center font-mono text-sm text-[#f0d060]">
-              1000 × 1.5 × (1 + 6 × 0.1) = 2,400
+            <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px] mb-1.5">
+              <div class="bg-[#0d1117] p-1 rounded">3氣:<b>7.5×</b></div>
+              <div class="bg-[#0d1117] p-1 rounded">4氣:<b>12.0×</b></div>
+              <div class="bg-[#0d1117] p-1 rounded">5氣:<b>17.5×</b></div>
+            </div>
+            <p class="text-[10px] text-[#cbbfa6]">施放產生/刷新氣場<b>【生太極】</b>（不可疊加）：持續 3 回合，護盾 25% maxHp（875）；提早破盾即消失；期滿回復「剩餘護盾 × 4」HP。</p>
+          </div>
+          <!-- 萬花 -->
+          <div class="rounded-xl bg-[#191e27] border border-[#d4af37]/40 p-2.5">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-[#f0d060]">萬花【玉石俱焚】比例傷害</span>
+              <span class="rev-tag">新修訂</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-center font-mono text-[10px] mb-1.5">
+              <div class="bg-[#0d1117] p-1 rounded">1層:10%</div>
+              <div class="bg-[#0d1117] p-1 rounded">2層:20%</div>
+              <div class="bg-[#0d1117] p-1 rounded">3層:30%</div>
+              <div class="bg-[#0d1117] p-1 rounded">4層:40%</div>
+              <div class="bg-[#0d1117] p-1 rounded">5層:50%</div>
+              <div class="bg-[#0d1117] p-1 rounded text-[#f0d060]">6層:60%</div>
+              <div class="bg-[#0d1117] p-1 rounded text-[#f0d060]">7層:70%</div>
+              <div class="bg-[#0d1117] p-1 rounded text-[#f472b6]">8層:80%</div>
+            </div>
+            <p class="text-[10px] text-[#cbbfa6]">扣除各目標<b>當前血量</b>比例傷害，不吃攻擊力、Combo 與五行倍率。</p>
+          </div>
+          <!-- 七秀 -->
+          <div class="rounded-xl bg-[#191e27] border border-[#f472b6]/40 p-2.5">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-[#f472b6]">七秀【劍舞】迴避 & 主動回血</span>
+              <span class="rev-tag">新修訂</span>
+            </div>
+            <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mb-1">
+              迴避率：1~10層 = 5% / 10% / 15% / ... / <b>50%</b>
+            </div>
+            <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded">
+              江海回血：5~10層 = 50% / 60% / ... / <b>100% maxHp</b>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Tab 2: 15 招總表 + 階乘表 + 兩儀表 -->
-      <div id="rm-panel-skills" class="hidden flex-1 overflow-y-auto wuxia-scroll p-3.5 text-xs flex flex-col gap-3">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="rounded-xl bg-[#191e27] border border-white/10 p-2.5">
-            <div class="font-bold text-[#f0d060] mb-1">純陽【兩儀化形】氣倍率表：(基礎攻擊 * 氣) * (1 + 氣 * 0.5)</div>
-            <div class="grid grid-cols-3 gap-1.5 text-center font-mono text-[11px]">
-              <div class="bg-[#0d1117] p-1.5 rounded">3 氣：<b>7.5×</b> (7,500)</div>
-              <div class="bg-[#0d1117] p-1.5 rounded">4 氣：<b>12.0×</b> (12,000)</div>
-              <div class="bg-[#0d1117] p-1.5 rounded">5 氣：<b>17.5×</b> (17,500)</div>
-            </div>
-          </div>
-          <div class="rounded-xl bg-[#191e27] border border-white/10 p-2.5">
-            <div class="font-bold text-[#f0d060] mb-1">萬花【玉石俱焚】階乘倍率表：基礎攻擊 * (點穴層數)!</div>
-            <div class="grid grid-cols-4 gap-1 text-center font-mono text-[10px]">
-              <div class="bg-[#0d1117] p-1 rounded">1!=1</div>
-              <div class="bg-[#0d1117] p-1 rounded">2!=2</div>
-              <div class="bg-[#0d1117] p-1 rounded">3!=6</div>
-              <div class="bg-[#0d1117] p-1 rounded">4!=24</div>
-              <div class="bg-[#0d1117] p-1 rounded">5!=120</div>
-              <div class="bg-[#0d1117] p-1 rounded text-[#f0d060]">6!=720</div>
-              <div class="bg-[#0d1117] p-1 rounded text-[#f0d060]">7!=5,040</div>
-              <div class="bg-[#0d1117] p-1 rounded text-[#f472b6]">8!=40,320</div>
-            </div>
-          </div>
-        </div>
         <div id="rm-skills-table" class="flex flex-col gap-2"></div>
       </div>
 
-      <!-- Tab 3: 實戰公式紀錄 -->
+      <!-- Tab 2: Log -->
       <div id="rm-panel-log" class="hidden flex-1 flex flex-col p-3.5 gap-2 overflow-hidden">
         <div class="flex items-center justify-between shrink-0">
-          <span class="text-xs font-bold text-[#f0d060]">即時戰鬥計算紀錄（首消/總消/被動/減傷/回血）</span>
+          <span class="text-xs font-bold text-[#f0d060]">詳細戰鬥計算紀錄（首消/總消/比例扣血/護盾/迴避/連擊）</span>
           <button onclick="clearCombatLog()" class="btn-ink rounded px-2 py-1 text-[10px]">清空紀錄</button>
         </div>
         <div id="combat-log-list" class="flex-1 overflow-y-auto wuxia-scroll rounded-xl bg-[#0c0f14] border border-white/10 p-2.5 font-mono text-[11px] space-y-1.5"></div>
@@ -448,32 +394,54 @@
 
   <!-- ==================== 彈窗 2：QA 測試抽屜 ==================== -->
   <div id="qa-modal" class="modal-backdrop">
-    <div class="modal-box" style="max-width: 560px;">
+    <div class="modal-box" style="max-width: 620px;">
       <div class="px-4 py-2.5 bg-[#171b23] border-b border-[#d4af37]/40 flex items-center justify-between shrink-0">
-        <h2 class="font-serif-tc text-base font-black text-[#f0d060]">QA 測試與規則驗證工具</h2>
+        <h2 class="font-serif-tc text-base font-black text-[#f0d060]">QA 測試工具（快速驗證試玩修訂）</h2>
         <button onclick="closeModal('qa-modal')" class="btn-ink rounded-lg px-2.5 py-1 text-xs font-bold">關閉</button>
       </div>
       <div class="p-3.5 overflow-y-auto wuxia-scroll flex flex-col gap-3 text-xs">
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-[10px] text-[#cbbfa6] mb-1">基礎攻擊力 (baseAtk)</label>
-            <input id="qa-base-atk" type="number" value="1000" onchange="qaSetBaseAtk(this.value)" class="w-full rounded bg-[#0d1117] border border-white/15 px-2.5 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-[10px] text-[#cbbfa6] mb-1">轉珠秒數 (moveTime)</label>
-            <input id="qa-move-time" type="number" step="0.5" value="7.0" onchange="qaSetMoveTime(this.value)" class="w-full rounded bg-[#0d1117] border border-white/15 px-2.5 py-1.5 text-white" />
+        <div>
+          <div class="text-[10px] text-[#f0d060] font-bold mb-1">通用</div>
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-1.5">
+            <button onclick="qaLowHp()" class="btn-ink rounded-lg py-1.5 font-bold">扣血至 40%</button>
+            <button onclick="qaFullHp()" class="btn-ink rounded-lg py-1.5 font-bold">補滿 HP</button>
+            <button onclick="qaBuffEnemies()" class="btn-ink rounded-lg py-1.5 font-bold">全敵人 HP +10000</button>
+            <button onclick="qaResetCd()" class="btn-ink rounded-lg py-1.5 font-bold">重置 CD</button>
+            <button onclick="qaForceEnemyTurn()" class="btn-gold rounded-lg py-1.5 font-bold">觸發敵方回合</button>
+            <button onclick="qaHeavyEnemyHit()" class="btn-ink rounded-lg py-1.5 font-bold border-red-400/60 text-red-200">敵方強攻(固定1000)</button>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="qaAddResource()" class="btn-gold rounded-lg py-2 font-bold">資源 +1 (氣/禪那/劍舞/春泥)</button>
-          <button onclick="qaAddAcupoint(2)" class="btn-ink rounded-lg py-2 font-bold">當前目標 +2 點穴</button>
-          <button onclick="qaHalveEnemies()" class="btn-ink rounded-lg py-2 font-bold">全體目標 -50% 血</button>
-          <button onclick="qaLowHp()" class="btn-ink rounded-lg py-2 font-bold">自身壓血至 40% (測嘯如虎)</button>
-          <button onclick="qaFullHp()" class="btn-ink rounded-lg py-2 font-bold">自身回滿血</button>
-          <button onclick="qaResetCd()" class="btn-ink rounded-lg py-2 font-bold">重置主動技 CD</button>
-          <button onclick="qaSetupFullBoard()" class="btn-gold rounded-lg py-2 font-bold col-span-2">布置全版可消除盤面 (30/30 一滑觸發鎮山河)</button>
-          <button onclick="qaForceEnemyTurn()" class="btn-ink rounded-lg py-2 font-bold">強制敵方立刻行動</button>
-          <button onclick="qaNextWave()" class="btn-ink rounded-lg py-2 font-bold">一鍵跳至下一波</button>
+        <div>
+          <div class="text-[10px] text-[#2dd4bf] font-bold mb-1">純陽（生太極 / 兩儀 / 鎮山河）</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="qaSetQi(1, true)" class="btn-ink rounded-lg py-1.5 font-bold">+1 氣</button>
+            <button onclick="qaSetQi(5, false)" class="btn-gold rounded-lg py-1.5 font-bold">滿 5 氣</button>
+            <button onclick="qaSetupFullBoard()" class="btn-ink rounded-lg py-1.5 font-bold">全版 30/30 盤面</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#d4af37] font-bold mb-1">萬花（玉石俱焚比例引爆 / 春泥）</div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-1.5">
+            <button onclick="qaAddAcupoint(2)" class="btn-ink rounded-lg py-1.5 font-bold">主目標 +2 點穴</button>
+            <button onclick="qaSetupABAcupoint()" class="btn-gold rounded-lg py-1.5 font-bold">A怪6層 + B怪2層</button>
+            <button onclick="qaSetTargetAcupoint(8)" class="btn-ink rounded-lg py-1.5 font-bold">主目標滿 8 層</button>
+            <button onclick="qaAddChunni()" class="btn-ink rounded-lg py-1.5 font-bold">+1 春泥</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#f472b6] font-bold mb-1">七秀（劍舞迴避 / 江海回血）</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="qaSetJianwu(1, true)" class="btn-ink rounded-lg py-1.5 font-bold">+1 劍舞</button>
+            <button onclick="qaSetJianwu(5, false)" class="btn-gold rounded-lg py-1.5 font-bold">設為 5 層劍舞</button>
+            <button onclick="qaSetJianwu(10, false)" class="btn-gold rounded-lg py-1.5 font-bold">設為 10 層劍舞</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#f5ebd6] font-bold mb-1">天策 / 少林</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="qaAllTianceBuffs()" class="btn-ink rounded-lg py-1.5 font-bold">全開天策三寶 (2T)</button>
+            <button onclick="qaAddChanna()" class="btn-ink rounded-lg py-1.5 font-bold">+1 少林禪那</button>
+          </div>
         </div>
       </div>
     </div>
@@ -484,8 +452,8 @@
     <div class="modal-box">
       <div class="px-4 py-2.5 bg-[#171b23] border-b border-[#d4af37]/40 flex items-center justify-between gap-2 shrink-0">
         <div>
-          <h2 class="font-serif-tc text-base font-black text-[#f0d060]">關卡設計器（類 JSON 編輯與即時測試）</h2>
-          <p class="text-[10px] text-[#cbbfa6]/80">收錄三才陣、空霧峰、天工坊（含多段連擊 hitCount）</p>
+          <h2 class="font-serif-tc text-base font-black text-[#f0d060]">關卡設計器（JSON 結構）</h2>
+          <p class="text-[10px] text-[#cbbfa6]/80">預載三才陣、空霧峰、天工坊（含連擊數 hitCount 與高血首領）</p>
         </div>
         <button onclick="closeModal('dungeon-modal')" class="btn-ink rounded-lg px-2.5 py-1 text-xs font-bold">關閉</button>
       </div>
@@ -498,14 +466,14 @@
         <div class="md:col-span-4 flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-[#f0d060]">關卡列表</span>
-            <button onclick="ddAddDungeon()" class="btn-gold rounded px-2 py-1 text-[11px] font-bold">+ 新增關卡</button>
+            <button onclick="ddAddDungeon()" class="btn-gold rounded px-2 py-1 text-[11px] font-bold">+ 新增</button>
           </div>
           <div id="dd-dungeon-list" class="flex flex-col gap-1.5"></div>
         </div>
         <div class="md:col-span-8 flex flex-col gap-3">
           <div id="dd-dungeon-editor" class="rounded-xl bg-[#191e27] border border-white/10 p-3"></div>
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-[#f0d060]">波次與敵人配置（含連擊數 hitCount）</span>
+            <span class="text-xs font-bold text-[#f0d060]">波次與敵人配置（含 hitCount）</span>
             <button onclick="ddAddWave()" class="btn-ink rounded px-2.5 py-1 text-[11px] font-bold">+ 新增波次</button>
           </div>
           <div id="dd-waves-editor" class="flex flex-col gap-2.5"></div>
@@ -513,7 +481,7 @@
       </div>
       <div id="dd-panel-json" class="hidden flex-1 flex flex-col p-3.5 gap-2 overflow-hidden">
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button onclick="ddApplyJson()" class="btn-gold rounded-lg px-3 py-1.5 text-xs font-bold">驗證並套用 JSON</button>
+          <button onclick="ddApplyJson()" class="btn-gold rounded-lg px-3 py-1.5 text-xs font-bold">驗證並套用</button>
           <button onclick="ddCopyJson()" class="btn-ink rounded-lg px-3 py-1.5 text-xs font-bold">複製 JSON</button>
           <button onclick="ddExportJson()" class="btn-ink rounded-lg px-3 py-1.5 text-xs font-bold">匯出 .json</button>
           <label class="btn-ink rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer">
@@ -524,19 +492,19 @@
         <textarea id="dd-json-textarea" spellcheck="false" class="flex-1 w-full rounded-xl bg-[#0c0f14] border border-[#d4af37]/35 p-3 font-mono text-[11px] text-[#e6edf3] wuxia-scroll resize-none"></textarea>
       </div>
       <div class="px-4 py-2.5 bg-[#171b23] border-t border-[#d4af37]/35 flex items-center justify-between shrink-0">
-        <span class="text-[11px] text-[#cbbfa6]/80">變更自動儲存至 localStorage</span>
-        <button onclick="ddPlaySelected()" class="btn-gold rounded-lg px-4 py-1.5 text-xs font-bold">立即測試關卡</button>
+        <span class="text-[11px] text-[#cbbfa6]/80">自動儲存至 localStorage</span>
+        <button onclick="ddPlaySelected()" class="btn-gold rounded-lg px-4 py-1.5 text-xs font-bold">立即遊玩</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 彈窗 4：精靈圖與特效接口管理面板 ==================== -->
+  <!-- ==================== 彈窗 4：精靈圖與特效管理 ==================== -->
   <div id="sprite-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="px-4 py-2.5 bg-[#171b23] border-b border-[#d4af37]/40 flex items-center justify-between gap-2 shrink-0">
         <div>
-          <h2 class="font-serif-tc text-base font-black text-[#f0d060]">精靈圖與特效接口管理（SPRITE_REGISTRY / VFX_REGISTRY）</h2>
-          <p class="text-[10px] text-[#cbbfa6]/80">支援 PNG 上傳、去背色度鍵、雙向投影自動切圖、腳底對齊、除錯框與 JSON 匯出</p>
+          <h2 class="font-serif-tc text-base font-black text-[#f0d060]">精靈圖與特效登錄管理器</h2>
+          <p class="text-[10px] text-[#cbbfa6]/80">支援 PNG 上傳、去背、雙向投影自動切圖、debugBox 與 JSON 複製</p>
         </div>
         <button onclick="closeModal('sprite-modal')" class="btn-ink rounded-lg px-2.5 py-1 text-xs font-bold">關閉</button>
       </div>
@@ -545,7 +513,6 @@
           <select id="sp-key-select" onchange="spSelectKey(this.value)" class="w-full rounded-lg bg-[#0d1117] border border-[#d4af37]/40 px-2.5 py-2 text-xs text-[#f5ebd6]"></select>
           <div class="relative rounded-xl border border-[#d4af37]/40 bg-[#0b0e13] h-48 flex items-center justify-center overflow-hidden">
             <canvas id="sp-preview-canvas" class="w-full h-full block"></canvas>
-            <div class="absolute bottom-1 left-2 text-[9px] text-[#cbbfa6]/75">即時動畫預覽</div>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <label class="btn-gold flex-1 text-center rounded-lg px-2 py-1.5 text-xs font-bold cursor-pointer">
@@ -555,7 +522,7 @@
             <button onclick="spAutoSlice()" class="btn-ink rounded-lg px-2.5 py-1.5 text-xs font-bold">自動切圖</button>
             <button onclick="spClearImage()" class="btn-ink rounded-lg px-2.5 py-1.5 text-xs font-bold">還原</button>
           </div>
-          <button onclick="spCopyJson()" class="btn-ink w-full rounded-lg px-3 py-1.5 text-xs font-bold">複製完整註冊 JSON</button>
+          <button onclick="spCopyJson()" class="btn-ink w-full rounded-lg px-3 py-1.5 text-xs font-bold">複製完整 JSON</button>
         </div>
         <div class="md:col-span-7 rounded-xl bg-[#191e27] border border-white/10 p-3 flex flex-col gap-2 text-xs">
           <div class="grid grid-cols-2 gap-2">
@@ -566,10 +533,10 @@
             <div>
               <label class="block text-[#cbbfa6] mb-0.5">去背模式</label>
               <select id="sp-chroma" onchange="spUpdateField('chromaKey', this.value)" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white">
-                <option value="none">none（不去背）</option>
-                <option value="white">white（去白底）</option>
-                <option value="green">green（去綠幕）</option>
-                <option value="magenta">magenta（去洋紅底）</option>
+                <option value="none">無</option>
+                <option value="white">白底</option>
+                <option value="green">綠幕</option>
+                <option value="magenta">洋紅底</option>
               </select>
             </div>
             <div>
@@ -580,8 +547,8 @@
             <div><label class="block text-[#cbbfa6] mb-0.5">rows</label><input id="sp-rows" type="number" min="1" max="16" oninput="spUpdateField('rows', Number(this.value))" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" /></div>
             <div><label class="block text-[#cbbfa6] mb-0.5">scale</label><input id="sp-scale" type="number" step="0.1" min="0.3" max="3" oninput="spUpdateField('scale', Number(this.value))" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" /></div>
             <div class="flex items-end gap-3 pb-1">
-              <label class="flex items-center gap-1 cursor-pointer"><input id="sp-flip" type="checkbox" onchange="spUpdateField('flipX', this.checked)" class="accent-[#d4af37]" />flipX</label>
-              <label class="flex items-center gap-1 cursor-pointer"><input id="sp-debug" type="checkbox" onchange="spUpdateField('debugBox', this.checked)" class="accent-[#d4af37]" />debugBox</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input id="sp-flip" type="checkbox" onchange="spUpdateField('flipX', this.checked)" class="accent-[#d4af37]" />翻轉</label>
+              <label class="flex items-center gap-1 cursor-pointer"><input id="sp-debug" type="checkbox" onchange="spUpdateField('debugBox', this.checked)" class="accent-[#d4af37]" />紅框</label>
             </div>
           </div>
           <div id="sp-anim-fields" class="grid grid-cols-2 gap-1.5 pt-2 border-t border-white/10"></div>
@@ -609,73 +576,73 @@
     function getElementMultiplier(atkElem, defElem) {
       if (!ruleOptions.elementCounter) return 1.0;
       if (ELEMENTS[atkElem]?.counters === defElem) return 1.5;
-      if (ELEMENTS[atkElem]?.counteredBy === defElem) return 0.75;
+      if (ELEMENTS[atkElem]?.counteredBy === defElem) return 0.7;
       return 1.0;
     }
 
-    function factorial(n) {
-      const f = [1, 1, 2, 6, 24, 120, 720, 5040, 40320];
-      return f[Math.max(0, Math.min(8, n))] || 1;
-    }
-
     /* =========================================================================
-     * 2. 老五門與完整 15 招定義
+     * 2. 五門派定義（含本次三項試玩修訂標註）
      * ========================================================================= */
     const SECTS = [
       {
         id: 'chunyang', name: '純陽', element: 'metal', spriteKey: 'sect_chunyang',
-        primaryColor: '#e0f2fe', secondaryColor: '#1e3a8a', accentColor: '#38bdf8',
-        resourceDesc: '氣（0~5格）：由【太極無極】累積，供【兩儀化形】消耗。',
+        tag: '生太極護盾',
+        primaryColor: '#e0f2fe', secondaryColor: '#1e3a8a', accentColor: '#2dd4bf',
+        resourceDesc: '氣（0~5格）；【兩儀化形】展開氣場【生太極】（25%護盾/3T，期滿剩盾×4回血）。',
         skills: [
-          { name: '太極無極', type: '被動', cond: '總消 2 種以上屬性珠合計 ≥10 顆', desc: '1.5 倍傷害（吃 Combo），+1 格氣' },
-          { name: '兩儀化形', type: '主動', cond: '氣 ≥ 3（無冷卻）', desc: '耗盡全部氣，直傷 (攻*氣)*(1+氣*0.5)（3/4/5 氣 = 7.5/12/17.5×）' },
-          { name: '鎮山河',   type: '被動', cond: '首消清除全版面 30 格', desc: '立刻獲得無敵 1 回合' }
+          { name: '太極無極', type: '被動', cond: '2+色合計≥10顆', desc: '1.5×傷害（吃Combo），+1氣' },
+          { name: '兩儀化形', type: '主動', rev: true, cond: '氣≥3', desc: '(攻*氣)*(1+氣*0.5)直傷，並展開/刷新【生太極】(25%護盾/3T，期滿剩盾×4回血)' },
+          { name: '鎮山河',   type: '被動', cond: '首消全版30/30', desc: '無敵1回合（護盾不受損）' }
         ],
         activeName: '兩儀化形', maxCd: 0
       },
       {
-        id: 'tiance', name: '天策', element: 'fire', spriteKey: 'sect_tiance',
-        primaryColor: '#dc2626', secondaryColor: '#18181b', accentColor: '#facc15',
-        resourceDesc: '天策三寶（2T 可並存）：守如山(減傷20%)、撼如雷(攻+25%)、疾如風(Combo+5%)。',
-        skills: [
-          { name: '戰八方', type: '被動', cond: '總消屬性珠 ≥5 顆且不可消心珠', desc: '擴散攻擊：主目標 1.0×，其餘 0.6×' },
-          { name: '龍牙',   type: '被動', cond: '2+色≥10 顆，或本回合擊殺敵人', desc: '單體 1.2×，隨機獲得 1 種天策三寶（2T）' },
-          { name: '嘯如虎', type: '主動', cond: 'HP < 50% 且 CD 6 完成', desc: '2 回合不死（鎖 1 血）＋同時獲得所有天策三寶' }
-        ],
-        activeName: '嘯如虎', maxCd: 6
-      },
-      {
         id: 'wanhua', name: '萬花', element: 'wood', spriteKey: 'sect_wanhua',
+        tag: '比例點穴引爆',
         primaryColor: '#a855f7', secondaryColor: '#581c87', accentColor: '#e9d5ff',
-        resourceDesc: '點穴（敵 0~8 層，2T未上歸零）；春泥護花（0~5層，每層減傷15%，受擊扣層回10%血）。',
+        resourceDesc: '點穴（敵0~8層/2T）；春泥護花（0~5層，每層減傷15%、受擊扣層回10%血）。',
         skills: [
-          { name: '陽明指',   type: '被動', cond: '首消（不含天降）屬性珠 ≥10 顆', desc: '1.0× 傷害，依顆數上點穴（10~12/13~14/15+ → 1/2/3 層）' },
-          { name: '春泥護花', type: '被動', cond: '消心珠＋總 Combo ≥5', desc: '+1 層春泥護花（每受擊 1 段扣 1 層並回血 10%）' },
-          { name: '玉石俱焚', type: '主動', cond: '場上任一敵人點穴 ≥6 層', desc: '引爆並清空所有敵人點穴，各受 基礎攻*(層數)! 傷害' }
+          { name: '陽明指',   type: '被動', cond: '首消屬性珠≥10顆', desc: '1.0×傷害，上點穴 10~12/13~14/15+ → 1/2/3層' },
+          { name: '春泥護花', type: '被動', cond: '消心+≥5Combo', desc: '+1層春泥（受擊逐段扣層並回10% maxHp）' },
+          { name: '玉石俱焚', type: '主動', rev: true, cond: '任一敵點穴≥6', desc: '引爆並清空所有敵人點穴，扣各目標當前血量 (層數×10%)' }
         ],
         activeName: '玉石俱焚', maxCd: 0
       },
       {
-        id: 'qixiu', name: '七秀', element: 'water', spriteKey: 'sect_qixiu',
-        primaryColor: '#ec4899', secondaryColor: '#831843', accentColor: '#38bdf8',
-        resourceDesc: '劍舞印記（0~10層，永久保留）：供【江海凝光】消耗追擊。',
+        id: 'tiance', name: '天策', element: 'fire', spriteKey: 'sect_tiance',
+        tag: '三寶爆發',
+        primaryColor: '#dc2626', secondaryColor: '#18181b', accentColor: '#facc15',
+        resourceDesc: '天策三寶（2T可並存）：守如山(減傷20%)、撼如雷(攻+25%)、疾如風(Combo+5%)。',
         skills: [
-          { name: '劍主天地', type: '被動', cond: '2+色≥8 顆，或總 Combo ≥4', desc: '1.1× 傷害，+1 層劍舞印記' },
-          { name: '玳弦急曲', type: '被動', cond: '首消 1 串屬性珠 ≥5 顆', desc: '0.8× * 2 段（共 1.6×），不疊印記' },
-          { name: '江海凝光', type: '主動', cond: '劍舞印記 ≥5（無冷卻）', desc: '耗盡印記 N 層，接下來 3 回合攻擊後追擊 N 次（每次 1.0×）' }
+          { name: '戰八方', type: '被動', cond: '屬性珠≥5顆且無心珠', desc: '擴散：主1.0× / 其餘0.6×' },
+          { name: '龍牙',   type: '被動', cond: '2+色≥10或擊殺', desc: '1.2×傷害，隨機得1種天策三寶' },
+          { name: '嘯如虎', type: '主動', cond: 'HP<50% 且 CD6', desc: '不死2回合＋瞬間三寶全開' }
         ],
-        activeName: '江海凝光', maxCd: 0
+        activeName: '嘯如虎', maxCd: 6
       },
       {
         id: 'shaolin', name: '少林', element: 'earth', spriteKey: 'sect_shaolin',
+        tag: '疊乘鐵壁',
         primaryColor: '#d97706', secondaryColor: '#78350f', accentColor: '#fef08a',
-        resourceDesc: '禪那（0~3 層）：受擊每段 +1 點，決定【摩訶無量】擊暈回合。',
+        resourceDesc: '禪那（0~3層，受擊+1）；降攻（敵每層-20%，上限2層）；無相訣（減傷30%）。',
         skills: [
-          { name: '韋陀獻杵', type: '被動', cond: '總消屬性珠 ≥8 顆', desc: '1.0× 傷害，目標降攻 20%（2T，最多疊 2 層=40%）' },
-          { name: '無相訣',   type: '被動', cond: '消心珠＋總 Combo ≥3', desc: '自身減傷 30%（2T，與降攻疊乘最低承傷 42%）' },
-          { name: '摩訶無量', type: '主動', cond: 'CD 5 回合', desc: '1.5× 傷害＋單體擊暈（回合數 = 禪那，最高 3T）' }
+          { name: '韋陀獻杵', type: '被動', cond: '屬性珠≥8顆', desc: '1.0×傷害，目標降攻20%（最多2層/2T）' },
+          { name: '無相訣',   type: '被動', cond: '消心+≥3Combo', desc: '自身減傷30%（2T，與降攻疊乘最低承傷42%）' },
+          { name: '摩訶無量', type: '主動', cond: 'CD 5', desc: '1.5×傷害＋擊暈(禪那)回合' }
         ],
         activeName: '摩訶無量', maxCd: 5
+      },
+      {
+        id: 'qixiu', name: '七秀', element: 'water', spriteKey: 'sect_qixiu',
+        tag: '劍舞迴避+回血',
+        primaryColor: '#ec4899', secondaryColor: '#831843', accentColor: '#38bdf8',
+        resourceDesc: '劍舞（0~10層，永久保留）：每層提供 5% 迴避率（最高50%）。',
+        skills: [
+          { name: '劍主天地', type: '被動', cond: '2+色≥8或≥4C', desc: '1.1×傷害，+1層劍舞（+5%迴避）' },
+          { name: '玳弦急曲', type: '被動', cond: '首消單串≥5顆', desc: '0.8×2段（共1.6×），不疊劍舞' },
+          { name: '江海凝光', type: '主動', rev: true, cond: '劍舞≥5', desc: '耗N層劍舞：立即回血(N×10% maxHp)＋接下來3T追擊N次' }
+        ],
+        activeName: '江海凝光', maxCd: 0
       }
     ];
 
@@ -685,8 +652,7 @@
     function createRegEntry(label, cols = 4, rows = 4) {
       return {
         label, url: '', chromaKey: 'none', tolerance: 35,
-        cols, rows, anchor: 'bottom-center', flipX: false, scale: 1.0, debugBox: false,
-        customFrames: null, // 雙向投影切圖結果
+        cols, rows, flipX: false, scale: 1.0, debugBox: false, customFrames: null,
         animations: {
           idle:   { row: 0, startCol: 0, count: Math.min(4, cols), fps: 6 },
           attack: { row: Math.min(1, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 10 },
@@ -699,10 +665,10 @@
 
     const SPRITE_REGISTRY = {
       sect_chunyang: createRegEntry('門派・純陽'),
-      sect_tiance:   createRegEntry('門派・天策'),
       sect_wanhua:   createRegEntry('門派・萬花'),
-      sect_qixiu:    createRegEntry('門派・七秀'),
+      sect_tiance:   createRegEntry('門派・天策'),
       sect_shaolin:  createRegEntry('門派・少林'),
+      sect_qixiu:    createRegEntry('門派・七秀'),
       enemy_guard:   createRegEntry('敵人・護衛/巡衛'),
       enemy_blade:   createRegEntry('敵人・刀客/暗殺者'),
       enemy_boss_sc: createRegEntry('首領・商仲永'),
@@ -712,34 +678,26 @@
     };
 
     const VFX_REGISTRY = {
-      vfx_hit:   createRegEntry('通用・受擊', 4, 1),
-      vfx_heal:  createRegEntry('通用・回血', 4, 1),
-      vfx_shield:createRegEntry('通用・護盾', 4, 1),
-      skill_taiji:    createRegEntry('純陽・太極無極', 4, 1),
-      skill_liangyi:  createRegEntry('純陽・兩儀化形', 4, 1),
-      skill_shanhe:   createRegEntry('純陽・鎮山河',   4, 1),
-      skill_yangming: createRegEntry('萬花・陽明指',   4, 1),
-      skill_chunni:   createRegEntry('萬花・春泥護花', 4, 1),
-      skill_yushi:    createRegEntry('萬花・玉石俱焚', 4, 1),
-      skill_zhanba:   createRegEntry('天策・戰八方',   4, 1),
-      skill_longya:   createRegEntry('天策・龍牙',     4, 1),
-      skill_xiaoru:   createRegEntry('天策・嘯如虎',   4, 1),
-      skill_weituo:   createRegEntry('少林・韋陀獻杵', 4, 1),
-      skill_wuxiang:  createRegEntry('少林・無相訣',   4, 1),
-      skill_mohe:     createRegEntry('少林・摩訶無量', 4, 1),
-      skill_jianzhu:  createRegEntry('七秀・劍主天地', 4, 1),
-      skill_daixian:  createRegEntry('七秀・玳弦急曲', 4, 1),
-      skill_jianghai: createRegEntry('七秀・江海凝光', 4, 1)
+      shengTaiJi: createRegEntry('純陽・生太極氣場', 4, 1),
+      liangYi:    createRegEntry('純陽・兩儀化形',   4, 1),
+      taiJi:      createRegEntry('純陽・太極無極',   4, 1),
+      zhenShanHe: createRegEntry('純陽・鎮山河',     4, 1),
+      yuShi:      createRegEntry('萬花・玉石俱焚',   4, 1),
+      yangMing:   createRegEntry('萬花・陽明指',     4, 1),
+      chunNi:     createRegEntry('萬花・春泥護花',   4, 1),
+      jiangHai:   createRegEntry('七秀・江海凝光',   4, 1),
+      zhanBa:     createRegEntry('天策・戰八方',     4, 1),
+      xiaoRuHu:   createRegEntry('天策・嘯如虎',     4, 1),
+      moHe:       createRegEntry('少林・摩訶無量',   4, 1)
     };
 
-    function getRegistryEntry(key) { return SPRITE_REGISTRY[key] || VFX_REGISTRY[key] || null; }
+    function getRegistryEntry(k) { return SPRITE_REGISTRY[k] || VFX_REGISTRY[k] || null; }
 
     function loadSpriteImage(entry) {
       if (!entry || !entry.url) { if (entry) { entry._img = null; entry._processedCanvas = null; } return; }
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
+      const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = () => { entry._img = img; entry._processedCanvas = null; entry._processedKey = ''; };
-      img.onerror = () => showToast('圖片載入失敗，回退向量剪影');
+      img.onerror = () => showToast('圖片載入失敗，維持向量圖');
       img.src = entry.url;
     }
 
@@ -748,90 +706,64 @@
       if (entry.chromaKey === 'none') return entry._img;
       const key = `${entry.url}|${entry.chromaKey}|${entry.tolerance}`;
       if (entry._processedCanvas && entry._processedKey === key) return entry._processedCanvas;
-      const w = entry._img.naturalWidth, h = entry._img.naturalHeight;
-      if (!w || !h) return entry._img;
+      const w = entry._img.naturalWidth, h = entry._img.naturalHeight; if (!w || !h) return entry._img;
       const off = document.createElement('canvas'); off.width = w; off.height = h;
       const octx = off.getContext('2d'); octx.drawImage(entry._img, 0, 0);
       try {
-        const imgData = octx.getImageData(0, 0, w, h); const d = imgData.data; const tol = entry.tolerance || 35;
+        const imgData = octx.getImageData(0, 0, w, h), d = imgData.data, tol = entry.tolerance || 35;
         for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], g = d[i + 1], b = d[i + 2];
-          let match = false;
-          if (entry.chromaKey === 'white' && r > 255 - tol && g > 255 - tol && b > 255 - tol) match = true;
-          if (entry.chromaKey === 'green' && g > 140 && g - r > tol * 0.8 && g - b > tol * 0.8) match = true;
-          if (entry.chromaKey === 'magenta' && r > 140 && b > 140 && r - g > tol * 0.8 && b - g > tol * 0.8) match = true;
-          if (match) d[i + 3] = 0;
+          const r = d[i], g = d[i+1], b = d[i+2];
+          let m = false;
+          if (entry.chromaKey === 'white' && r > 255 - tol && g > 255 - tol && b > 255 - tol) m = true;
+          if (entry.chromaKey === 'green' && g > 140 && g - r > tol * 0.8 && g - b > tol * 0.8) m = true;
+          if (entry.chromaKey === 'magenta' && r > 140 && b > 140 && r - g > tol * 0.8 && b - g > tol * 0.8) m = true;
+          if (m) d[i+3] = 0;
         }
         octx.putImageData(imgData, 0, 0);
       } catch (e) { return entry._img; }
-      entry._processedCanvas = off; entry._processedKey = key;
-      return off;
+      entry._processedCanvas = off; entry._processedKey = key; return off;
     }
 
-    /* 雙向投影自動切圖（含 pushIfValid 雜訊過濾） */
     function autoSliceSpriteSheet(entry) {
       const src = getProcessedSpriteSource(entry);
-      if (!src) { showToast('請先上傳 PNG 精靈圖'); return; }
+      if (!src) return showToast('請先上傳 PNG 精靈圖');
       const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-      if (!w || !h) return;
       const off = document.createElement('canvas'); off.width = w; off.height = h;
       const octx = off.getContext('2d'); octx.drawImage(src, 0, 0);
       const data = octx.getImageData(0, 0, w, h).data;
-
-      const isOpaqueRow = (y) => {
-        for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 20) return true;
-        return false;
-      };
-      const isOpaqueCol = (x, y0, y1) => {
-        for (let y = y0; y <= y1; y++) if (data[(y * w + x) * 4 + 3] > 20) return true;
-        return false;
-      };
-
-      const rowBands = [];
-      let inBand = false, start = 0;
-      for (let y = 0; y < h; y++) {
-        const hit = isOpaqueRow(y);
-        if (hit && !inBand) { inBand = true; start = y; }
-        else if (!hit && inBand) { inBand = false; if (y - start >= 12) rowBands.push([start, y - 1]); }
-      }
-      if (inBand && h - start >= 12) rowBands.push([start, h - 1]);
-
+      const rowHas = y => { for (let x = 0; x < w; x++) if (data[(y*w+x)*4+3] > 20) return true; return false; };
+      const colHas = (x, y0, y1) => { for (let y = y0; y <= y1; y++) if (data[(y*w+x)*4+3] > 20) return true; return false; };
+      const bands = []; let inB = false, sy = 0;
+      for (let y = 0; y < h; y++) { const hit = rowHas(y); if (hit && !inB) { inB = true; sy = y; } else if (!hit && inB) { inB = false; if (y - sy >= 12) bands.push([sy, y-1]); } }
+      if (inB && h - sy >= 12) bands.push([sy, h-1]);
       const frames = [];
-      const pushIfValid = (rect) => {
-        if (rect.w >= 12 && rect.h >= 12) frames.push(rect);
-      };
-      rowBands.forEach(([y0, y1]) => {
-        let cIn = false, cx = 0;
-        for (let x = 0; x < w; x++) {
-          const hit = isOpaqueCol(x, y0, y1);
-          if (hit && !cIn) { cIn = true; cx = x; }
-          else if (!hit && cIn) { cIn = false; pushIfValid({ x: cx, y: y0, w: x - cx, h: y1 - y0 + 1 }); }
-        }
-        if (cIn) pushIfValid({ x: cx, y: y0, w: w - cx, h: y1 - y0 + 1 });
+      bands.forEach(([y0, y1]) => {
+        let inC = false, sx = 0;
+        for (let x = 0; x < w; x++) { const hit = colHas(x, y0, y1); if (hit && !inC) { inC = true; sx = x; } else if (!hit && inC) { inC = false; if (x - sx >= 12) frames.push({ x: sx, y: y0, w: x - sx, h: y1 - y0 + 1 }); } }
+        if (inC && w - sx >= 12) frames.push({ x: sx, y: y0, w: w - sx, h: y1 - y0 + 1 });
       });
-
       entry.customFrames = frames.length ? frames : null;
-      showToast(`自動切圖完成：偵測 ${frames.length} 個有效影格`);
+      showToast(`自動切圖完成：${frames.length} 格`);
     }
 
     /* =========================================================================
-     * 4. 經典日常大戰預設關卡（含連擊數 hitCount）
+     * 4. 關卡資料（含連擊怪與高血首領）
      * ========================================================================= */
     const DEFAULT_DUNGEONS = [
       {
         id: 'sancai', name: '三才陣', subtitle: '天策軍營・神策軍阻截', bgTheme: 'courtyard',
         waves: [
           { waveNo: 1, title: '前鋒哨站', enemies: [
-            { id: 'sc_1a', name: '三才巡衛', element: 'metal', hp: 6000, atk: 550, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' },
-            { id: 'sc_1b', name: '陣眼刀客', element: 'fire',  hp: 7500, atk: 400, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' }
+            { id: 'sc_1a', name: '三才巡衛', element: 'metal', hp: 8000, atk: 520, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' },
+            { id: 'sc_1b', name: '陣眼刀客', element: 'fire',  hp: 9000, atk: 380, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' }
           ]},
           { waveNo: 2, title: '雙將攔路', enemies: [
-            { id: 'sc_2a', name: '熊奎',   element: 'earth', hp: 16000, atk: 850, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' },
-            { id: 'sc_2b', name: '鄧文峰', element: 'wood',  hp: 11000, atk: 420, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' }
+            { id: 'sc_2a', name: '熊奎',   element: 'earth', hp: 14000, atk: 780, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' },
+            { id: 'sc_2b', name: '鄧文峰', element: 'wood',  hp: 12000, atk: 420, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' }
           ]},
           { waveNo: 3, title: '三才總陣', enemies: [
-            { id: 'sc_3a', name: '商仲永',   element: 'metal', hp: 32000, atk: 680, cd: 2, initCd: 2, hitCount: 2, isBoss: true,  spriteId: 'enemy_boss_sc' },
-            { id: 'sc_3b', name: '親衛槍手', element: 'water', hp: 9000,  atk: 450, cd: 3, initCd: 3, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' }
+            { id: 'sc_3a', name: '商仲永',   element: 'metal', hp: 22000, atk: 650, cd: 2, initCd: 2, hitCount: 2, isBoss: true,  spriteId: 'enemy_boss_sc' },
+            { id: 'sc_3b', name: '親衛槍手', element: 'water', hp: 10000, atk: 420, cd: 3, initCd: 3, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' }
           ]}
         ]
       },
@@ -839,15 +771,15 @@
         id: 'kongwufeng', name: '空霧峰', subtitle: '竹林雪影・東瀛忍眾暗伏', bgTheme: 'bamboo',
         waves: [
           { waveNo: 1, title: '山道迷霧', enemies: [
-            { id: 'kw_1a', name: '空霧伏兵',   element: 'wood',  hp: 8000, atk: 480, cd: 1, initCd: 1, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' },
-            { id: 'kw_1b', name: '鬼影暗殺者', element: 'water', hp: 9500, atk: 360, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' }
+            { id: 'kw_1a', name: '空霧伏兵',   element: 'wood',  hp: 9000, atk: 460, cd: 1, initCd: 1, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' },
+            { id: 'kw_1b', name: '鬼影暗殺者', element: 'water', hp: 11000, atk: 360, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' }
           ]},
           { waveNo: 2, title: '竹林伏兵', enemies: [
-            { id: 'kw_2a', name: '馮度',   element: 'earth', hp: 18000, atk: 600, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' },
-            { id: 'kw_2b', name: '梅劍雄', element: 'metal', hp: 20000, atk: 900, cd: 3, initCd: 3, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' }
+            { id: 'kw_2a', name: '馮度',   element: 'earth', hp: 16000, atk: 580, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' },
+            { id: 'kw_2b', name: '梅劍雄', element: 'metal', hp: 18000, atk: 880, cd: 3, initCd: 3, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' }
           ]},
           { waveNo: 3, title: '峰頂決戰', enemies: [
-            { id: 'kw_3a', name: '王彥直', element: 'water', hp: 42000, atk: 520, cd: 2, initCd: 2, hitCount: 3, isBoss: true, spriteId: 'enemy_boss_kw' }
+            { id: 'kw_3a', name: '王彥直', element: 'water', hp: 25000, atk: 500, cd: 2, initCd: 2, hitCount: 3, isBoss: true, spriteId: 'enemy_boss_kw' }
           ]}
         ]
       },
@@ -855,30 +787,26 @@
         id: 'tiangongfang', name: '天工坊', subtitle: '古坊機關・司徒一一之陣', bgTheme: 'forge',
         waves: [
           { waveNo: 1, title: '機關前廊', enemies: [
-            { id: 'tg_1a', name: '機關人偶', element: 'metal', hp: 12000, atk: 720, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_mech' },
-            { id: 'tg_1b', name: '火器匠人', element: 'fire',  hp: 10000, atk: 460, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' }
+            { id: 'tg_1a', name: '機關人偶', element: 'metal', hp: 12000, atk: 700, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_mech' },
+            { id: 'tg_1b', name: '火器匠人', element: 'fire',  hp: 10000, atk: 440, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' }
           ]},
           { waveNo: 2, title: '淬火熔爐', enemies: [
-            { id: 'tg_2a', name: '方季常', element: 'fire', hp: 24000, atk: 750, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' },
-            { id: 'tg_2b', name: '平三指', element: 'wood', hp: 22000, atk: 1100, cd: 3, initCd: 3, hitCount: 1, isBoss: false, spriteId: 'enemy_mech' }
+            { id: 'tg_2a', name: '方季常', element: 'fire', hp: 18000, atk: 720, cd: 2, initCd: 2, hitCount: 2, isBoss: false, spriteId: 'enemy_blade' },
+            { id: 'tg_2b', name: '平三指', element: 'wood', hp: 17000, atk: 980, cd: 3, initCd: 3, hitCount: 1, isBoss: false, spriteId: 'enemy_mech' }
           ]},
           { waveNo: 3, title: '天工中樞', enemies: [
-            { id: 'tg_3a', name: '司徒一一', element: 'fire',  hp: 65000, atk: 800, cd: 2, initCd: 2, hitCount: 2, isBoss: true,  spriteId: 'enemy_boss_tg' },
-            { id: 'tg_3b', name: '機關甲士', element: 'earth', hp: 18000, atk: 600, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_mech' }
+            { id: 'tg_3a', name: '司徒一一', element: 'fire',  hp: 25000, atk: 760, cd: 2, initCd: 2, hitCount: 2, isBoss: true,  spriteId: 'enemy_boss_tg' },
+            { id: 'tg_3b', name: '機關甲士', element: 'earth', hp: 14000, atk: 580, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_mech' }
           ]}
         ]
       }
     ];
 
-    const STORAGE_KEY = 'jx3_orb_rpg_dungeons_v2';
-    let DUNGEONS_DATA = loadDungeons();
-    function loadDungeons() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; }
-      } catch (e) {}
+    const STORAGE_KEY = 'jx3_orb_rpg_dungeons_v3';
+    let DUNGEONS_DATA = (() => {
+      try { const r = localStorage.getItem(STORAGE_KEY); if (r) { const p = JSON.parse(r); if (Array.isArray(p) && p.length) return p; } } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_DUNGEONS));
-    }
+    })();
     function saveDungeons() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DUNGEONS_DATA)); } catch (e) {} }
 
     /* =========================================================================
@@ -886,7 +814,7 @@
      * ========================================================================= */
     let audioCtx = null, soundEnabled = true;
     function ensureAudio() {
-      if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
+      if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; if (C) audioCtx = new C(); }
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
     function toggleSound() {
@@ -903,24 +831,21 @@
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       osc.connect(g); g.connect(audioCtx.destination); osc.start(now); osc.stop(now + dur + 0.02);
     }
-    const playSwapSound    = () => playTone(415, 0.05, 'sine', 0.05, 530);
-    const playComboSound   = (c) => { const s = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5]; playTone(s[Math.min(c - 1, s.length - 1)], 0.2, 'triangle', 0.11); };
-    const playHealSound    = () => { playTone(659.3, 0.16, 'sine', 0.07); setTimeout(() => playTone(880, 0.24, 'sine', 0.07), 80); };
-    const playSkillSound   = () => { playTone(220, 0.3, 'sawtooth', 0.07, 660); setTimeout(() => playTone(523.3, 0.28, 'triangle', 0.1), 85); };
-    const playBoomSound    = () => { playTone(120, 0.55, 'sawtooth', 0.14, 42); setTimeout(() => playTone(880, 0.35, 'triangle', 0.1), 70); };
-    const playGongSound    = () => { playTone(196, 0.45, 'triangle', 0.13, 185); playTone(392, 0.38, 'sine', 0.06); };
-    const playHitSound     = (enemy) => playTone(enemy ? 125 : 190, 0.13, 'square', 0.07, 60);
-    const playVictorySound = () => [523.3, 659.3, 784, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, 0.28, 'triangle', 0.09), i * 110));
-    const playDefeatSound  = () => [329.6, 293.7, 261.6, 196].forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'sawtooth', 0.06), i * 140));
+    const playSwapSound        = () => playTone(415, 0.05, 'sine', 0.05, 530);
+    const playComboSound       = (c) => { const s = [261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880,1046.5]; playTone(s[Math.min(c-1, s.length-1)], 0.2, 'triangle', 0.11); };
+    const playHealSound        = () => { playTone(659.3, 0.16, 'sine', 0.07); setTimeout(() => playTone(880, 0.24, 'sine', 0.07), 80); };
+    const playSkillSound       = () => { playTone(220, 0.3, 'sawtooth', 0.07, 660); setTimeout(() => playTone(523.3, 0.28, 'triangle', 0.1), 85); };
+    const playShieldOpenSound  = () => { playTone(165, 0.42, 'sine', 0.11, 220); setTimeout(() => playTone(330, 0.36, 'triangle', 0.07), 60); };
+    const playShieldBreakSound = () => { playTone(980, 0.18, 'triangle', 0.1, 240); setTimeout(() => playTone(440, 0.22, 'sawtooth', 0.07, 110), 40); };
+    const playEvadeSound       = () => playTone(520, 0.16, 'sine', 0.07, 1320);
+    const playHitSound         = (e) => playTone(e ? 125 : 190, 0.13, 'square', 0.07, 60);
+    const playVictorySound     = () => [523.3,659.3,784,1046.5].forEach((f,i) => setTimeout(() => playTone(f, 0.28, 'triangle', 0.09), i*110));
+    const playDefeatSound      = () => [329.6,293.7,261.6,196].forEach((f,i) => setTimeout(() => playTone(f, 0.3, 'sawtooth', 0.06), i*140));
 
     /* =========================================================================
-     * 6. 規則開關與核心狀態
+     * 6. 規則開關與遊戲狀態
      * ========================================================================= */
-    const ruleOptions = {
-      elementCounter: false,
-      activeUsesCombo: false
-    };
-
+    const ruleOptions = { elementCounter: false, activeUsesCombo: false };
     const COLS = 6, ROWS = 5;
     let combatLog = [];
 
@@ -936,8 +861,8 @@
       targetEnemyIndex: 0,
       baseAtk: 1000,
       baseHeal: 280,
-      moveTimeLimit: 7.0,
-      moveTimeLeft: 7.0,
+      moveTimeLimit: 8.0,
+      moveTimeLeft: 8.0,
       moveTimerStarted: false,
       isAnimating: false,
       phase: 'idle',
@@ -950,44 +875,32 @@
 
     function createInitialPlayer(sect) {
       return {
-        sect,
-        hp: 3500,
-        maxHp: 3500,
-        activeCd: 0,
+        sect, hp: 3500, maxHp: 3500, activeCd: 0,
         // 純陽
-        qi: 0,
-        invincibleTurns: 0,
+        qi: 0, invincibleTurns: 0, shengTaiJi: null, // { shield, maxShield, turns }
         // 萬花
         chunniStacks: 0,
         // 天策
-        shouTurns: 0,
-        hanTurns: 0,
-        jiTurns: 0,
-        undyingTurns: 0,
+        shouTurns: 0, hanTurns: 0, jiTurns: 0, undyingTurns: 0,
         // 少林
-        channa: 0,
-        wuxiangTurns: 0,
+        channa: 0, wuxiangTurns: 0,
         // 七秀
-        jianwu: 0,
-        jianghaiTurns: 0,
-        jianghaiStacks: 0,
-        // 動畫狀態
-        animState: 'idle', animTimer: 0, hurtFlash: 0, lunge: 0
+        jianwu: 0, jianghaiTurns: 0, jianghaiStacks: 0,
+        // 動畫
+        animState: 'idle', animTimer: 0, hurtFlash: 0, lunge: 0, evadeShift: 0
       };
     }
 
     function addLog(html) {
       combatLog.unshift(html);
-      if (combatLog.length > 160) combatLog.pop();
+      if (combatLog.length > 180) combatLog.pop();
       if (document.getElementById('rules-modal').classList.contains('open')) renderCombatLog();
     }
-
     function clearCombatLog() { combatLog = []; renderCombatLog(); }
 
     let toastTimer = null;
     function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg; el.classList.add('show');
+      const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
       clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
@@ -995,18 +908,16 @@
      * 7. 開場畫面渲染
      * ========================================================================= */
     function renderMenu() {
-      const grid = document.getElementById('sect-grid');
-      grid.innerHTML = '';
+      const grid = document.getElementById('sect-grid'); grid.innerHTML = '';
       SECTS.forEach(s => {
-        const active = s.id === state.selectedSectId;
-        const e = ELEMENTS[s.element];
+        const active = s.id === state.selectedSectId, e = ELEMENTS[s.element];
         const btn = document.createElement('button');
         btn.onclick = () => { state.selectedSectId = s.id; playSwapSound(); renderMenu(); };
         btn.className = `rounded-xl p-1.5 border text-center transition-all ${active ? 'border-[#f0d060] bg-[#292316] shadow-[0_0_12px_rgba(240,208,96,0.45)] scale-[1.03]' : 'border-white/15 bg-[#161b23] opacity-80 hover:opacity-100'}`;
         btn.innerHTML = `
           <div class="w-7 h-7 mx-auto rounded-full flex items-center justify-center text-xs font-black border" style="background:${s.primaryColor};border-color:${s.accentColor};color:${s.secondaryColor}">${e.name}</div>
           <div class="font-serif-tc text-[11px] font-bold mt-1 text-[#f5ebd6]">${s.name}</div>
-        `;
+          <div class="text-[8px] text-[#2dd4bf] truncate">${s.tag}</div>`;
         grid.appendChild(btn);
       });
 
@@ -1015,7 +926,7 @@
         <div class="flex items-center gap-2 mb-1.5">
           <div class="w-8 h-8 rounded-lg border-2 flex items-center justify-center text-xs font-black shrink-0" style="background:${s.primaryColor};border-color:${s.accentColor};color:${s.secondaryColor}">${s.name[0]}</div>
           <div class="min-w-0">
-            <div class="font-serif-tc text-sm font-black text-[#f5ebd6]">${s.name}（${ELEMENTS[s.element].name}屬性）</div>
+            <div class="font-serif-tc text-sm font-black text-[#f5ebd6]">${s.name}（${ELEMENTS[s.element].name}）<span class="ml-1.5 text-[10px] text-[#2dd4bf]">${s.tag}</span></div>
             <div class="text-[10px] text-[#cbbfa6]/85">${s.resourceDesc}</div>
           </div>
         </div>
@@ -1023,14 +934,12 @@
           ${s.skills.map(sk => `
             <div class="bg-[#0e1117]/80 border border-white/10 rounded-lg px-2 py-1 text-[10px]">
               <span class="font-bold ${sk.type === '主動' ? 'text-[#f0d060]' : 'text-[#86efac]'}">[${sk.type}] ${sk.name}</span>
+              ${sk.rev ? '<span class="rev-tag ml-1">新修訂</span>' : ''}
               <span class="text-[#cbbfa6]/80">（${sk.cond}）</span>：${sk.desc}
-            </div>
-          `).join('')}
-        </div>
-      `;
+            </div>`).join('')}
+        </div>`;
 
-      const dList = document.getElementById('dungeon-list');
-      dList.innerHTML = '';
+      const dList = document.getElementById('dungeon-list'); dList.innerHTML = '';
       if (!DUNGEONS_DATA.some(d => d.id === state.selectedDungeonId) && DUNGEONS_DATA.length) state.selectedDungeonId = DUNGEONS_DATA[0].id;
       DUNGEONS_DATA.forEach(d => {
         const active = d.id === state.selectedDungeonId;
@@ -1040,54 +949,38 @@
         btn.className = `w-full text-left rounded-xl p-2 border transition-all flex items-center justify-between gap-2 ${active ? 'border-[#f0d060] bg-gradient-to-r from-[#2c2519] to-[#1a1f28]' : 'border-white/15 bg-[#151a22] hover:border-[#d4af37]/50'}`;
         btn.innerHTML = `
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="font-serif-tc text-sm font-bold text-[#f5ebd6]">${d.name}</span>
-              <span class="text-[9px] px-1.5 py-0.5 rounded bg-black/40 border border-[#d4af37]/35 text-[#f0d060]">${theme}</span>
-            </div>
-            <div class="text-[10px] text-[#cbbfa6]/80 truncate">${d.subtitle || '日常大戰關卡'}</div>
+            <div class="flex items-center gap-1.5"><span class="font-serif-tc text-sm font-bold text-[#f5ebd6]">${d.name}</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-black/40 border border-[#d4af37]/35 text-[#f0d060]">${theme}</span></div>
+            <div class="text-[10px] text-[#cbbfa6]/80 truncate">${d.subtitle || ''}</div>
           </div>
-          <div class="text-[10px] font-bold text-[#f0d060] shrink-0">${d.waves.length} 波</div>
-        `;
+          <div class="text-[10px] font-bold text-[#f0d060] shrink-0">${d.waves.length} 波</div>`;
         dList.appendChild(btn);
       });
     }
 
     /* =========================================================================
-     * 8. 戰鬥啟動與波次切換
+     * 8. 戰鬥啟動與波次（跨波次保留生太極與其他狀態）
      * ========================================================================= */
     function startSelectedBattle() {
       const sect = SECTS.find(s => s.id === state.selectedSectId) || SECTS[0];
       const dungeon = DUNGEONS_DATA.find(d => d.id === state.selectedDungeonId) || DUNGEONS_DATA[0];
-      if (!dungeon?.waves?.length) return showToast('此關卡沒有波次資料');
+      if (!dungeon?.waves?.length) return showToast('無波次資料');
       startBattleWith(sect, dungeon);
     }
 
     function startBattleWith(sect, dungeon) {
       ensureAudio(); playSkillSound();
-      state.screen = 'battle';
-      state.currentDungeon = JSON.parse(JSON.stringify(dungeon));
-      state.waveIndex = 0;
-      state.turnCount = 1;
-      state.lastTurnCombo = 0;
+      state.screen = 'battle'; state.currentDungeon = JSON.parse(JSON.stringify(dungeon));
+      state.waveIndex = 0; state.turnCount = 1; state.lastTurnCombo = 0;
       state.player = createInitialPlayer(sect);
-      state.isAnimating = false;
-      state.phase = 'idle';
-      state.dragging = null;
-      state.vfxList = [];
-      state.moveTimerStarted = false;
-      state.moveTimeLeft = state.moveTimeLimit;
+      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = [];
+      state.moveTimerStarted = false; state.moveTimeLeft = state.moveTimeLimit;
       combatLog = [];
-      addLog(`<span class="text-[#f0d060]">【開戰】</span>門派 <b>${sect.name}</b>｜關卡 <b>${dungeon.name}</b>｜基礎攻擊 ${state.baseAtk}`);
-
+      addLog(`<span class="text-[#f0d060]">【開戰】</span>門派 <b>${sect.name}</b>｜關卡 <b>${dungeon.name}</b>｜基礎攻擊 ${state.baseAtk}｜氣血 ${state.player.maxHp}`);
       document.getElementById('menu-screen').classList.add('hidden');
       document.getElementById('battle-screen').classList.remove('hidden');
       document.getElementById('result-overlay').classList.add('hidden');
       document.getElementById('live-trigger-strip').innerHTML = '';
-
-      initBoardNoMatches();
-      loadWave(0);
-      resizeAllCanvases();
-      updateHud();
+      initBoardNoMatches(); loadWave(0); resizeAllCanvases(); updateHud();
     }
 
     function restartCurrentBattle() { if (state.currentDungeon && state.player) startBattleWith(state.player.sect, state.currentDungeon); }
@@ -1103,31 +996,21 @@
       state.waveIndex = idx;
       const w = state.currentDungeon.waves[idx];
       state.enemies = (w.enemies || []).map(e => ({
-        ...e,
-        maxHp: Math.max(1, Number(e.hp) || 5000),
-        hp: Math.max(1, Number(e.hp) || 5000),
-        atk: Math.max(1, Number(e.atk) || 400),
-        cdMax: Math.max(1, Number(e.cd) || 2),
-        cdNow: Math.max(1, Number(e.initCd || e.cd) || 2),
-        hitCount: Math.max(1, Number(e.hitCount) || 1),
+        ...e, maxHp: Math.max(1, Number(e.hp)||5000), hp: Math.max(1, Number(e.hp)||5000),
+        atk: Math.max(1, Number(e.atk)||400), cdMax: Math.max(1, Number(e.cd)||2),
+        cdNow: Math.max(1, Number(e.initCd||e.cd)||2), hitCount: Math.max(1, Number(e.hitCount)||1),
         acupoint: 0, acupointTurns: 0, appliedAcupointThisTurn: false,
-        atkDownStacks: 0, atkDownTurns: 0,
-        stunTurns: 0,
-        hurtFlash: 0, lunge: 0, alive: true
+        atkDownStacks: 0, atkDownTurns: 0, stunTurns: 0, hurtFlash: 0, lunge: 0, alive: true
       }));
       state.targetEnemyIndex = 0;
-      showStageBanner(`第 ${idx + 1}/${state.currentDungeon.waves.length} 波・${w.title || '迎敵'}`);
+      showStageBanner(`第 ${idx+1}/${state.currentDungeon.waves.length} 波・${w.title||'迎敵'}`);
       updateHud();
     }
 
     function selectEnemyTarget(idx) {
       if (state.isAnimating || !state.enemies[idx]?.alive) return;
-      state.targetEnemyIndex = idx;
-      playSwapSound();
-      showStageBanner(`鎖定：${state.enemies[idx].name}`);
-      updateHud();
+      state.targetEnemyIndex = idx; playSwapSound(); showStageBanner(`鎖定：${state.enemies[idx].name}`); updateHud();
     }
-
     function ensureAliveTarget() {
       if (state.enemies[state.targetEnemyIndex]?.alive) return true;
       const n = state.enemies.findIndex(e => e.alive);
@@ -1137,36 +1020,47 @@
 
     let bannerTimer = null;
     function showStageBanner(text) {
-      const el = document.getElementById('stage-banner');
-      el.textContent = text; el.classList.remove('hidden');
-      clearTimeout(bannerTimer); bannerTimer = setTimeout(() => el.classList.add('hidden'), 1450);
+      const el = document.getElementById('stage-banner'); el.textContent = text; el.classList.remove('hidden');
+      clearTimeout(bannerTimer); bannerTimer = setTimeout(() => el.classList.add('hidden'), 1550);
     }
 
-    function getEffAtk() { return state.baseAtk * (state.player.hanTurns > 0 ? 1.25 : 1.0); }
-    function getComboStep() { return 0.1 + (state.player.jiTurns > 0 ? 0.05 : 0); }
+    const getEffAtk = () => state.baseAtk * (state.player.hanTurns > 0 ? 1.25 : 1.0);
+    const getComboStep = () => 0.1 + (state.player.jiTurns > 0 ? 0.05 : 0);
 
     /* =========================================================================
-     * 9. HUD 更新（含各門派專屬資源膠囊與主動技可用條件）
+     * 9. HUD 更新（含生太極血條護盾疊層、七秀迴避%、主動技即時預覽）
      * ========================================================================= */
     function canUseActiveSkill() {
       const p = state.player;
       if (!p || state.isAnimating || state.phase !== 'idle') return { ok: false, reason: '等待中' };
       const id = p.sect.id;
-      if (id === 'chunyang') return p.qi >= 3 ? { ok: true, reason: `${p.qi}氣 (${(p.qi * (1 + p.qi * 0.5)).toFixed(1)}×)` } : { ok: false, reason: `氣≥3 (${p.qi}/5)` };
+      if (id === 'chunyang') {
+        const shield = Math.round(p.maxHp * 0.25);
+        return p.qi >= 3
+          ? { ok: true, reason: `耗${p.qi}氣·${(p.qi*(1+p.qi*0.5)).toFixed(1)}倍\n生太極(盾${shield}/3T)` }
+          : { ok: false, reason: `氣 ${p.qi}/3` };
+      }
       if (id === 'wanhua') {
-        const has6 = state.enemies.some(e => e.alive && e.acupoint >= 6);
-        return has6 ? { ok: true, reason: '引爆點穴!' } : { ok: false, reason: '需點穴≥6' };
+        const maxA = Math.max(0, ...state.enemies.filter(e => e.alive).map(e => e.acupoint));
+        const tg = state.enemies[state.targetEnemyIndex];
+        return maxA >= 6
+          ? { ok: true, reason: `引爆全體\n主目標-${(tg?.acupoint||0)*10}%血` }
+          : { ok: false, reason: `點穴最高 ${maxA}/6` };
       }
       if (id === 'tiance') {
-        if (p.activeCd > 0) return { ok: false, reason: `CD: ${p.activeCd}` };
-        if (p.hp >= p.maxHp * 0.5) return { ok: false, reason: '需HP<50%' };
-        return { ok: true, reason: '不死+三寶' };
+        if (p.activeCd > 0) return { ok: false, reason: `CD ${p.activeCd}` };
+        if (p.hp >= p.maxHp * 0.5) return { ok: false, reason: '需 HP<50%' };
+        return { ok: true, reason: '不死2T+三寶全開' };
       }
       if (id === 'shaolin') {
-        return p.activeCd === 0 ? { ok: true, reason: `禪那${p.channa}→暈${p.channa}T` } : { ok: false, reason: `CD: ${p.activeCd}` };
+        return p.activeCd === 0
+          ? { ok: true, reason: `1.5倍傷\n暈 ${p.channa} 回合` }
+          : { ok: false, reason: `CD ${p.activeCd}` };
       }
       if (id === 'qixiu') {
-        return p.jianwu >= 5 ? { ok: true, reason: `追擊${p.jianwu}×3T` } : { ok: false, reason: `劍舞≥5 (${p.jianwu}/10)` };
+        return p.jianwu >= 5
+          ? { ok: true, reason: `耗${p.jianwu}舞·回${p.jianwu*10}%\n追擊${p.jianwu}次×3T` }
+          : { ok: false, reason: `劍舞 ${p.jianwu}/5` };
       }
       return { ok: false, reason: '' };
     }
@@ -1174,30 +1068,39 @@
     function updateHud() {
       if (!state.currentDungeon || !state.player) return;
       const p = state.player;
-      document.getElementById('hud-dungeon-wave').textContent = `${state.currentDungeon.name}・第 ${state.waveIndex + 1}/${state.currentDungeon.waves.length} 波`;
-      document.getElementById('hud-turn-info').textContent = `第 ${state.turnCount} 回合｜基礎攻 ${Math.round(getEffAtk())}`;
-      document.getElementById('hud-rule-flags').textContent = `剋制:${ruleOptions.elementCounter ? '開' : '關'} 主動C:${ruleOptions.activeUsesCombo ? '開' : '關'}`;
+      document.getElementById('hud-dungeon-wave').textContent = `${state.currentDungeon.name}・第 ${state.waveIndex+1}/${state.currentDungeon.waves.length} 波`;
+      document.getElementById('hud-turn-info').textContent = `第 ${state.turnCount} 回合｜金→木→土→水→火→金`;
+      document.getElementById('hud-rule-flags').textContent = `剋制:${ruleOptions.elementCounter?'開':'關'} 主動C:${ruleOptions.activeUsesCombo?'開':'關'}`;
 
-      // 玩家血條與外框光環
       document.getElementById('player-sect-badge').textContent = `${p.sect.name}（${ELEMENTS[p.sect.element].name}）`;
       document.getElementById('player-hp-text').textContent = `${Math.max(0, Math.round(p.hp))} / ${p.maxHp}`;
-      document.getElementById('player-hp-bar').style.width = `${Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100))}%`;
+      document.getElementById('player-hp-bar').style.width = `${Math.max(0, Math.min(100, (p.hp/p.maxHp)*100))}%`;
+
+      // 生太極護盾血條疊層
+      const sBar = document.getElementById('player-shield-bar');
+      const sLbl = document.getElementById('player-shield-label');
       const hpWrap = document.getElementById('player-hp-wrap');
-      hpWrap.className = 'h-3 bg-black/80 rounded-full overflow-hidden border border-[#d4af37]/40 transition-all';
+      hpWrap.className = 'relative h-3.5 bg-black/80 rounded-full overflow-hidden border border-[#d4af37]/40 transition-all';
+      if (p.shengTaiJi && p.shengTaiJi.shield > 0) {
+        const pct = Math.min(100, (p.shengTaiJi.shield / p.maxHp) * 100);
+        sBar.style.width = `${pct}%`; sBar.classList.remove('hidden');
+        sLbl.textContent = `護盾 ${Math.round(p.shengTaiJi.shield)} (${p.shengTaiJi.turns}T)`; sLbl.classList.remove('hidden');
+        hpWrap.classList.add('hp-glow-shield');
+      } else {
+        sBar.classList.add('hidden'); sLbl.classList.add('hidden');
+      }
       if (p.invincibleTurns > 0) hpWrap.classList.add('hp-glow-invincible');
       else if (p.undyingTurns > 0) hpWrap.classList.add('hp-glow-undying');
-      else if (p.chunniStacks > 0 || p.wuxiangTurns > 0 || p.shouTurns > 0) hpWrap.classList.add('hp-glow-shield');
 
-      // 門派資源膠囊
+      // 資源徽章
       const res = [];
-      const pill = (txt, cls) => `<span class="text-[9px] px-1.5 py-0.5 rounded font-bold border ${cls}">${txt}</span>`;
+      const pill = (t, c) => `<span class="text-[9px] px-1.5 py-0.5 rounded font-bold border ${c}">${t}</span>`;
       if (p.sect.id === 'chunyang') {
-        const dots = Array.from({ length: 5 }, (_, i) => i < p.qi ? '●' : '○').join('');
-        res.push(pill(`氣 ${dots} ${p.qi}/5`, 'bg-sky-950/80 border-sky-400/60 text-sky-200'));
-        if (p.invincibleTurns > 0) res.push(pill(`鎮山河 無敵${p.invincibleTurns}T`, 'bg-amber-900/90 border-amber-300 text-amber-100'));
+        res.push(pill(`氣 ${p.qi}/5`, 'bg-sky-950/80 border-sky-400/60 text-sky-200'));
+        if (p.shengTaiJi) res.push(pill(`生太極 護盾${Math.round(p.shengTaiJi.shield)} · ${p.shengTaiJi.turns}T`, 'bg-teal-950/90 border-teal-300 text-teal-100'));
+        if (p.invincibleTurns > 0) res.push(pill(`鎮山河無敵 ${p.invincibleTurns}T`, 'bg-amber-900/90 border-amber-300 text-amber-100'));
       } else if (p.sect.id === 'wanhua') {
-        const dr = Math.min(75, p.chunniStacks * 15);
-        res.push(pill(`春泥 ${p.chunniStacks}/5 (${dr}%減傷)`, 'bg-purple-950/80 border-purple-400/60 text-purple-200'));
+        res.push(pill(`春泥 ${p.chunniStacks}/5 (${Math.min(75,p.chunniStacks*15)}%減)`, 'bg-purple-950/80 border-purple-400/60 text-purple-200'));
       } else if (p.sect.id === 'tiance') {
         if (p.shouTurns > 0) res.push(pill(`守如山 ${p.shouTurns}T`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
         if (p.hanTurns > 0)  res.push(pill(`撼如雷 ${p.hanTurns}T`, 'bg-red-950/80 border-red-400/60 text-red-200'));
@@ -1205,80 +1108,73 @@
         if (p.undyingTurns > 0) res.push(pill(`不死 ${p.undyingTurns}T`, 'bg-rose-900/90 border-rose-300 text-white'));
         if (!res.length) res.push(pill('天策三寶：無', 'bg-black/40 border-white/15 text-[#cbbfa6]'));
       } else if (p.sect.id === 'shaolin') {
-        const beads = Array.from({ length: 3 }, (_, i) => i < p.channa ? '●' : '○').join('');
-        res.push(pill(`禪那 ${beads} ${p.channa}/3`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
-        if (p.wuxiangTurns > 0) res.push(pill(`無相訣 ${p.wuxiangTurns}T (-30%)`, 'bg-yellow-900/80 border-yellow-300 text-yellow-100'));
+        res.push(pill(`禪那 ${p.channa}/3`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
+        if (p.wuxiangTurns > 0) res.push(pill(`無相訣 ${p.wuxiangTurns}T`, 'bg-yellow-900/80 border-yellow-300 text-yellow-100'));
       } else if (p.sect.id === 'qixiu') {
-        res.push(pill(`劍舞 ${p.jianwu}/10`, 'bg-pink-950/80 border-pink-400/60 text-pink-200'));
-        if (p.jianghaiTurns > 0) res.push(pill(`江海追擊 ${p.jianghaiStacks}× (${p.jianghaiTurns}T)`, 'bg-cyan-950/90 border-cyan-300 text-cyan-100'));
+        res.push(pill(`劍舞 ${p.jianwu}/10 · 迴避${p.jianwu*5}%`, 'bg-pink-950/80 border-pink-400/60 text-pink-200'));
+        if (p.jianghaiTurns > 0) res.push(pill(`江海追擊 ${p.jianghaiStacks}次·${p.jianghaiTurns}T`, 'bg-cyan-950/90 border-cyan-300 text-cyan-100'));
       }
       document.getElementById('player-resource-row').innerHTML = res.join('');
 
       // 主動技按鈕
-      const btn = document.getElementById('skill-btn');
-      const chk = canUseActiveSkill();
+      const btn = document.getElementById('skill-btn'), chk = canUseActiveSkill();
       document.getElementById('skill-btn-name').textContent = p.sect.activeName;
-      document.getElementById('skill-btn-status').textContent = chk.reason;
-      btn.classList.toggle('skill-ready', chk.ok);
-      btn.disabled = !chk.ok;
+      document.getElementById('skill-btn-status').innerHTML = chk.reason.replace('\n', '<br/>');
+      btn.classList.toggle('skill-ready', chk.ok); btn.disabled = !chk.ok;
 
-      // 當前鎖定敵人
+      // 目標敵人
       ensureAliveTarget();
       const target = state.enemies[state.targetEnemyIndex];
       if (target) {
         document.getElementById('target-name').textContent = target.name + (target.isBoss ? ' ★' : '');
         document.getElementById('target-cd-hit').textContent = target.alive ? `CD ${target.cdNow}・${target.hitCount}連` : '已擊倒';
-        document.getElementById('target-hp-bar').style.width = `${Math.max(0, Math.min(100, (target.hp / target.maxHp) * 100))}%`;
+        document.getElementById('target-hp-bar').style.width = `${Math.max(0, Math.min(100, (target.hp/target.maxHp)*100))}%`;
         document.getElementById('target-hp-text').textContent = `${Math.max(0, Math.round(target.hp))} / ${target.maxHp}`;
         const st = [];
-        if (target.acupoint > 0) st.push(`點穴${target.acupoint}(${target.acupointTurns}T)`);
-        if (target.atkDownStacks > 0) st.push(`降攻${target.atkDownStacks}(${target.atkDownTurns}T)`);
-        if (target.stunTurns > 0) st.push(`暈${target.stunTurns}T`);
+        if (target.acupoint > 0) st.push(`穴${target.acupoint}`);
+        if (target.atkDownStacks > 0) st.push(`弱${target.atkDownStacks}`);
+        if (target.stunTurns > 0) st.push(`暈${target.stunTurns}`);
         document.getElementById('target-statuses').textContent = st.join(' ');
       }
 
-      // 右上敵人縮小頭像列
-      const avWrap = document.getElementById('wave-enemy-avatars');
-      avWrap.innerHTML = '';
+      // 右上敵方縮小頭像
+      const avWrap = document.getElementById('wave-enemy-avatars'); avWrap.innerHTML = '';
       state.enemies.forEach((en, idx) => {
-        const el = ELEMENTS[en.element] || ELEMENTS.fire;
-        const sel = idx === state.targetEnemyIndex && en.alive;
+        const el = ELEMENTS[en.element] || ELEMENTS.fire, sel = idx === state.targetEnemyIndex && en.alive;
+        const b = [];
+        if (en.hitCount > 1) b.push(`${en.hitCount}連`);
+        if (en.acupoint > 0) b.push(`穴${en.acupoint}`);
+        if (en.atkDownStacks > 0) b.push(`弱${en.atkDownStacks}`);
+        if (en.stunTurns > 0) b.push(`暈${en.stunTurns}`);
         const card = document.createElement('button');
         card.onclick = () => selectEnemyTarget(idx);
         card.className = `flex items-center gap-1.5 rounded-lg px-1.5 py-1 border text-left transition-all ${sel ? 'border-[#f0d060] bg-[#2a2316]/95 ring-1 ring-[#f0d060]' : 'border-white/20 bg-[#0e1117]/88'} ${en.alive ? '' : 'opacity-35 grayscale'}`;
-        const badges = [];
-        if (en.hitCount > 1) badges.push(`${en.hitCount}連`);
-        if (en.acupoint > 0) badges.push(`穴${en.acupoint}`);
-        if (en.atkDownStacks > 0) badges.push(`弱${en.atkDownStacks}`);
-        if (en.stunTurns > 0) badges.push(`暈${en.stunTurns}`);
         card.innerHTML = `
           <div class="w-5 h-5 rounded flex items-center justify-center text-[9px] font-black shrink-0 border" style="background:${el.bg};border-color:${el.color};color:${el.light}">${el.name}</div>
           <div class="min-w-0">
             <div class="text-[9px] font-bold text-[#f5ebd6] leading-tight truncate max-w-[66px]">${en.name}</div>
-            <div class="h-1 w-12 bg-black/75 rounded-full overflow-hidden mt-0.5"><div class="h-full bg-red-500" style="width:${Math.max(0, (en.hp / en.maxHp) * 100)}%"></div></div>
-            <div class="text-[8px] text-[#f0d060] leading-tight">${en.alive ? `CD${en.cdNow} ${badges.join(' ')}` : '擊倒'}</div>
-          </div>
-        `;
+            <div class="h-1 w-12 bg-black/75 rounded-full overflow-hidden mt-0.5"><div class="h-full bg-red-500" style="width:${Math.max(0,(en.hp/en.maxHp)*100)}%"></div></div>
+            <div class="text-[8px] text-[#f0d060] leading-tight">${en.alive ? `CD${en.cdNow} ${b.join(' ')}` : '擊倒'}</div>
+          </div>`;
         avWrap.appendChild(card);
       });
 
-      const pct = Math.max(0, Math.min(100, (state.moveTimeLeft / state.moveTimeLimit) * 100));
+      const pct = Math.max(0, Math.min(100, (state.moveTimeLeft/state.moveTimeLimit)*100));
       document.getElementById('timer-bar').style.width = `${pct}%`;
       document.getElementById('timer-text').textContent = `${Math.max(0, state.moveTimeLeft).toFixed(1)}s`;
     }
 
     /* =========================================================================
-     * 10. 主動技能施放（不消耗轉珠回合）
+     * 10. 主動技能施放（含三項試玩版修訂）
      * ========================================================================= */
     async function triggerActiveSkill() {
       const chk = canUseActiveSkill();
-      if (!chk.ok) return showToast(chk.reason);
+      if (!chk.ok) return showToast(chk.reason.replace('\n', ' '));
 
       const p = state.player;
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
       const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
-      state.isAnimating = true;
-      p.animState = 'skill'; p.animTimer = 0.5; p.lunge = 1.0;
+      state.isAnimating = true; p.animState = 'skill'; p.animTimer = 0.5; p.lunge = 1.0;
 
       const activeComboMult = ruleOptions.activeUsesCombo ? (1 + state.lastTurnCombo * getComboStep()) : 1.0;
       const effAtk = getEffAtk();
@@ -1287,68 +1183,71 @@
         const n = p.qi; p.qi = 0;
         const mult = n * (1 + n * 0.5);
         const dmg = Math.round(effAtk * mult * activeComboMult);
-        playBoomSound();
+        const shieldVal = Math.round(p.maxHp * 0.25);
+        const refreshed = !!p.shengTaiJi;
+        p.shengTaiJi = { shield: shieldVal, maxShield: shieldVal, turns: 3 };
+        playSkillSound(); playShieldOpenSound();
         spawnVfx('metal', w * 0.72, h * 0.58, 1.3);
-        showStageBanner(`兩儀化形！消耗 ${n} 氣 → ${mult.toFixed(1)}×`);
-        addLog(`<span class="text-sky-300">[主動] 兩儀化形</span>：(${Math.round(effAtk)}×${n})×(1+${n}×0.5) = <b>${dmg.toLocaleString()}</b>`);
+        spawnFloatText(w * 0.25, h * 0.42, refreshed ? '生太極已刷新！' : `生太極 盾${shieldVal}`, '#2dd4bf', 16);
+        showStageBanner(`兩儀化形(${n}氣→${mult.toFixed(1)}×) · 展開生太極(盾${shieldVal}/3T)`);
+        addLog(`<span class="text-sky-300">[主動] 兩儀化形</span>：(${Math.round(effAtk)}×${n})×(1+${n}×0.5) = <b>${dmg.toLocaleString()}</b>；${refreshed ? '生太極不可疊加，已刷新護盾與回合' : '展開【生太極】'}（護盾 <b>${shieldVal}</b> / 3T）`);
         dealDamageToEnemy(state.targetEnemyIndex, dmg, 'metal', true);
       } else if (p.sect.id === 'wanhua') {
-        playBoomSound();
-        showStageBanner('玉石俱焚！引爆全場點穴！');
-        let logParts = [];
+        playSkillSound();
+        showStageBanner('玉石俱焚！比例引爆全場點穴！');
+        const logs = [];
         state.enemies.forEach((en, idx) => {
           if (en.alive && en.acupoint > 0) {
-            const fac = factorial(en.acupoint);
-            const dmg = Math.round(effAtk * fac * activeComboMult);
-            logParts.push(`${en.name}(${en.acupoint}!=<b>${fac.toLocaleString()}×</b> → ${dmg.toLocaleString()})`);
-            spawnFloatText(w * 0.72, h * 0.35 + idx * 18, `${en.acupoint}! = ${fac}×!`, '#f472b6', 20);
-            dealDamageToEnemy(idx, dmg, 'wood', false);
+            const pct = en.acupoint * 10;
+            const dmg = Math.max(1, Math.round(en.hp * (en.acupoint * 0.10)));
+            en.hp = Math.max(0, en.hp - dmg);
+            en.hurtFlash = 1.0;
+            if (en.hp <= 0) en.alive = false;
+            spawnFloatText(w * 0.72, h * 0.34 + idx * 20, `-${pct}% (${dmg.toLocaleString()})`, '#f472b6', 18);
+            logs.push(`${en.name}(${en.acupoint}層→<b>-${pct}%</b> = ${dmg.toLocaleString()})`);
           }
           en.acupoint = 0; en.acupointTurns = 0;
         });
-        addLog(`<span class="text-purple-300">[主動] 玉石俱焚</span>：${logParts.join('、')}`);
-        spawnVfx('wood', w * 0.72, h * 0.56, 1.5);
+        addLog(`<span class="text-purple-300">[主動] 玉石俱焚 (比例傷害)</span>：${logs.join('、')}`);
+        spawnVfx('wood', w * 0.72, h * 0.56, 1.45);
+        playHitSound(false);
       } else if (p.sect.id === 'tiance') {
         p.undyingTurns = 2; p.shouTurns = 2; p.hanTurns = 2; p.jiTurns = 2; p.activeCd = p.sect.maxCd;
-        playSkillSound();
-        spawnVfx('fire', w * 0.25, h * 0.58, 1.2);
-        spawnFloatText(w * 0.25, h * 0.48, '嘯如虎！不死+三寶', '#facc15', 18);
-        showStageBanner('嘯如虎！2回合不死＋天策三寶齊開');
-        addLog(`<span class="text-red-300">[主動] 嘯如虎</span>：獲得不死(2T)＋守如山/撼如雷/疾如風(2T)，CD 6`);
+        playSkillSound(); spawnVfx('fire', w * 0.25, h * 0.58, 1.2);
+        spawnFloatText(w * 0.25, h * 0.48, '嘯如虎！不死+三寶', '#facc15', 17);
+        showStageBanner('嘯如虎！不死2回合＋三寶全開');
+        addLog(`<span class="text-red-300">[主動] 嘯如虎</span>：不死(2T)＋守如山/撼如雷/疾如風(2T)，CD 6`);
       } else if (p.sect.id === 'shaolin') {
-        const stunT = Math.min(3, p.channa);
-        p.channa = 0; p.activeCd = p.sect.maxCd;
+        const stunT = Math.min(3, p.channa); p.channa = 0; p.activeCd = p.sect.maxCd;
         const dmg = Math.round(effAtk * 1.5 * activeComboMult);
-        playGongSound();
+        playSkillSound();
         const t = state.enemies[state.targetEnemyIndex];
         if (t && t.alive && stunT > 0) t.stunTurns = stunT;
         spawnVfx('earth', w * 0.72, h * 0.58, 1.2);
         showStageBanner(`摩訶無量！擊暈 ${stunT} 回合`);
-        addLog(`<span class="text-amber-300">[主動] 摩訶無量</span>：${Math.round(effAtk)}×1.5 = <b>${dmg.toLocaleString()}</b>，擊暈 ${t?.name} ${stunT} 回合`);
+        addLog(`<span class="text-amber-300">[主動] 摩訶無量</span>：${Math.round(effAtk)}×1.5 = <b>${dmg.toLocaleString()}</b>，擊暈 ${t?.name} ${stunT}T`);
         dealDamageToEnemy(state.targetEnemyIndex, dmg, 'earth', false);
       } else if (p.sect.id === 'qixiu') {
         const n = p.jianwu; p.jianwu = 0;
+        const heal = Math.round(p.maxHp * n * 0.10);
+        p.hp = Math.min(p.maxHp, p.hp + heal);
         p.jianghaiTurns = 3; p.jianghaiStacks = n;
-        playSkillSound();
-        spawnVfx('water', w * 0.25, h * 0.58, 1.2);
-        spawnFloatText(w * 0.25, h * 0.48, `江海凝光 ${n}× (3T)`, '#38bdf8', 18);
-        showStageBanner(`江海凝光！接下來 3 回合追擊 ${n} 次`);
-        addLog(`<span class="text-pink-300">[主動] 江海凝光</span>：消耗 ${n} 層劍舞，3 回合攻擊後追擊 ${n} 次`);
+        playSkillSound(); playHealSound();
+        spawnVfx('water', w * 0.25, h * 0.58, 1.25);
+        spawnFloatText(w * 0.25, h * 0.44, `+${heal} (${n*10}%)`, '#86efac', 20);
+        showStageBanner(`江海凝光！回血+${heal} · 追擊${n}次×3T`);
+        addLog(`<span class="text-pink-300">[主動] 江海凝光</span>：耗 <b>${n}</b> 層劍舞，立即回血 ${n*10}% = <b>+${heal}</b>，接下來 3T 追擊 ${n} 次`);
       }
 
       updateHud();
       await sleep(320);
-      if (state.enemies.every(e => !e.alive)) {
-        await handleWaveCleared();
-      } else {
-        state.isAnimating = false;
-        state.phase = 'idle';
-      }
+      if (state.enemies.every(e => !e.alive)) await handleWaveCleared();
+      else { state.isAnimating = false; state.phase = 'idle'; }
       updateHud();
     }
 
     /* =========================================================================
-     * 11. 6×5 盤面與 BFS 連通群組消珠（嚴格區分首消 initialStep 與總消 total）
+     * 11. 盤面與回合結算
      * ========================================================================= */
     function randomOrbType() { return ORB_TYPES[Math.floor(Math.random() * ORB_TYPES.length)]; }
     function createOrb(type, r, c) { return { type, x: c, y: r, scale: 1, alpha: 1 }; }
@@ -1360,9 +1259,7 @@
         for (let c = 0; c < COLS; c++) {
           let t = randomOrbType(), g = 0;
           while (g < 25) {
-            const left2 = c >= 2 && row[c - 1].type === t && row[c - 2].type === t;
-            const up2 = r >= 2 && state.board[r - 1][c].type === t && state.board[r - 2][c].type === t;
-            if (!left2 && !up2) break;
+            if (!(c >= 2 && row[c-1].type === t && row[c-2].type === t) && !(r >= 2 && state.board[r-1][c].type === t && state.board[r-2][c].type === t)) break;
             t = randomOrbType(); g++;
           }
           row.push(createOrb(t, r, c));
@@ -1376,388 +1273,282 @@
       for (let r = 0; r < ROWS; r++) {
         let run = 1;
         for (let c = 1; c <= COLS; c++) {
-          if (c < COLS && state.board[r][c] && state.board[r][c - 1] && state.board[r][c].type === state.board[r][c - 1].type) run++;
+          if (c < COLS && state.board[r][c] && state.board[r][c-1] && state.board[r][c].type === state.board[r][c-1].type) run++;
           else { if (run >= 3) for (let k = c - run; k < c; k++) matched[r][k] = true; run = 1; }
         }
       }
       for (let c = 0; c < COLS; c++) {
         let run = 1;
         for (let r = 1; r <= ROWS; r++) {
-          if (r < ROWS && state.board[r][c] && state.board[r - 1][c] && state.board[r][c].type === state.board[r - 1][c].type) run++;
+          if (r < ROWS && state.board[r][c] && state.board[r-1][c] && state.board[r][c].type === state.board[r-1][c].type) run++;
           else { if (run >= 3) for (let k = r - run; k < r; k++) matched[k][c] = true; run = 1; }
         }
       }
-      const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
-      const groups = [];
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          if (matched[r][c] && !visited[r][c] && state.board[r][c]) {
-            const type = state.board[r][c].type, cells = [], q = [{ r, c }];
-            visited[r][c] = true;
-            while (q.length) {
-              const cur = q.shift(); cells.push(cur);
-              [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
-                const nr = cur.r + dr, nc = cur.c + dc;
-                if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !visited[nr][nc] && matched[nr][nc] && state.board[nr][nc]?.type === type) {
-                  visited[nr][nc] = true; q.push({ r: nr, c: nc });
-                }
-              });
-            }
-            groups.push({ type, cells });
+      const vis = Array.from({ length: ROWS }, () => Array(COLS).fill(false)), groups = [];
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        if (matched[r][c] && !vis[r][c] && state.board[r][c]) {
+          const type = state.board[r][c].type, cells = [], q = [{ r, c }]; vis[r][c] = true;
+          while (q.length) {
+            const cur = q.shift(); cells.push(cur);
+            [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc]) => {
+              const nr = cur.r+dr, nc = cur.c+dc;
+              if (nr>=0 && nr<ROWS && nc>=0 && nc<COLS && !vis[nr][nc] && matched[nr][nc] && state.board[nr][nc]?.type === type) { vis[nr][nc] = true; q.push({ r: nr, c: nc }); }
+            });
           }
+          groups.push({ type, cells });
         }
       }
       return groups;
     }
 
-    const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
 
     async function resolveTurn() {
-      state.isAnimating = true;
-      state.phase = 'resolving';
-      state.dragging = null;
-      state.moveTimerStarted = false;
-
-      const tel = {
-        initialNonHeartOrbs: 0,
-        initialMaxSingleGroup: 0,
-        initialColorsMatched: new Set(),
-        initialHeartCleared: false,
-        clearedAll30InTurn: false,
-        totalColorsMatched: new Set(),
-        totalNonHeartOrbs: 0,
-        totalAnyOrbs: 0,
-        totalHeartOrbs: 0,
-        heartCleared: false,
-        comboCount: 0
-      };
-
-      let cascadeStep = 0;
-      const comboOverlay = document.getElementById('combo-overlay');
-      const comboText = document.getElementById('combo-text');
-      const strip = document.getElementById('live-trigger-strip');
-      strip.innerHTML = '';
+      state.isAnimating = true; state.phase = 'resolving'; state.dragging = null; state.moveTimerStarted = false;
+      const tel = { initialNonHeartOrbs: 0, initialMaxSingleGroup: 0, clearedAll30InTurn: false, totalColorsMatched: new Set(), totalNonHeartOrbs: 0, totalHeartOrbs: 0, heartCleared: false, comboCount: 0 };
+      let step = 0;
+      const cOv = document.getElementById('combo-overlay'), cTx = document.getElementById('combo-text');
+      document.getElementById('live-trigger-strip').innerHTML = '';
 
       while (true) {
         const groups = findMatchGroups();
-        if (groups.length === 0) break;
-
-        if (cascadeStep === 0) {
-          let clearedCells = 0;
-          groups.forEach(g => {
-            clearedCells += g.cells.length;
-            if (g.type === 'heart') tel.initialHeartCleared = true;
-            else {
-              tel.initialNonHeartOrbs += g.cells.length;
-              tel.initialColorsMatched.add(g.type);
-              if (g.cells.length > tel.initialMaxSingleGroup) tel.initialMaxSingleGroup = g.cells.length;
-            }
-          });
-          if (clearedCells >= 30) tel.clearedAll30InTurn = true;
+        if (!groups.length) break;
+        if (step === 0) {
+          let tot = 0;
+          groups.forEach(g => { tot += g.cells.length; if (g.type !== 'heart') { tel.initialNonHeartOrbs += g.cells.length; if (g.cells.length > tel.initialMaxSingleGroup) tel.initialMaxSingleGroup = g.cells.length; } });
+          if (tot >= 30) tel.clearedAll30InTurn = true;
         }
-
         for (const g of groups) {
           tel.comboCount++;
-          tel.totalAnyOrbs += g.cells.length;
           if (g.type === 'heart') { tel.heartCleared = true; tel.totalHeartOrbs += g.cells.length; }
           else { tel.totalNonHeartOrbs += g.cells.length; tel.totalColorsMatched.add(g.type); }
-
           playComboSound(tel.comboCount);
-          comboOverlay.classList.remove('hidden');
-          comboText.textContent = `${tel.comboCount} Combo`;
-          comboText.style.animation = 'none'; comboText.offsetHeight; comboText.style.animation = '';
-
+          cOv.classList.remove('hidden'); cTx.textContent = `${tel.comboCount} Combo`;
+          cTx.style.animation = 'none'; cTx.offsetHeight; cTx.style.animation = '';
           g.cells.forEach(({ r, c }) => { if (state.board[r][c]) { state.board[r][c].scale = 1.35; state.board[r][c].alpha = 0.22; } });
-          await sleep(145);
+          await sleep(140);
           g.cells.forEach(({ r, c }) => { state.board[r][c] = null; });
         }
-
-        // 重力掉落與天降補珠
         for (let c = 0; c < COLS; c++) {
-          let writeR = ROWS - 1;
-          for (let r = ROWS - 1; r >= 0; r--) {
-            if (state.board[r][c]) { const o = state.board[r][c]; state.board[r][c] = null; state.board[writeR][c] = o; writeR--; }
-          }
-          for (let r = writeR; r >= 0; r--) state.board[r][c] = createOrb(randomOrbType(), r - 2.4, c);
+          let wr = ROWS - 1;
+          for (let r = ROWS - 1; r >= 0; r--) if (state.board[r][c]) { const o = state.board[r][c]; state.board[r][c] = null; state.board[wr][c] = o; wr--; }
+          for (let r = wr; r >= 0; r--) state.board[r][c] = createOrb(randomOrbType(), r - 2.4, c);
         }
-        cascadeStep++;
-        await sleep(200);
+        step++; await sleep(195);
       }
-      comboOverlay.classList.add('hidden');
+      cOv.classList.add('hidden');
       state.lastTurnCombo = tel.comboCount;
       state.moveTimeLeft = state.moveTimeLimit;
 
-      // 執行本回合結算
       await executeTurnCombat(tel);
-
-      if (state.enemies.every(e => !e.alive)) {
-        await handleWaveCleared();
-        return;
-      }
-
-      // 敵方回合
+      if (state.enemies.every(e => !e.alive)) { await handleWaveCleared(); return; }
       await executeEnemyTurn();
-
-      // 回合末狀態遞減（點穴未上層則減 1，連續 2 回合未上歸零）
       endOfTurnDecay();
-
       state.turnCount++;
-      if (state.player.hp <= 0) {
-        state.phase = 'defeat'; playDefeatSound(); showResult(false);
-      } else {
-        state.phase = 'idle';
-      }
-      state.isAnimating = false;
-      updateHud();
+      if (state.player.hp <= 0) { state.phase = 'defeat'; playDefeatSound(); showResult(false); }
+      else state.phase = 'idle';
+      state.isAnimating = false; updateHud();
     }
 
     async function executeTurnCombat(tel) {
-      const p = state.player;
-      const effAtk = getEffAtk();
-      const comboMult = 1 + tel.comboCount * getComboStep();
+      const p = state.player, effAtk = getEffAtk(), comboStep = getComboStep(), comboMult = 1 + tel.comboCount * comboStep;
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
       const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
       const strip = document.getElementById('live-trigger-strip');
+      const flash = (n, cls = 'bg-[#d4af37]/25 border-[#f0d060] text-[#f0d060]') => { strip.innerHTML += `<span class="px-1.5 py-0.5 rounded border ${cls} shrink-0">${n}</span>`; };
 
-      const flashBadge = (name, cls = 'bg-[#d4af37]/25 border-[#f0d060] text-[#f0d060]') => {
-        strip.innerHTML += `<span class="px-1.5 py-0.5 rounded border ${cls} shrink-0">${name}</span>`;
-      };
-
-      // 心珠回血
       if (tel.totalHeartOrbs > 0) {
-        const heal = Math.round(state.baseHeal * (tel.totalHeartOrbs / 3) * (1 + tel.comboCount * 0.1));
-        p.hp = Math.min(p.maxHp, p.hp + heal);
-        playHealSound();
-        spawnVfx('heart', w * 0.25, h * 0.6);
-        spawnFloatText(w * 0.25, h * 0.52, `+${heal}`, '#86efac', 20);
-        addLog(`<span class="text-pink-300">心珠回血</span>：${tel.totalHeartOrbs}顆 / 3 × ${state.baseHeal} × ${(1 + tel.comboCount * 0.1).toFixed(2)} = <b>+${heal}</b>`);
+        const heal = Math.round(state.baseHeal * (tel.totalHeartOrbs / 3) * comboMult);
+        p.hp = Math.min(p.maxHp, p.hp + heal); playHealSound();
+        spawnVfx('heart', w * 0.25, h * 0.6); spawnFloatText(w * 0.25, h * 0.52, `+${heal}`, '#86efac', 20);
+        addLog(`<span class="text-pink-300">心珠回血</span>：${tel.totalHeartOrbs}/3 × ${state.baseHeal} × ${comboMult.toFixed(2)} = <b>+${heal}</b>`);
       }
 
-      let didDamagePassive = false;
-      let killedThisTurn = false;
+      let didDmg = false, killed = false;
       state.enemies.forEach(e => { e.appliedAcupointThisTurn = false; });
 
-      // 門派防禦/輔助被動
-      if (p.sect.id === 'chunyang' && tel.clearedAll30InTurn) {
-        p.invincibleTurns = 1;
-        flashBadge('鎮山河！無敵1T');
-        showStageBanner('鎮山河！全版消除・無敵 1 回合');
-        addLog(`<span class="text-amber-300">[被動] 鎮山河</span>：全版 30/30 消除，獲得無敵 1 回合`);
-      }
-      if (p.sect.id === 'wanhua' && tel.heartCleared && tel.comboCount >= 5) {
-        p.chunniStacks = Math.min(5, p.chunniStacks + 1);
-        flashBadge(`春泥護花 ${p.chunniStacks}/5`, 'bg-purple-900/60 border-purple-400 text-purple-200');
-        addLog(`<span class="text-purple-300">[被動] 春泥護花</span>：消心+${tel.comboCount}C → 春泥 <b>${p.chunniStacks}/5</b>`);
-      }
-      if (p.sect.id === 'shaolin' && tel.heartCleared && tel.comboCount >= 3) {
-        p.wuxiangTurns = 2;
-        flashBadge('無相訣 2T (-30%)', 'bg-amber-900/60 border-amber-400 text-amber-200');
-        addLog(`<span class="text-amber-300">[被動] 無相訣</span>：消心+${tel.comboCount}C → 減傷 30% (2T)`);
-      }
+      if (p.sect.id === 'chunyang' && tel.clearedAll30InTurn) { p.invincibleTurns = 1; flash('鎮山河！無敵1T'); addLog(`<span class="text-amber-300">[被動] 鎮山河</span>：30/30 全消，無敵 1T`); }
+      if (p.sect.id === 'wanhua' && tel.heartCleared && tel.comboCount >= 5) { p.chunniStacks = Math.min(5, p.chunniStacks + 1); flash(`春泥 ${p.chunniStacks}/5`); addLog(`<span class="text-purple-300">[被動] 春泥護花</span>：春泥 <b>${p.chunniStacks}/5</b>`); }
+      if (p.sect.id === 'shaolin' && tel.heartCleared && tel.comboCount >= 3) { p.wuxiangTurns = 2; flash('無相訣 2T'); addLog(`<span class="text-amber-300">[被動] 無相訣</span>：減傷 30% (2T)`); }
 
-      // 門派傷害被動
-      const doHit = async (label, mult, elem, targetIdx = state.targetEnemyIndex, extra = null) => {
-        if (!ensureAliveTarget()) return;
-        didDamagePassive = true;
-        p.animState = 'attack'; p.animTimer = 0.28; p.lunge = 1.0;
-        const dmg = Math.round(effAtk * mult * comboMult);
-        flashBadge(label);
-        const before = state.enemies[targetIdx]?.alive;
-        dealDamageToEnemy(targetIdx, dmg, elem, true);
-        if (before && !state.enemies[targetIdx]?.alive) killedThisTurn = true;
-        spawnVfx(elem, w * 0.72, h * 0.58);
-        addLog(`<span class="text-[#f0d060]">[被動] ${label}</span>：${Math.round(effAtk)}×${mult}×${comboMult.toFixed(2)} = <b>${dmg.toLocaleString()}</b>${extra ? ' ｜' + extra : ''}`);
-        await sleep(220);
+      const doHit = async (lbl, mult, elem, tid = state.targetEnemyIndex, note = '') => {
+        if (!ensureAliveTarget()) return; didDmg = true; p.animState = 'attack'; p.animTimer = 0.28; p.lunge = 1.0;
+        const d = Math.round(effAtk * mult * comboMult), bf = state.enemies[tid]?.alive;
+        dealDamageToEnemy(tid, d, elem, true); if (bf && !state.enemies[tid]?.alive) killed = true;
+        flash(lbl); spawnVfx(elem, w * 0.72, h * 0.58);
+        addLog(`<span class="text-[#f0d060]">[被動] ${lbl}</span>：${Math.round(effAtk)}×${mult}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${note?' ｜'+note:''}`);
+        await sleep(210);
       };
 
-      if (p.sect.id === 'chunyang' && tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 10) {
-        p.qi = Math.min(5, p.qi + 1);
-        await doHit('太極無極', 1.5, 'metal', state.targetEnemyIndex, `氣 +1 (${p.qi}/5)`);
-      }
+      if (p.sect.id === 'chunyang' && tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 10) { p.qi = Math.min(5, p.qi + 1); await doHit('太極無極', 1.5, 'metal', state.targetEnemyIndex, `氣 ${p.qi}/5`); }
       if (p.sect.id === 'wanhua' && tel.initialNonHeartOrbs >= 10) {
-        const stacks = tel.initialNonHeartOrbs >= 15 ? 3 : tel.initialNonHeartOrbs >= 13 ? 2 : 1;
-        const t = state.enemies[state.targetEnemyIndex];
-        if (t && t.alive) {
-          t.acupoint = Math.min(8, t.acupoint + stacks);
-          t.acupointTurns = 2;
-          t.appliedAcupointThisTurn = true;
-        }
-        await doHit(`陽明指 +${stacks}穴`, 1.0, 'wood', state.targetEnemyIndex, `首消${tel.initialNonHeartOrbs}顆 → 點穴 ${t?.acupoint}/8`);
+        const s = tel.initialNonHeartOrbs >= 15 ? 3 : tel.initialNonHeartOrbs >= 13 ? 2 : 1, t = state.enemies[state.targetEnemyIndex];
+        if (t && t.alive) { t.acupoint = Math.min(8, t.acupoint + s); t.acupointTurns = 2; t.appliedAcupointThisTurn = true; }
+        await doHit(`陽明指+${s}穴`, 1.0, 'wood', state.targetEnemyIndex, `點穴 ${t?.acupoint}/8`);
       }
       if (p.sect.id === 'tiance') {
         if (tel.totalNonHeartOrbs >= 5 && !tel.heartCleared) {
-          didDamagePassive = true;
-          flashBadge('戰八方');
-          const mainIdx = state.targetEnemyIndex;
-          const mainDmg = Math.round(effAtk * 1.0 * comboMult);
-          const splashDmg = Math.round(effAtk * 0.6 * comboMult);
-          const before = state.enemies[mainIdx]?.alive;
-          dealDamageToEnemy(mainIdx, mainDmg, 'fire', false);
-          if (before && !state.enemies[mainIdx]?.alive) killedThisTurn = true;
-          state.enemies.forEach((en, i) => {
-            if (i !== mainIdx && en.alive) {
-              const b = en.alive;
-              dealDamageToEnemy(i, splashDmg, 'fire', false);
-              if (b && !en.alive) killedThisTurn = true;
-            }
-          });
-          addLog(`<span class="text-[#f0d060]">[被動] 戰八方</span>：主 ${mainDmg.toLocaleString()} / 擴散 ${splashDmg.toLocaleString()}`);
-          spawnVfx('fire', w * 0.72, h * 0.58);
-          await sleep(220);
+          didDmg = true; flash('戰八方');
+          const m = state.targetEnemyIndex, md = Math.round(effAtk * comboMult), sd = Math.round(effAtk * 0.6 * comboMult);
+          const b = state.enemies[m]?.alive; dealDamageToEnemy(m, md, 'fire', false); if (b && !state.enemies[m]?.alive) killed = true;
+          state.enemies.forEach((en, i) => { if (i !== m && en.alive) { const bb = en.alive; dealDamageToEnemy(i, sd, 'fire', false); if (bb && !en.alive) killed = true; } });
+          addLog(`<span class="text-[#f0d060]">[被動] 戰八方</span>：主 ${md.toLocaleString()} / 擴散 ${sd.toLocaleString()}`); await sleep(210);
         }
-        const matchLongya = tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 10;
-        if (matchLongya) {
-          const buff = grantRandomTianceBuff();
-          await doHit(`龍牙(${buff})`, 1.2, 'fire');
-        }
+        if (tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 10) await doHit(`龍牙(${grantRandomTianceBuff()})`, 1.2, 'fire');
       }
       if (p.sect.id === 'shaolin' && tel.totalNonHeartOrbs >= 8) {
-        const t = state.enemies[state.targetEnemyIndex];
-        if (t && t.alive) { t.atkDownStacks = Math.min(2, t.atkDownStacks + 1); t.atkDownTurns = 2; }
-        await doHit('韋陀獻杵', 1.0, 'earth', state.targetEnemyIndex, `降攻 ${t?.atkDownStacks}/2 (2T)`);
+        const t = state.enemies[state.targetEnemyIndex]; if (t && t.alive) { t.atkDownStacks = Math.min(2, t.atkDownStacks + 1); t.atkDownTurns = 2; }
+        await doHit('韋陀獻杵', 1.0, 'earth', state.targetEnemyIndex, `降攻 ${t?.atkDownStacks}/2`);
       }
       if (p.sect.id === 'qixiu') {
         if ((tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 8) || tel.comboCount >= 4) {
           p.jianwu = Math.min(10, p.jianwu + 1);
-          await doHit('劍主天地', 1.1, 'water', state.targetEnemyIndex, `劍舞 ${p.jianwu}/10`);
+          await doHit('劍主天地', 1.1, 'water', state.targetEnemyIndex, `劍舞 ${p.jianwu}/10 (迴避${p.jianwu*5}%)`);
         }
         if (tel.initialMaxSingleGroup >= 5) {
-          didDamagePassive = true;
-          flashBadge('玳弦急曲 2連');
-          for (let hIdx = 0; hIdx < 2; hIdx++) {
-            if (!ensureAliveTarget()) break;
-            const d = Math.round(effAtk * 0.8 * comboMult);
-            dealDamageToEnemy(state.targetEnemyIndex, d, 'water', false);
-            spawnVfx('water', w * 0.72, h * 0.55);
-            await sleep(160);
-          }
-          addLog(`<span class="text-[#f0d060]">[被動] 玳弦急曲</span>：首消${tel.initialMaxSingleGroup}連 → ${Math.round(effAtk * 0.8 * comboMult).toLocaleString()} × 2 段`);
+          didDmg = true; flash('玳弦急曲');
+          for (let i = 0; i < 2; i++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(effAtk * 0.8 * comboMult), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(150); }
+          addLog(`<span class="text-[#f0d060]">[被動] 玳弦急曲</span>：首消${tel.initialMaxSingleGroup}連 → ${Math.round(effAtk*0.8*comboMult).toLocaleString()} × 2 段`);
         }
       }
 
-      // 無傷害被動則普攻
-      if (!didDamagePassive && tel.totalNonHeartOrbs > 0 && ensureAliveTarget()) {
-        const dmg = Math.round(effAtk * 1.0 * comboMult);
-        p.animState = 'attack'; p.animTimer = 0.26; p.lunge = 1.0;
-        const before = state.enemies[state.targetEnemyIndex]?.alive;
-        dealDamageToEnemy(state.targetEnemyIndex, dmg, p.sect.element, true);
-        if (before && !state.enemies[state.targetEnemyIndex]?.alive) killedThisTurn = true;
-        spawnVfx(p.sect.element, w * 0.72, h * 0.58);
-        addLog(`普通攻擊：${Math.round(effAtk)}×1.0×${comboMult.toFixed(2)} = <b>${dmg.toLocaleString()}</b>`);
-        await sleep(200);
+      if (!didDmg && tel.totalNonHeartOrbs > 0 && ensureAliveTarget()) {
+        const d = Math.round(effAtk * comboMult), b = state.enemies[state.targetEnemyIndex]?.alive;
+        dealDamageToEnemy(state.targetEnemyIndex, d, p.sect.element, true); if (b && !state.enemies[state.targetEnemyIndex]?.alive) killed = true;
+        spawnVfx(p.sect.element, w * 0.72, h * 0.58); addLog(`普通攻擊：${Math.round(effAtk)}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>`); await sleep(190);
       }
 
-      // 天策擊殺觸發龍牙
-      if (p.sect.id === 'tiance' && killedThisTurn) {
-        const b = grantRandomTianceBuff();
-        flashBadge(`擊殺龍牙(${b})`);
-        showStageBanner(`擊殺觸發龍牙！獲得【${b}】`);
-        addLog(`<span class="text-red-300">[被動] 擊殺觸發龍牙</span>：獲得 <b>${b}</b> (2T)`);
-      }
-
-      // 七秀【江海凝光】追擊
+      if (p.sect.id === 'tiance' && killed) { const b = grantRandomTianceBuff(); flash(`擊殺龍牙(${b})`); addLog(`<span class="text-red-300">[被動] 擊殺觸發龍牙</span>：獲得 <b>${b}</b> (2T)`); }
       if (p.sect.id === 'qixiu' && p.jianghaiTurns > 0 && p.jianghaiStacks > 0) {
-        flashBadge(`江海追擊×${p.jianghaiStacks}`);
-        for (let k = 0; k < p.jianghaiStacks; k++) {
-          if (!ensureAliveTarget()) break;
-          const d = Math.round(effAtk * 1.0);
-          dealDamageToEnemy(state.targetEnemyIndex, d, 'water', false);
-          spawnVfx('water', w * 0.72, h * 0.56);
-          await sleep(110);
-        }
+        flash(`江海追擊×${p.jianghaiStacks}`);
+        for (let k = 0; k < p.jianghaiStacks; k++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(effAtk), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(105); }
         addLog(`<span class="text-cyan-300">[追擊] 江海凝光</span>：追擊 ${p.jianghaiStacks} 次 × ${Math.round(effAtk).toLocaleString()}`);
       }
-
       updateHud();
     }
 
     function grantRandomTianceBuff() {
-      const p = state.player;
-      const list = [['守如山', 'shouTurns'], ['撼如雷', 'hanTurns'], ['疾如風', 'jiTurns']];
-      const pick = list[Math.floor(Math.random() * list.length)];
-      p[pick[1]] = 2;
-      return pick[0];
+      const list = [['守如山','shouTurns'],['撼如雷','hanTurns'],['疾如風','jiTurns']];
+      const pick = list[Math.floor(Math.random()*list.length)]; state.player[pick[1]] = 2; return pick[0];
     }
 
     function dealDamageToEnemy(idx, rawDmg, elem, allowOverkill) {
-      const en = state.enemies[idx];
-      if (!en || !en.alive) return;
-      const mult = getElementMultiplier(elem, en.element);
-      const dmg = Math.max(1, Math.round(rawDmg * mult));
+      const en = state.enemies[idx]; if (!en || !en.alive) return;
+      const mult = getElementMultiplier(elem, en.element), dmg = Math.max(1, Math.round(rawDmg * mult));
       en.hp -= dmg; en.hurtFlash = 1.0; playHitSound(false);
-      const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
-      const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
-      spawnFloatText(w * 0.72 + (Math.random() * 24 - 12), h * 0.45 + (Math.random() * 14 - 7), dmg.toLocaleString(), mult > 1 ? '#f0d060' : '#ffffff', mult > 1 ? 23 : 19);
+      const w = document.getElementById('battle-stage-wrap').clientWidth || 420, h = document.getElementById('battle-stage-wrap').clientHeight || 240;
+      spawnFloatText(w * 0.72 + (Math.random()*24-12), h * 0.45 + (Math.random()*14-7), dmg.toLocaleString(), mult > 1 ? '#f0d060' : '#fff', mult > 1 ? 23 : 19);
       if (en.hp <= 0) {
         const over = Math.abs(en.hp); en.hp = 0; en.alive = false;
-        if (allowOverkill && over > 30) {
-          const nxt = state.enemies.findIndex(e => e.alive);
-          if (nxt >= 0) { state.targetEnemyIndex = nxt; dealDamageToEnemy(nxt, over, elem, false); }
-        }
+        if (allowOverkill && over > 30) { const n = state.enemies.findIndex(e => e.alive); if (n >= 0) { state.targetEnemyIndex = n; dealDamageToEnemy(n, over, elem, false); } }
       }
       updateHud();
     }
 
-    async function executeEnemyTurn() {
-      state.phase = 'enemy_attack';
+    /* 敵方攻擊結算（嚴格執行指定順序 1~9） */
+    async function executeEnemyHitSegment(attackerName, rawAtk, atkDownStacks, hitIdx, hitTotal) {
       const p = state.player;
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
       const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
 
+      // 1. 純陽【鎮山河】無敵
+      if (p.invincibleTurns > 0) {
+        spawnFloatText(w * 0.25, h * 0.48, '無敵免疫!', '#f0d060', 18);
+        addLog(`<span class="text-amber-300">[免傷] 鎮山河</span>：${attackerName} 第${hitIdx}/${hitTotal}段 傷害 0（護盾不受損）`);
+        await sleep(210); return;
+      }
+
+      // 2. 七秀【劍舞迴避】
+      if (p.sect.id === 'qixiu' && p.jianwu > 0) {
+        const evadeChance = p.jianwu * 0.05;
+        if (Math.random() < evadeChance) {
+          p.evadeShift = 1.0; playEvadeSound();
+          spawnFloatText(w * 0.25, h * 0.44, '迴避!', '#38bdf8', 21);
+          addLog(`<span class="text-cyan-300">[迴避] 劍舞(${p.jianwu*5}%)</span>：成功閃避 ${attackerName} 第${hitIdx}/${hitTotal}段！`);
+          await sleep(210); return;
+        }
+      }
+
+      // 3. 傷害減免疊乘
+      let dmg = rawAtk * Math.max(0.6, 1 - atkDownStacks * 0.2);
+      if (p.wuxiangTurns > 0) dmg *= 0.7;
+      if (p.shouTurns > 0) dmg *= 0.8;
+      const hadChunni = p.chunniStacks > 0;
+      if (hadChunni) dmg *= (1 - p.chunniStacks * 0.15);
+      let finalDmg = Math.max(1, Math.round(dmg));
+      let notes = [];
+
+      // 4. 萬花春泥扣層與回血
+      if (hadChunni) {
+        p.chunniStacks--;
+        const heal = Math.round(p.maxHp * 0.10);
+        p.hp = Math.min(p.maxHp, p.hp + heal);
+        spawnFloatText(w * 0.25, h * 0.64, `+${heal}`, '#86efac', 15);
+        notes.push(`春泥-1(剩${p.chunniStacks})回血+${heal}`);
+      }
+
+      // 5. 純陽【生太極】護盾吸收 / 提前擊破
+      let hpDmg = finalDmg;
+      if (p.shengTaiJi && p.shengTaiJi.shield > 0) {
+        if (hpDmg < p.shengTaiJi.shield) {
+          p.shengTaiJi.shield -= hpDmg;
+          spawnFloatText(w * 0.25, h * 0.48, `護盾吸收 ${hpDmg}`, '#2dd4bf', 17);
+          notes.push(`生太極吸收${hpDmg}(剩盾${Math.round(p.shengTaiJi.shield)})`);
+          hpDmg = 0;
+        } else {
+          const absorbed = Math.round(p.shengTaiJi.shield);
+          hpDmg -= p.shengTaiJi.shield;
+          p.shengTaiJi = null; // 提前擊破即消失
+          playShieldBreakSound();
+          spawnFloatText(w * 0.25, h * 0.40, '護盾破裂!', '#f0d060', 19);
+          notes.push(`護盾吸收${absorbed}後被提早擊破，生太極提前消失`);
+        }
+      }
+
+      // 6. 扣除 HP（天策不死鎖 1 血）
+      if (hpDmg > 0) {
+        p.hp -= hpDmg;
+        if (p.hp <= 0 && p.undyingTurns > 0) { p.hp = 1; spawnFloatText(w * 0.25, h * 0.36, '不死!鎖1血', '#ef4444', 17); }
+        p.hp = Math.max(0, p.hp);
+        p.hurtFlash = 1.0; playHitSound(true);
+        spawnFloatText(w * 0.25, h * 0.50 + (hitIdx-1)*14, `-${hpDmg}`, '#fca5a5', 19);
+      }
+
+      // 7. 少林禪那 +1
+      if (p.sect.id === 'shaolin' && p.channa < 3) p.channa++;
+
+      addLog(`<span class="text-red-300">敵襲</span>：${attackerName} 第${hitIdx}/${hitTotal}段 → 扣血<b>${hpDmg}</b>${notes.length?' ｜'+notes.join('、'):''}`);
+      updateHud();
+      await sleep(230);
+    }
+
+    async function executeEnemyTurn() {
+      state.phase = 'enemy_attack';
       for (let i = 0; i < state.enemies.length; i++) {
         const en = state.enemies[i];
         if (!en.alive) continue;
-        if (en.stunTurns > 0) {
-          en.stunTurns--;
-          addLog(`<span class="text-amber-300">${en.name} 暈眩中</span>（略過行動，剩 ${en.stunTurns}T）`);
-          continue;
-        }
+        if (en.stunTurns > 0) { en.stunTurns--; addLog(`<span class="text-amber-300">${en.name} 擊暈中</span>（略過，剩${en.stunTurns}T）`); continue; }
         en.cdNow--;
         if (en.cdNow <= 0) {
-          en.cdNow = en.cdMax;
-          en.lunge = 1.0;
-          for (let hit = 1; hit <= en.hitCount; hit++) {
-            if (p.hp <= 0) break;
-            if (p.invincibleTurns > 0) {
-              spawnFloatText(w * 0.25, h * 0.48, '鎮山河・無敵！', '#f0d060', 18);
-              addLog(`<span class="text-amber-300">格擋</span>：鎮山河無敵，${en.name} 第 ${hit} 段傷害 0`);
-              await sleep(220);
-              continue;
-            }
-            const atkFactor = Math.max(0.6, 1 - en.atkDownStacks * 0.2);
-            let dmg = en.atk * atkFactor;
-            if (p.shouTurns > 0) dmg *= 0.8;
-            if (p.wuxiangTurns > 0) dmg *= 0.7;
-            let chunniNote = '';
-            const hadChunni = p.chunniStacks > 0;
-            if (hadChunni) dmg *= (1 - p.chunniStacks * 0.15);
-            let finalDmg = Math.max(1, Math.round(dmg));
-            p.hp -= finalDmg;
-            if (p.hp <= 0 && p.undyingTurns > 0) {
-              p.hp = 1;
-              spawnFloatText(w * 0.25, h * 0.38, '不死！鎖 1 血', '#ef4444', 17);
-            }
-            p.hp = Math.max(0, p.hp);
-            p.hurtFlash = 1.0; playHitSound(true);
-            spawnFloatText(w * 0.25, h * 0.48 + (hit - 1) * 14, `-${finalDmg}`, '#fca5a5', 19);
-
-            // 萬花春泥逐段扣層回血
-            if (hadChunni) {
-              p.chunniStacks--;
-              if (p.hp > 0) {
-                const heal = Math.round(p.maxHp * 0.1);
-                p.hp = Math.min(p.maxHp, p.hp + heal);
-                spawnFloatText(w * 0.25, h * 0.62, `+${heal}`, '#86efac', 15);
-                chunniNote = `，春泥-1(剩${p.chunniStacks})並回血+${heal}`;
-              }
-            }
-            // 少林受擊 +1 禪那
-            if (p.sect.id === 'shaolin' && p.channa < 3) p.channa++;
-
-            addLog(`<span class="text-red-300">敵襲</span>：${en.name} 第${hit}/${en.hitCount}段 → <b>-${finalDmg}</b>${chunniNote}`);
-            updateHud();
-            await sleep(240);
+          en.cdNow = en.cdMax; en.lunge = 1.0;
+          for (let h = 1; h <= en.hitCount; h++) {
+            if (state.player.hp <= 0) break;
+            await executeEnemyHitSegment(en.name, en.atk, en.atkDownStacks, h, en.hitCount);
           }
+        }
+      }
+      // 8. 生太極倒數與期滿回復（剩盾 × 4）
+      const p = state.player;
+      if (p.hp > 0 && p.shengTaiJi && p.shengTaiJi.shield > 0) {
+        p.shengTaiJi.turns -= 1;
+        if (p.shengTaiJi.turns <= 0) {
+          const heal = Math.round(p.shengTaiJi.shield * 4);
+          p.hp = Math.min(p.maxHp, p.hp + heal);
+          const w = document.getElementById('battle-stage-wrap').clientWidth || 420, h = document.getElementById('battle-stage-wrap').clientHeight || 240;
+          playHealSound(); playShieldOpenSound();
+          spawnFloatText(w * 0.25, h * 0.36, `生太極期滿 +${heal}!`, '#2dd4bf', 19);
+          addLog(`<span class="text-teal-300">[生太極期滿回復]</span>：剩盾 ${Math.round(p.shengTaiJi.shield)} × 4 = <b>+${heal} HP</b>，清除生太極`);
+          p.shengTaiJi = null;
         }
       }
       updateHud();
@@ -1773,205 +1564,157 @@
       if (p.undyingTurns > 0) p.undyingTurns--;
       if (p.wuxiangTurns > 0) p.wuxiangTurns--;
       if (p.jianghaiTurns > 0) { p.jianghaiTurns--; if (p.jianghaiTurns === 0) p.jianghaiStacks = 0; }
-
       state.enemies.forEach(en => {
         if (!en.alive) return;
-        if (en.acupoint > 0 && !en.appliedAcupointThisTurn) {
-          en.acupointTurns--;
-          if (en.acupointTurns <= 0) en.acupoint = 0;
-        }
-        if (en.atkDownTurns > 0) {
-          en.atkDownTurns--;
-          if (en.atkDownTurns === 0) en.atkDownStacks = 0;
-        }
+        if (en.acupoint > 0 && !en.appliedAcupointThisTurn) { en.acupointTurns--; if (en.acupointTurns <= 0) en.acupoint = 0; }
+        if (en.atkDownTurns > 0) { en.atkDownTurns--; if (en.atkDownTurns === 0) en.atkDownStacks = 0; }
       });
     }
 
     async function handleWaveCleared() {
       if (state.waveIndex + 1 < state.currentDungeon.waves.length) {
-        showStageBanner('波次肅清！邁向下一戰場');
-        await sleep(650);
-        loadWave(state.waveIndex + 1);
-        state.isAnimating = false; state.phase = 'idle';
-      } else {
-        state.isAnimating = false; state.phase = 'victory';
-        playVictorySound(); showResult(true);
-      }
+        showStageBanner('波次肅清！生太極與狀態保留');
+        await sleep(650); loadWave(state.waveIndex + 1); state.isAnimating = false; state.phase = 'idle';
+      } else { state.isAnimating = false; state.phase = 'victory'; playVictorySound(); showResult(true); }
     }
 
-    function showResult(isWin) {
+    function showResult(win) {
       document.getElementById('result-overlay').classList.remove('hidden');
-      document.getElementById('result-subtitle').textContent = isWin ? '捷報頻傳' : '力戰而退';
-      document.getElementById('result-title').textContent = isWin ? '大獲全勝！' : '氣血耗盡';
-      document.getElementById('result-desc').textContent = isWin
-        ? `以【${state.player.sect.name}】於第 ${state.turnCount} 回合通關《${state.currentDungeon.name}》！`
-        : `於《${state.currentDungeon.name}》第 ${state.waveIndex + 1} 波落敗。`;
+      document.getElementById('result-subtitle').textContent = win ? '捷報頻傳' : '力戰而退';
+      document.getElementById('result-title').textContent = win ? '大獲全勝！' : '氣血耗盡';
+      document.getElementById('result-desc').textContent = win ? `以【${state.player.sect.name}】第 ${state.turnCount} 回合通關《${state.currentDungeon.name}》！` : `於《${state.currentDungeon.name}》第 ${state.waveIndex+1} 波落敗。`;
     }
 
     function spawnFloatText(x, y, text, color, size = 19) {
-      const layer = document.getElementById('float-layer');
-      const div = document.createElement('div');
-      div.className = 'dmg-float';
-      div.style.left = `${x}px`; div.style.top = `${y}px`;
-      div.style.color = color; div.style.fontSize = `${size}px`;
-      div.textContent = text;
-      layer.appendChild(div);
-      setTimeout(() => div.remove(), 1080);
+      const layer = document.getElementById('float-layer'), div = document.createElement('div');
+      div.className = 'dmg-float'; div.style.left = `${x}px`; div.style.top = `${y}px`;
+      div.style.color = color; div.style.fontSize = `${size}px`; div.textContent = text;
+      layer.appendChild(div); setTimeout(() => div.remove(), 1080);
     }
-
     function spawnVfx(element, x, y, scale = 1) {
       const info = ELEMENTS[element] || ELEMENTS.metal;
       state.vfxList.push({ x, y, color: info.color, light: info.light, age: 0, maxAge: 0.42, scale });
     }
 
     /* =========================================================================
-     * 12. 盤面 Pointer Events 拖曳邏輯
+     * 12. 盤面 Pointer Events 拖曳
      * ========================================================================= */
-    const boardCanvas = document.getElementById('board-canvas');
-    const boardCtx = boardCanvas.getContext('2d');
-
+    const boardCanvas = document.getElementById('board-canvas'), boardCtx = boardCanvas.getContext('2d');
     function getBoardCell(ev) {
       const rect = boardCanvas.getBoundingClientRect();
       const x = Math.max(0, Math.min(rect.width - 1, ev.clientX - rect.left));
       const y = Math.max(0, Math.min(rect.height - 1, ev.clientY - rect.top));
-      return {
-        c: Math.max(0, Math.min(COLS - 1, Math.floor((x / rect.width) * COLS))),
-        r: Math.max(0, Math.min(ROWS - 1, Math.floor((y / rect.height) * ROWS))),
-        x, y
-      };
+      return { c: Math.max(0, Math.min(COLS-1, Math.floor((x/rect.width)*COLS))), r: Math.max(0, Math.min(ROWS-1, Math.floor((y/rect.height)*ROWS))), x, y };
     }
-
-    boardCanvas.addEventListener('pointerdown', (ev) => {
+    boardCanvas.addEventListener('pointerdown', ev => {
       if (state.screen !== 'battle' || state.isAnimating || state.phase !== 'idle') return;
-      ensureAudio();
-      try { boardCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
-      const { r, c, x, y } = getBoardCell(ev);
-      if (!state.board[r]?.[c]) return;
-      state.phase = 'dragging';
-      state.dragging = { pointerId: ev.pointerId, r, c, x, y };
-      state.moveTimerStarted = false;
-      state.moveTimeLeft = state.moveTimeLimit;
-      updateHud();
+      ensureAudio(); try { boardCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      const { r, c, x, y } = getBoardCell(ev); if (!state.board[r]?.[c]) return;
+      state.phase = 'dragging'; state.dragging = { pointerId: ev.pointerId, r, c, x, y };
+      state.moveTimerStarted = false; state.moveTimeLeft = state.moveTimeLimit; updateHud();
     });
-
-    boardCanvas.addEventListener('pointermove', (ev) => {
+    boardCanvas.addEventListener('pointermove', ev => {
       if (state.phase !== 'dragging' || !state.dragging || ev.pointerId !== state.dragging.pointerId) return;
-      const { r, c, x, y } = getBoardCell(ev);
-      state.dragging.x = x; state.dragging.y = y;
+      const { r, c, x, y } = getBoardCell(ev); state.dragging.x = x; state.dragging.y = y;
       if (r !== state.dragging.r || c !== state.dragging.c) {
         if (!state.moveTimerStarted) state.moveTimerStarted = true;
-        const a = state.board[state.dragging.r][state.dragging.c];
-        const b = state.board[r][c];
-        state.board[state.dragging.r][state.dragging.c] = b;
-        state.board[r][c] = a;
-        state.dragging.r = r; state.dragging.c = c;
-        playSwapSound();
+        const a = state.board[state.dragging.r][state.dragging.c]; state.board[state.dragging.r][state.dragging.c] = state.board[r][c]; state.board[r][c] = a;
+        state.dragging.r = r; state.dragging.c = c; playSwapSound();
       }
     });
-
-    function finishDrag() {
-      if (state.phase !== 'dragging') return;
-      if (!state.moveTimerStarted) { state.phase = 'idle'; state.dragging = null; return; }
-      resolveTurn();
-    }
+    function finishDrag() { if (state.phase !== 'dragging') return; if (!state.moveTimerStarted) { state.phase = 'idle'; state.dragging = null; return; } resolveTurn(); }
     boardCanvas.addEventListener('pointerup', finishDrag);
     boardCanvas.addEventListener('pointercancel', finishDrag);
 
     /* =========================================================================
-     * 13. 畫布自適應與戰鬥舞台繪製
+     * 13. 畫布自適應與戰鬥舞台繪製（含生太極八卦光環、頭頂燈號、劍舞花瓣）
      * ========================================================================= */
-    const battleCanvas = document.getElementById('battle-canvas');
-    const battleCtx = battleCanvas.getContext('2d');
-    const vfxCanvas = document.getElementById('vfx-canvas');
-    const vfxCtx = vfxCanvas.getContext('2d');
+    const battleCanvas = document.getElementById('battle-canvas'), battleCtx = battleCanvas.getContext('2d');
+    const vfxCanvas = document.getElementById('vfx-canvas'), vfxCtx = vfxCanvas.getContext('2d');
 
     function resizeCanvasToParent(cv) {
       if (!cv?.parentElement) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = cv.parentElement.clientWidth, h = cv.parentElement.clientHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.parentElement.clientWidth, h = cv.parentElement.clientHeight;
       if (w > 0 && h > 0) { cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr); cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
     }
-    function resizeAllCanvases() {
-      resizeCanvasToParent(battleCanvas); resizeCanvasToParent(vfxCanvas);
-      resizeCanvasToParent(boardCanvas); resizeCanvasToParent(document.getElementById('sp-preview-canvas'));
-    }
+    function resizeAllCanvases() { resizeCanvasToParent(battleCanvas); resizeCanvasToParent(vfxCanvas); resizeCanvasToParent(boardCanvas); resizeCanvasToParent(document.getElementById('sp-preview-canvas')); }
     window.addEventListener('resize', resizeAllCanvases);
 
-    battleCanvas.addEventListener('click', (ev) => {
+    battleCanvas.addEventListener('click', ev => {
       if (state.screen !== 'battle') return;
-      const rect = battleCanvas.getBoundingClientRect();
-      const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
-      for (const box of state.enemyHitBoxes) {
-        if (x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) { selectEnemyTarget(box.index); return; }
-      }
+      const rect = battleCanvas.getBoundingClientRect(), x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+      for (const box of state.enemyHitBoxes) if (x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) { selectEnemyTarget(box.index); return; }
     });
 
+    function drawTaijiAura(ctx, x, y, t) {
+      ctx.save(); ctx.translate(x, y - 4); ctx.scale(1, 0.34); ctx.rotate(t * 0.9);
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.78)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(240, 208, 96, 0.8)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        ctx.save(); ctx.rotate((i * Math.PI) / 4);
+        ctx.fillStyle = 'rgba(240, 208, 96, 0.75)'; ctx.fillRect(-5, -48, 10, 2.5);
+        ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(45,212,191,0.16)';
+      ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
     function drawCharacter(ctx, x, y, scale, opt) {
-      const entry = getRegistryEntry(opt.spriteKey);
-      const src = getProcessedSpriteSource(entry);
+      const entry = getRegistryEntry(opt.spriteKey), src = getProcessedSpriteSource(entry);
       ctx.save(); ctx.translate(x, y);
       if (src) {
         const anim = entry.animations?.[opt.animState || 'idle'] || { row: 0, startCol: 0, count: 1, fps: 6 };
         if (entry.flipX ^ opt.flipX) ctx.scale(-1, 1);
         if (opt.hurtFlash > 0) ctx.filter = 'brightness(2.2)';
+        const dh = 94 * scale * (entry.scale || 1);
         if (entry.customFrames?.length) {
           const fr = entry.customFrames[Math.floor(opt.time * (anim.fps || 6)) % entry.customFrames.length];
-          const dh = 94 * scale * (entry.scale || 1), dw = dh * (fr.w / fr.h);
-          ctx.drawImage(src, fr.x, fr.y, fr.w, fr.h, -dw / 2, -dh, dw, dh);
+          ctx.drawImage(src, fr.x, fr.y, fr.w, fr.h, -(dh*(fr.w/fr.h))/2, -dh, dh*(fr.w/fr.h), dh);
         } else {
           const cols = Math.max(1, entry.cols || 1), rows = Math.max(1, entry.rows || 1);
           const col = (anim.startCol + (Math.floor(opt.time * (anim.fps || 6)) % Math.max(1, anim.count || 1))) % cols;
-          const row = Math.min(rows - 1, anim.row || 0);
-          const fw = src.width / cols, fh = src.height / rows;
-          const dh = 94 * scale * (entry.scale || 1), dw = dh * (fw / fh);
+          const row = Math.min(rows - 1, anim.row || 0), fw = src.width / cols, fh = src.height / rows, dw = dh * (fw / fh);
           ctx.drawImage(src, col * fw, row * fh, fw, fh, -dw / 2, -dh, dw, dh);
-          if (entry.debugBox) {
-            ctx.strokeStyle = '#ef4444'; ctx.strokeRect(-dw / 2, -dh, dw, dh);
-            ctx.fillStyle = '#ef4444'; ctx.font = 'bold 10px monospace'; ctx.fillText(`R${row}:${col}`, -dw / 2 + 2, -dh - 4);
-          }
+          if (entry.debugBox) { ctx.strokeStyle = '#ef4444'; ctx.strokeRect(-dw/2, -dh, dw, dh); }
         }
         ctx.restore(); return;
       }
-
-      // 預設向量武俠剪影
       ctx.scale(scale * (opt.flipX ? -1 : 1), scale);
       ctx.translate(0, Math.sin(opt.time * 3.1) * 3);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath(); ctx.ellipse(0, 2, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(0, 2, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = opt.hurtFlash > 0.1 ? '#fff' : opt.secondary;
       ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-13, -44); ctx.lineTo(13, -44); ctx.lineTo(22, 0); ctx.closePath(); ctx.fill();
       ctx.fillStyle = opt.hurtFlash > 0.1 ? '#fff' : opt.primary;
       ctx.beginPath(); ctx.moveTo(-15, -22); ctx.lineTo(-11, -54); ctx.lineTo(11, -54); ctx.lineTo(16, -22); ctx.closePath(); ctx.fill();
       ctx.fillStyle = opt.accent; ctx.fillRect(-14, -32, 28, 4.5);
-      ctx.fillStyle = opt.hurtFlash > 0.1 ? '#fff' : '#f1d9c0';
-      ctx.beginPath(); ctx.arc(0, -64, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#181a22';
-      ctx.beginPath(); ctx.arc(0, -68, 11.5, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = opt.hurtFlash > 0.1 ? '#fff' : '#f1d9c0'; ctx.beginPath(); ctx.arc(0, -64, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#181a22'; ctx.beginPath(); ctx.arc(0, -68, 11.5, Math.PI, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = opt.accent; ctx.lineWidth = opt.isBoss ? 4 : 2.8;
       ctx.beginPath(); ctx.moveTo(8, -26); ctx.lineTo(36, -68); ctx.stroke();
       ctx.restore();
     }
 
-    function drawBg(ctx, w, h, theme, t) {
+    function drawBg(ctx, w, h, theme) {
       const g = ctx.createLinearGradient(0, 0, 0, h);
       if (theme === 'bamboo') { g.addColorStop(0, '#101d24'); g.addColorStop(0.6, '#1a2f36'); g.addColorStop(1, '#0c1418'); }
       else if (theme === 'forge') { g.addColorStop(0, '#211512'); g.addColorStop(0.6, '#331f17'); g.addColorStop(1, '#120c0a'); }
       else { g.addColorStop(0, '#141821'); g.addColorStop(0.6, '#212733'); g.addColorStop(1, '#0e1116'); }
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = 'rgba(235,220,185,0.14)';
-      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.3, Math.min(w, h) * 0.18, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(8,10,14,0.6)'; ctx.fillRect(0, h * 0.78, w, h * 0.22);
-      ctx.strokeStyle = 'rgba(212,175,55,0.35)'; ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.lineTo(w, h * 0.78); ctx.stroke();
+      ctx.fillStyle = 'rgba(235,220,185,0.14)'; ctx.beginPath(); ctx.arc(w*0.5, h*0.3, Math.min(w,h)*0.18, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(8,10,14,0.6)'; ctx.fillRect(0, h*0.78, w, h*0.22);
+      ctx.strokeStyle = 'rgba(212,175,55,0.35)'; ctx.beginPath(); ctx.moveTo(0, h*0.78); ctx.lineTo(w, h*0.78); ctx.stroke();
     }
 
     let lastTime = performance.now();
     function gameLoop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
-      const t = now / 1000;
+      const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; const t = now / 1000;
 
       if (state.screen === 'battle' && state.phase === 'dragging' && state.moveTimerStarted) {
         state.moveTimeLeft -= dt;
-        const pct = Math.max(0, Math.min(100, (state.moveTimeLeft / state.moveTimeLimit) * 100));
+        const pct = Math.max(0, Math.min(100, (state.moveTimeLeft/state.moveTimeLimit)*100));
         document.getElementById('timer-bar').style.width = `${pct}%`;
         document.getElementById('timer-text').textContent = `${Math.max(0, state.moveTimeLeft).toFixed(1)}s`;
         if (state.moveTimeLeft <= 0) finishDrag();
@@ -1980,40 +1723,71 @@
       if (state.screen === 'battle') {
         const w = battleCanvas.clientWidth, h = battleCanvas.clientHeight;
         if (w && h) {
-          drawBg(battleCtx, w, h, state.currentDungeon?.bgTheme || 'courtyard', t);
-          state.player.hurtFlash = Math.max(0, state.player.hurtFlash - dt * 3.5);
-          state.player.lunge = Math.max(0, state.player.lunge - dt * 4.5);
-          if (state.player.animTimer > 0) { state.player.animTimer -= dt; if (state.player.animTimer <= 0) state.player.animState = 'idle'; }
+          drawBg(battleCtx, w, h, state.currentDungeon?.bgTheme || 'courtyard');
+          const p = state.player;
+          p.hurtFlash = Math.max(0, p.hurtFlash - dt * 3.5);
+          p.lunge = Math.max(0, p.lunge - dt * 4.5);
+          p.evadeShift = Math.max(0, p.evadeShift - dt * 4.0);
+          if (p.animTimer > 0) { p.animTimer -= dt; if (p.animTimer <= 0) p.animState = 'idle'; }
 
           state.enemyHitBoxes = [];
           const standby = state.enemies.map((e, i) => ({ e, i })).filter(x => x.e.alive && x.i !== state.targetEnemyIndex);
           standby.forEach((it, idx) => {
             const sx = w * 0.56 + idx * 58, sy = h * 0.75;
             battleCtx.save(); battleCtx.globalAlpha = 0.5;
-            drawCharacter(battleCtx, sx, sy, 0.58, { spriteKey: it.e.spriteId, primary: ELEMENTS[it.e.element]?.color || '#ef4444', secondary: '#1c2028', accent: '#f0d060', time: t + idx, flipX: true, isBoss: it.e.isBoss });
+            drawCharacter(battleCtx, sx, sy, 0.58, { spriteKey: it.e.spriteId, primary: ELEMENTS[it.e.element]?.color||'#ef4444', secondary: '#1c2028', accent: '#f0d060', time: t+idx, flipX: true, isBoss: it.e.isBoss });
             battleCtx.restore();
-            state.enemyHitBoxes.push({ index: it.i, x: sx - 25, y: sy - 60, w: 50, h: 65 });
+            state.enemyHitBoxes.push({ index: it.i, x: sx-25, y: sy-60, w: 50, h: 65 });
           });
 
-          drawCharacter(battleCtx, w * 0.25 + state.player.lunge * 44, h * 0.9, 1.0, {
-            spriteKey: state.player.sect.spriteKey, primary: state.player.sect.primaryColor,
-            secondary: state.player.sect.secondaryColor, accent: state.player.sect.accentColor,
-            animState: state.player.animState, time: t, hurtFlash: state.player.hurtFlash
+          const px = w * 0.25 + p.lunge * 44 - p.evadeShift * 26, py = h * 0.9;
+          // 純陽生太極光環
+          if (p.shengTaiJi && p.shengTaiJi.shield > 0) drawTaijiAura(battleCtx, px, py, t);
+
+          drawCharacter(battleCtx, px, py, 1.0, {
+            spriteKey: p.sect.spriteKey, primary: p.sect.primaryColor, secondary: p.sect.secondaryColor, accent: p.sect.accentColor,
+            animState: p.animState, time: t, hurtFlash: p.hurtFlash
           });
+
+          // 純陽頭頂 5 氣燈號
+          if (p.sect.id === 'chunyang') {
+            for (let i = 0; i < 5; i++) {
+              const lx = px - 24 + i * 12, ly = py - 92;
+              battleCtx.fillStyle = i < p.qi ? '#38bdf8' : 'rgba(255,255,255,0.2)';
+              battleCtx.beginPath(); battleCtx.arc(lx, ly, i < p.qi ? 4.2 : 3.2, 0, Math.PI * 2); battleCtx.fill();
+            }
+          }
+          // 七秀劍舞周身飄浮光點 + 迴避%
+          if (p.sect.id === 'qixiu' && p.jianwu > 0) {
+            for (let i = 0; i < p.jianwu; i++) {
+              const ang = t * 2.1 + (i * Math.PI * 2) / p.jianwu;
+              battleCtx.fillStyle = 'rgba(45,212,191,0.85)';
+              battleCtx.beginPath(); battleCtx.arc(px + Math.cos(ang)*32, py - 46 + Math.sin(ang)*22, 3, 0, Math.PI*2); battleCtx.fill();
+            }
+            battleCtx.fillStyle = '#2dd4bf'; battleCtx.font = 'bold 10px sans-serif'; battleCtx.textAlign = 'center';
+            battleCtx.fillText(`迴避 ${p.jianwu*5}%`, px, py - 88);
+          }
 
           const tg = state.enemies[state.targetEnemyIndex];
           if (tg && tg.alive) {
-            tg.hurtFlash = Math.max(0, tg.hurtFlash - dt * 3.5);
-            tg.lunge = Math.max(0, tg.lunge - dt * 4.5);
-            drawCharacter(battleCtx, w * 0.73 - tg.lunge * 44, h * 0.9, tg.isBoss ? 1.15 : 0.98, {
-              spriteKey: tg.spriteId, primary: ELEMENTS[tg.element]?.color || '#ef4444',
-              secondary: '#1c2028', accent: ELEMENTS[tg.element]?.light || '#f0d060',
-              time: t + 0.4, flipX: true, hurtFlash: tg.hurtFlash, isBoss: tg.isBoss
+            tg.hurtFlash = Math.max(0, tg.hurtFlash - dt * 3.5); tg.lunge = Math.max(0, tg.lunge - dt * 4.5);
+            const tx = w * 0.73 - tg.lunge * 44, ty = h * 0.9;
+            drawCharacter(battleCtx, tx, ty, tg.isBoss ? 1.15 : 0.98, {
+              spriteKey: tg.spriteId, primary: ELEMENTS[tg.element]?.color||'#ef4444', secondary: '#1c2028',
+              accent: ELEMENTS[tg.element]?.light||'#f0d060', time: t+0.4, flipX: true, hurtFlash: tg.hurtFlash, isBoss: tg.isBoss
             });
+            // 敵人頭頂 8 顆點穴燈號
+            if (tg.acupoint > 0) {
+              for (let i = 0; i < 8; i++) {
+                const ax = tx - 35 + i * 10, ay = ty - (tg.isBoss ? 102 : 90);
+                const lit = i < tg.acupoint, flashHot = lit && tg.acupoint >= 6 && Math.sin(t * 10) > 0;
+                battleCtx.fillStyle = lit ? (flashHot ? '#f0d060' : '#f472b6') : 'rgba(255,255,255,0.2)';
+                battleCtx.beginPath(); battleCtx.arc(ax, ay, lit ? 3.5 : 2.5, 0, Math.PI*2); battleCtx.fill();
+              }
+            }
           }
         }
 
-        // VFX 層
         const vw = vfxCanvas.clientWidth, vh = vfxCanvas.clientHeight;
         if (vw && vh) {
           vfxCtx.clearRect(0, 0, vw, vh);
@@ -2022,14 +1796,13 @@
             if (pr >= 1) { state.vfxList.splice(i, 1); continue; }
             vfxCtx.save(); vfxCtx.translate(v.x, v.y); vfxCtx.globalAlpha = 1 - pr;
             vfxCtx.strokeStyle = v.light; vfxCtx.lineWidth = 4 * (1 - pr);
-            vfxCtx.beginPath(); vfxCtx.arc(0, 0, (14 + pr * 50) * v.scale, 0, Math.PI * 2); vfxCtx.stroke();
+            vfxCtx.beginPath(); vfxCtx.arc(0, 0, (14 + pr*50)*v.scale, 0, Math.PI*2); vfxCtx.stroke();
             vfxCtx.strokeStyle = v.color; vfxCtx.lineWidth = 5 * (1 - pr);
-            vfxCtx.beginPath(); vfxCtx.moveTo(-34 * v.scale, -26 * v.scale); vfxCtx.lineTo(34 * v.scale, 26 * v.scale); vfxCtx.stroke();
+            vfxCtx.beginPath(); vfxCtx.moveTo(-34*v.scale, -26*v.scale); vfxCtx.lineTo(34*v.scale, 26*v.scale); vfxCtx.stroke();
             vfxCtx.restore();
           }
         }
 
-        // 轉珠盤面
         const bw = boardCanvas.clientWidth, bh = boardCanvas.clientHeight;
         if (bw && bh) {
           const cw = bw / COLS, ch = bh / ROWS, rad = Math.min(cw, ch) * 0.43;
@@ -2039,18 +1812,13 @@
             boardCtx.fillRect(c * cw, r * ch, cw, ch);
           }
           for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-            const o = state.board[r][c]; if (!o) continue;
-            if (state.dragging && state.dragging.r === r && state.dragging.c === c) continue;
+            const o = state.board[r][c]; if (!o || (state.dragging && state.dragging.r === r && state.dragging.c === c)) continue;
             o.x += (c - o.x) * Math.min(1, dt * 22); o.y += (r - o.y) * Math.min(1, dt * 22); o.scale += (1 - o.scale) * Math.min(1, dt * 14);
-            drawOrb(boardCtx, (o.x + 0.5) * cw, (o.y + 0.5) * ch, rad * o.scale, o.type, o.alpha);
+            drawOrb(boardCtx, (o.x + 0.5)*cw, (o.y + 0.5)*ch, rad * o.scale, o.type, o.alpha);
           }
-          if (state.dragging) {
-            const o = state.board[state.dragging.r]?.[state.dragging.c];
-            if (o) drawOrb(boardCtx, state.dragging.x, state.dragging.y, rad * 1.18, o.type, 0.96);
-          }
+          if (state.dragging) { const o = state.board[state.dragging.r]?.[state.dragging.c]; if (o) drawOrb(boardCtx, state.dragging.x, state.dragging.y, rad * 1.18, o.type, 0.96); }
         }
       }
-
       if (document.getElementById('sprite-modal').classList.contains('open')) renderSpritePreview(t);
       requestAnimationFrame(gameLoop);
     }
@@ -2058,41 +1826,32 @@
     function drawOrb(ctx, cx, cy, rad, type, alpha = 1) {
       const info = ELEMENTS[type]; if (!info) return;
       ctx.save(); ctx.globalAlpha = alpha;
-      const g = ctx.createRadialGradient(cx - rad * 0.3, cy - rad * 0.32, rad * 0.08, cx, cy, rad);
+      const g = ctx.createRadialGradient(cx-rad*0.3, cy-rad*0.32, rad*0.08, cx, cy, rad);
       g.addColorStop(0, info.light); g.addColorStop(0.55, info.color); g.addColorStop(1, info.dark);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = 'rgba(12,14,18,0.78)';
-      ctx.font = `900 ${Math.round(rad * 0.92)}px "Noto Serif TC", serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(info.name, cx, cy + 1);
+      ctx.fillStyle = 'rgba(12,14,18,0.78)'; ctx.font = `900 ${Math.round(rad*0.92)}px "Noto Serif TC", serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(info.name, cx, cy + 1);
       ctx.restore();
     }
 
     /* =========================================================================
-     * 14. 彈窗：規則/紀錄、QA 測試、關卡設計器、精靈圖管理
+     * 14. 彈窗與 QA 測試工具
      * ========================================================================= */
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-      if (id === 'dungeon-modal') renderMenu();
-    }
-
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); if (id === 'dungeon-modal') renderMenu(); }
     function openRulesModal(tab = 'general') {
       document.getElementById('opt-elem-counter').checked = ruleOptions.elementCounter;
       document.getElementById('opt-active-combo').checked = ruleOptions.activeUsesCombo;
       document.getElementById('rules-modal').classList.add('open');
-      const wrap = document.getElementById('rm-skills-table');
-      wrap.innerHTML = SECTS.map(s => `
+      document.getElementById('rm-skills-table').innerHTML = SECTS.map(s => `
         <div class="rounded-xl bg-[#191e27] border border-white/10 p-2.5">
           <div class="font-serif-tc font-bold text-[#f0d060] mb-1">${s.name}（${ELEMENTS[s.element].name}）— ${s.resourceDesc}</div>
-          ${s.skills.map(sk => `<div class="text-[11px] py-0.5">• <b class="${sk.type === '主動' ? 'text-[#f0d060]' : 'text-[#86efac]'}">[${sk.type}] ${sk.name}</b>：${sk.cond} → ${sk.desc}</div>`).join('')}
-        </div>
-      `).join('');
-      switchRulesTab(tab);
-      renderCombatLog();
+          ${s.skills.map(sk => `<div class="text-[11px] py-0.5">• <b class="${sk.type==='主動'?'text-[#f0d060]':'text-[#86efac]'}">[${sk.type}] ${sk.name}</b>${sk.rev?' <span class="rev-tag">新修訂</span>':''}：${sk.cond} → ${sk.desc}</div>`).join('')}
+        </div>`).join('');
+      switchRulesTab(tab); renderCombatLog();
     }
     function switchRulesTab(tab) {
-      ['general', 'skills', 'log'].forEach(k => {
+      ['general','log'].forEach(k => {
         document.getElementById(`rm-panel-${k}`).classList.toggle('hidden', k !== tab);
         document.getElementById(`rm-tab-${k}`).className = k === tab
           ? 'px-3 py-1.5 text-xs font-bold rounded-t-lg bg-[#232936] text-[#f0d060] border-t border-x border-[#d4af37]/40'
@@ -2100,58 +1859,38 @@
       });
     }
     function renderCombatLog() {
-      const el = document.getElementById('combat-log-list');
-      el.innerHTML = combatLog.length ? combatLog.map(x => `<div class="border-b border-white/5 pb-1">${x}</div>`).join('') : '<div class="text-[#cbbfa6]/60">尚無戰鬥紀錄</div>';
+      document.getElementById('combat-log-list').innerHTML = combatLog.length
+        ? combatLog.map(x => `<div class="border-b border-white/5 pb-1">${x}</div>`).join('')
+        : '<div class="text-[#cbbfa6]/60">尚無戰鬥紀錄</div>';
     }
     function toggleRuleOption(k, v) { ruleOptions[k] = v; updateHud(); showToast('已更新規則開關'); }
-    function updateFormulaCalc() {
-      const a = Number(document.getElementById('calc-atk').value) || 0;
-      const c = Number(document.getElementById('calc-combo').value) || 0;
-      const m = Number(document.getElementById('calc-mult').value) || 1;
-      const total = Math.round(a * m * (1 + c * 0.1));
-      document.getElementById('calc-result').textContent = `${a} × ${m} × (1 + ${c} × 0.1) = ${total.toLocaleString()}`;
-    }
 
-    // QA 測試抽屜
-    function openQaDrawer() {
-      document.getElementById('qa-base-atk').value = state.baseAtk;
-      document.getElementById('qa-move-time').value = state.moveTimeLimit;
-      document.getElementById('qa-modal').classList.add('open');
-    }
-    function qaSetBaseAtk(v) { state.baseAtk = Math.max(100, Number(v) || 1000); updateHud(); }
-    function qaSetMoveTime(v) { state.moveTimeLimit = Math.max(1, Number(v) || 7); state.moveTimeLeft = state.moveTimeLimit; updateHud(); }
-    function qaAddResource() {
-      const p = state.player; if (!p) return showToast('請先進入戰鬥');
-      if (p.sect.id === 'chunyang') p.qi = Math.min(5, p.qi + 1);
-      if (p.sect.id === 'wanhua') p.chunniStacks = Math.min(5, p.chunniStacks + 1);
-      if (p.sect.id === 'shaolin') p.channa = Math.min(3, p.channa + 1);
-      if (p.sect.id === 'qixiu') p.jianwu = Math.min(10, p.jianwu + 1);
-      if (p.sect.id === 'tiance') grantRandomTianceBuff();
-      updateHud(); showToast('資源 +1');
-    }
-    function qaAddAcupoint(n) {
-      const t = state.enemies[state.targetEnemyIndex]; if (!t) return;
-      t.acupoint = Math.min(8, t.acupoint + n); t.acupointTurns = 2; updateHud(); showToast(`${t.name} 點穴 ${t.acupoint}/8`);
-    }
-    function qaHalveEnemies() { state.enemies.forEach(e => { if (e.alive) e.hp = Math.max(1, Math.floor(e.hp * 0.5)); }); updateHud(); showToast('全體敵人減半血'); }
-    function qaLowHp() { if (!state.player) return; state.player.hp = Math.floor(state.player.maxHp * 0.4); updateHud(); showToast('自身壓血至 40%'); }
-    function qaFullHp() { if (!state.player) return; state.player.hp = state.player.maxHp; updateHud(); showToast('自身已回滿血'); }
-    function qaResetCd() { if (!state.player) return; state.player.activeCd = 0; updateHud(); showToast('已重置主動技 CD'); }
+    // QA 工具
+    function openQaDrawer() { document.getElementById('qa-modal').classList.add('open'); }
+    function qaLowHp() { if (!state.player) return; state.player.hp = Math.floor(state.player.maxHp * 0.4); updateHud(); showToast('已扣血至 40%'); }
+    function qaFullHp() { if (!state.player) return; state.player.hp = state.player.maxHp; updateHud(); showToast('已補滿 HP'); }
+    function qaBuffEnemies() { state.enemies.forEach(e => { if (e.alive) { e.hp += 10000; e.maxHp += 10000; } }); updateHud(); showToast('全敵人 HP +10000'); }
+    function qaResetCd() { if (!state.player) return; state.player.activeCd = 0; updateHud(); showToast('已重置 CD'); }
+    async function qaForceEnemyTurn() { if (state.screen !== 'battle') return; closeModal('qa-modal'); await executeEnemyTurn(); updateHud(); }
+    async function qaHeavyEnemyHit() { if (state.screen !== 'battle') return; closeModal('qa-modal'); await executeEnemyHitSegment('QA強攻測試', 1000, 0, 1, 1); updateHud(); }
+    function qaSetQi(v, add) { if (!state.player) return; state.player.qi = add ? Math.min(5, state.player.qi + v) : v; updateHud(); showToast(`純陽氣 = ${state.player.qi}/5`); }
     function qaSetupFullBoard() {
       if (state.screen !== 'battle') return showToast('請先進入戰鬥');
-      // 30 格全版交錯 3 連（一滑即觸發全版消除 30/30 → 鎮山河）
-      const pattern = [
-        ['metal','metal','metal','fire','fire','fire'],
-        ['water','water','water','wood','wood','wood'],
-        ['earth','earth','earth','heart','heart','heart'],
-        ['fire','fire','fire','metal','metal','metal'],
-        ['wood','wood','wood','water','water','water']
-      ];
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pattern[r][c], r, c);
-      closeModal('qa-modal'); showToast('已布置全版 30/30 可消除盤面！');
+      const pat = [['metal','metal','metal','fire','fire','fire'],['water','water','water','wood','wood','wood'],['earth','earth','earth','heart','heart','heart'],['fire','fire','fire','metal','metal','metal'],['wood','wood','wood','water','water','water']];
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
+      closeModal('qa-modal'); showToast('已排全版 30/30 可消除盤面');
     }
-    async function qaForceEnemyTurn() { if (state.screen !== 'battle') return; closeModal('qa-modal'); await executeEnemyTurn(); }
-    async function qaNextWave() { if (state.screen !== 'battle') return; closeModal('qa-modal'); await handleWaveCleared(); }
+    function qaAddAcupoint(n) { const t = state.enemies[state.targetEnemyIndex]; if (!t) return; t.acupoint = Math.min(8, t.acupoint + n); t.acupointTurns = 2; updateHud(); showToast(`${t.name} 點穴 ${t.acupoint}/8`); }
+    function qaSetTargetAcupoint(n) { const t = state.enemies[state.targetEnemyIndex]; if (!t) return; t.acupoint = n; t.acupointTurns = 2; updateHud(); showToast(`${t.name} 點穴 ${n}/8`); }
+    function qaSetupABAcupoint() {
+      if (state.enemies[0]) { state.enemies[0].acupoint = 6; state.enemies[0].acupointTurns = 2; }
+      if (state.enemies[1]) { state.enemies[1].acupoint = 2; state.enemies[1].acupointTurns = 2; }
+      updateHud(); showToast('已設 A怪6層 + B怪2層');
+    }
+    function qaAddChunni() { if (!state.player) return; state.player.chunniStacks = Math.min(5, state.player.chunniStacks + 1); updateHud(); showToast(`春泥 ${state.player.chunniStacks}/5`); }
+    function qaSetJianwu(v, add) { if (!state.player) return; state.player.jianwu = add ? Math.min(10, state.player.jianwu + v) : v; updateHud(); showToast(`劍舞 ${state.player.jianwu}/10 (迴避${state.player.jianwu*5}%)`); }
+    function qaAllTianceBuffs() { if (!state.player) return; state.player.shouTurns = 2; state.player.hanTurns = 2; state.player.jiTurns = 2; updateHud(); showToast('已全開天策三寶'); }
+    function qaAddChanna() { if (!state.player) return; state.player.channa = Math.min(3, state.player.channa + 1); updateHud(); showToast(`禪那 ${state.player.channa}/3`); }
 
     // 關卡設計器
     let ddIdx = 0;
@@ -2165,98 +1904,81 @@
     function renderDungeonDesigner() {
       const list = document.getElementById('dd-dungeon-list'); list.innerHTML = '';
       DUNGEONS_DATA.forEach((d, i) => {
-        const div = document.createElement('div');
-        div.onclick = () => { ddIdx = i; renderDungeonDesigner(); };
-        div.className = `rounded-lg p-2 border flex justify-between items-center cursor-pointer ${i === ddIdx ? 'border-[#f0d060] bg-[#2a2316]' : 'border-white/10 bg-[#191e27]'}`;
-        div.innerHTML = `<div class="text-xs font-bold">${d.name} (${d.waves.length}波)</div>`;
-        list.appendChild(div);
+        const div = document.createElement('div'); div.onclick = () => { ddIdx = i; renderDungeonDesigner(); };
+        div.className = `rounded-lg p-2 border cursor-pointer text-xs font-bold ${i === ddIdx ? 'border-[#f0d060] bg-[#2a2316]' : 'border-white/10 bg-[#191e27]'}`;
+        div.textContent = `${d.name} (${d.waves.length}波)`; list.appendChild(div);
       });
       const d = DUNGEONS_DATA[ddIdx]; if (!d) return;
       document.getElementById('dd-dungeon-editor').innerHTML = `
         <div class="grid grid-cols-3 gap-2 text-xs">
           <input value="${d.name}" oninput="DUNGEONS_DATA[${ddIdx}].name=this.value;saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" />
-          <input value="${d.subtitle || ''}" oninput="DUNGEONS_DATA[${ddIdx}].subtitle=this.value;saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" />
+          <input value="${d.subtitle||''}" oninput="DUNGEONS_DATA[${ddIdx}].subtitle=this.value;saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" />
           <select onchange="DUNGEONS_DATA[${ddIdx}].bgTheme=this.value;saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white">
-            <option value="courtyard" ${d.bgTheme === 'courtyard' ? 'selected' : ''}>courtyard</option>
-            <option value="bamboo" ${d.bgTheme === 'bamboo' ? 'selected' : ''}>bamboo</option>
-            <option value="forge" ${d.bgTheme === 'forge' ? 'selected' : ''}>forge</option>
+            <option value="courtyard" ${d.bgTheme==='courtyard'?'selected':''}>courtyard</option>
+            <option value="bamboo" ${d.bgTheme==='bamboo'?'selected':''}>bamboo</option>
+            <option value="forge" ${d.bgTheme==='forge'?'selected':''}>forge</option>
           </select>
         </div>`;
       document.getElementById('dd-waves-editor').innerHTML = d.waves.map((w, wi) => `
         <div class="rounded-xl bg-[#191e27] border border-white/10 p-2.5 flex flex-col gap-1.5">
-          <div class="flex justify-between items-center text-xs"><b class="text-[#f0d060]">第 ${wi + 1} 波：${w.title || ''}</b><button onclick="ddAddEnemy(${wi})" class="btn-ink rounded px-2 py-0.5 text-[10px]">+ 敵人</button></div>
+          <div class="flex justify-between items-center text-xs"><b class="text-[#f0d060]">第 ${wi+1} 波</b><button onclick="ddAddEnemy(${wi})" class="btn-ink rounded px-2 py-0.5 text-[10px]">+ 敵人</button></div>
           ${w.enemies.map((en, ei) => `
             <div class="grid grid-cols-6 gap-1 text-[10px]">
               <input value="${en.name}" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].name=this.value;saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
-              <input type="number" value="${en.hp}" title="HP" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].hp=Number(this.value);saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
-              <input type="number" value="${en.atk}" title="ATK" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].atk=Number(this.value);saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
-              <input type="number" value="${en.cd}" title="CD" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].cd=Number(this.value);saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
-              <input type="number" value="${en.hitCount || 1}" title="連擊" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].hitCount=Number(this.value);saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
-              <label class="flex items-center justify-center gap-1"><input type="checkbox" ${en.isBoss ? 'checked' : ''} onchange="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].isBoss=this.checked;saveDungeons()" class="accent-[#d4af37]" />Boss</label>
-            </div>
-          `).join('')}
+              <input type="number" value="${en.hp}" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].hp=Number(this.value);saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
+              <input type="number" value="${en.atk}" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].atk=Number(this.value);saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
+              <input type="number" value="${en.cd}" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].cd=Number(this.value);saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
+              <input type="number" value="${en.hitCount||1}" oninput="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].hitCount=Number(this.value);saveDungeons()" class="rounded bg-[#0d1117] border border-white/15 px-1.5 py-1 text-white" />
+              <label class="flex items-center justify-center gap-1"><input type="checkbox" ${en.isBoss?'checked':''} onchange="DUNGEONS_DATA[${ddIdx}].waves[${wi}].enemies[${ei}].isBoss=this.checked;saveDungeons()" class="accent-[#d4af37]" />Boss</label>
+            </div>`).join('')}
         </div>`).join('');
     }
-    function ddAddDungeon() { DUNGEONS_DATA.push({ id: 'c_' + Date.now(), name: '新關卡', subtitle: '自訂日常大戰', bgTheme: 'bamboo', waves: [{ waveNo: 1, title: '前鋒', enemies: [{ id: 'e_' + Date.now(), name: '敵兵', element: 'metal', hp: 8000, atk: 450, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' }] }] }); ddIdx = DUNGEONS_DATA.length - 1; saveDungeons(); renderDungeonDesigner(); }
-    function ddAddWave() { DUNGEONS_DATA[ddIdx].waves.push({ waveNo: DUNGEONS_DATA[ddIdx].waves.length + 1, title: '新波次', enemies: [{ id: 'e_' + Date.now(), name: '增援兵', element: 'fire', hp: 9000, atk: 480, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_blade' }] }); saveDungeons(); renderDungeonDesigner(); }
-    function ddAddEnemy(wi) { DUNGEONS_DATA[ddIdx].waves[wi].enemies.push({ id: 'e_' + Date.now(), name: '護衛', element: 'water', hp: 7000, atk: 400, cd: 2, initCd: 2, hitCount: 1, isBoss: false, spriteId: 'enemy_guard' }); saveDungeons(); renderDungeonDesigner(); }
+    function ddAddDungeon() { DUNGEONS_DATA.push({ id:'c_'+Date.now(), name:'新關卡', subtitle:'自訂', bgTheme:'bamboo', waves:[{ waveNo:1, title:'前鋒', enemies:[{ id:'e_'+Date.now(), name:'敵兵', element:'metal', hp:10000, atk:450, cd:2, initCd:2, hitCount:1, isBoss:false, spriteId:'enemy_guard' }] }] }); ddIdx=DUNGEONS_DATA.length-1; saveDungeons(); renderDungeonDesigner(); }
+    function ddAddWave() { DUNGEONS_DATA[ddIdx].waves.push({ waveNo:DUNGEONS_DATA[ddIdx].waves.length+1, title:'新波次', enemies:[{ id:'e_'+Date.now(), name:'增援', element:'fire', hp:10000, atk:480, cd:2, initCd:2, hitCount:1, isBoss:false, spriteId:'enemy_blade' }] }); saveDungeons(); renderDungeonDesigner(); }
+    function ddAddEnemy(wi) { DUNGEONS_DATA[ddIdx].waves[wi].enemies.push({ id:'e_'+Date.now(), name:'護衛', element:'water', hp:9000, atk:420, cd:2, initCd:2, hitCount:1, isBoss:false, spriteId:'enemy_guard' }); saveDungeons(); renderDungeonDesigner(); }
     function resetDefaultDungeons() { DUNGEONS_DATA = JSON.parse(JSON.stringify(DEFAULT_DUNGEONS)); ddIdx = 0; saveDungeons(); renderDungeonDesigner(); showToast('已重設預設關卡'); }
-    function ddApplyJson() { try { const p = JSON.parse(document.getElementById('dd-json-textarea').value); if (!Array.isArray(p) || !p.length) throw new Error(); DUNGEONS_DATA = p; ddIdx = 0; saveDungeons(); renderDungeonDesigner(); showToast('JSON 已套用'); } catch (e) { showToast('JSON 格式錯誤'); } }
+    function ddApplyJson() { try { const p = JSON.parse(document.getElementById('dd-json-textarea').value); if (!Array.isArray(p)||!p.length) throw new Error(); DUNGEONS_DATA=p; ddIdx=0; saveDungeons(); renderDungeonDesigner(); showToast('JSON 已套用'); } catch(e) { showToast('JSON 格式錯誤'); } }
     function ddCopyJson() { const ta = document.getElementById('dd-json-textarea'); ta.select(); document.execCommand('copy'); showToast('已複製 JSON'); }
-    function ddExportJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(DUNGEONS_DATA, null, 2)], { type: 'application/json' })); a.download = 'jx3_dungeons.json'; a.click(); }
-    function ddImportJson(ev) { const f = ev.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { document.getElementById('dd-json-textarea').value = r.result; ddApplyJson(); }; r.readAsText(f); }
-    function ddPlaySelected() { const d = DUNGEONS_DATA[ddIdx]; if (!d) return; closeModal('dungeon-modal'); startBattleWith(SECTS.find(s => s.id === state.selectedSectId) || SECTS[0], d); }
+    function ddExportJson() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(DUNGEONS_DATA,null,2)],{type:'application/json'})); a.download='jx3_dungeons.json'; a.click(); }
+    function ddImportJson(ev) { const f=ev.target.files?.[0]; if (!f) return; const r=new FileReader(); r.onload=()=>{ document.getElementById('dd-json-textarea').value=r.result; ddApplyJson(); }; r.readAsText(f); }
+    function ddPlaySelected() { const d=DUNGEONS_DATA[ddIdx]; if (!d) return; closeModal('dungeon-modal'); startBattleWith(SECTS.find(s=>s.id===state.selectedSectId)||SECTS[0], d); }
 
-    // 精靈圖管理面板
+    // 精靈圖管理
     let spKey = 'sect_chunyang';
     function openSpriteManager() {
       const sel = document.getElementById('sp-key-select'); sel.innerHTML = '';
       Object.keys(SPRITE_REGISTRY).forEach(k => sel.innerHTML += `<option value="${k}">[角色] ${SPRITE_REGISTRY[k].label}</option>`);
       Object.keys(VFX_REGISTRY).forEach(k => sel.innerHTML += `<option value="${k}">[特效] ${VFX_REGISTRY[k].label}</option>`);
-      sel.value = spKey;
-      document.getElementById('sprite-modal').classList.add('open');
-      resizeCanvasToParent(document.getElementById('sp-preview-canvas'));
-      spSelectKey(spKey);
+      sel.value = spKey; document.getElementById('sprite-modal').classList.add('open');
+      resizeCanvasToParent(document.getElementById('sp-preview-canvas')); spSelectKey(spKey);
     }
     function spSelectKey(k) {
       spKey = k; const e = getRegistryEntry(k); if (!e) return;
-      document.getElementById('sp-url').value = e.url || '';
-      document.getElementById('sp-chroma').value = e.chromaKey || 'none';
-      document.getElementById('sp-tol').value = e.tolerance ?? 35;
-      document.getElementById('sp-tol-val').textContent = e.tolerance ?? 35;
-      document.getElementById('sp-cols').value = e.cols || 4;
-      document.getElementById('sp-rows').value = e.rows || 4;
-      document.getElementById('sp-scale').value = e.scale || 1;
-      document.getElementById('sp-flip').checked = !!e.flipX;
-      document.getElementById('sp-debug').checked = !!e.debugBox;
-      document.getElementById('sp-anim-fields').innerHTML = ['idle', 'attack', 'skill', 'hurt'].map(a => {
-        const x = e.animations[a] || { row: 0, startCol: 0, count: 1, fps: 6 };
+      document.getElementById('sp-url').value = e.url||''; document.getElementById('sp-chroma').value = e.chromaKey||'none';
+      document.getElementById('sp-tol').value = e.tolerance??35; document.getElementById('sp-tol-val').textContent = e.tolerance??35;
+      document.getElementById('sp-cols').value = e.cols||4; document.getElementById('sp-rows').value = e.rows||4;
+      document.getElementById('sp-scale').value = e.scale||1; document.getElementById('sp-flip').checked = !!e.flipX; document.getElementById('sp-debug').checked = !!e.debugBox;
+      document.getElementById('sp-anim-fields').innerHTML = ['idle','attack','skill','hurt'].map(a => {
+        const x = e.animations[a] || { row:0, startCol:0, count:1, fps:6 };
         return `<div class="bg-[#12161e] p-1.5 rounded border border-white/5"><div class="text-[9px] text-[#f0d060] font-bold uppercase mb-0.5">${a}</div><div class="grid grid-cols-4 gap-1 text-[10px]"><input type="number" value="${x.row}" onchange="getRegistryEntry(spKey).animations.${a}.row=Number(this.value)" class="rounded bg-[#0d1117] px-1 text-center"/><input type="number" value="${x.startCol}" onchange="getRegistryEntry(spKey).animations.${a}.startCol=Number(this.value)" class="rounded bg-[#0d1117] px-1 text-center"/><input type="number" value="${x.count}" onchange="getRegistryEntry(spKey).animations.${a}.count=Number(this.value)" class="rounded bg-[#0d1117] px-1 text-center"/><input type="number" value="${x.fps}" onchange="getRegistryEntry(spKey).animations.${a}.fps=Number(this.value)" class="rounded bg-[#0d1117] px-1 text-center"/></div></div>`;
       }).join('');
     }
-    function spUpdateField(f, v) { const e = getRegistryEntry(spKey); if (!e) return; e[f] = v; if (f === 'tolerance') document.getElementById('sp-tol-val').textContent = v; if (f === 'url') loadSpriteImage(e); if (f === 'chromaKey' || f === 'tolerance') e._processedCanvas = null; }
+    function spUpdateField(f, v) { const e = getRegistryEntry(spKey); if (!e) return; e[f] = v; if (f==='tolerance') document.getElementById('sp-tol-val').textContent=v; if (f==='url') loadSpriteImage(e); if (f==='chromaKey'||f==='tolerance') e._processedCanvas=null; }
     function spAutoSlice() { autoSliceSpriteSheet(getRegistryEntry(spKey)); }
-    function spUploadFile(ev) { const f = ev.target.files?.[0]; if (!f) return; const url = URL.createObjectURL(f); document.getElementById('sp-url').value = url; spUpdateField('url', url); showToast('已載入 PNG'); }
-    function spClearImage() { document.getElementById('sp-url').value = ''; spUpdateField('url', ''); getRegistryEntry(spKey).customFrames = null; showToast('已還原向量圖'); }
+    function spUploadFile(ev) { const f=ev.target.files?.[0]; if (!f) return; const u=URL.createObjectURL(f); document.getElementById('sp-url').value=u; spUpdateField('url', u); showToast('已載入 PNG'); }
+    function spClearImage() { document.getElementById('sp-url').value=''; spUpdateField('url',''); getRegistryEntry(spKey).customFrames=null; showToast('已還原向量圖'); }
     function spCopyJson() {
-      const ta = document.createElement('textarea');
-      ta.value = JSON.stringify({ SPRITE_REGISTRY, VFX_REGISTRY }, (k, v) => k.startsWith('_') ? undefined : v, 2);
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-      showToast('已複製精靈與特效 JSON');
+      const ta=document.createElement('textarea'); ta.value=JSON.stringify({SPRITE_REGISTRY,VFX_REGISTRY},(k,v)=>k.startsWith('_')?undefined:v,2);
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast('已複製 JSON');
     }
     function renderSpritePreview(t) {
-      const cv = document.getElementById('sp-preview-canvas'); if (!cv) return;
-      const ctx = cv.getContext('2d'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-      ctx.clearRect(0, 0, w, h);
-      const s = SECTS.find(x => x.spriteKey === spKey);
-      drawCharacter(ctx, w / 2, h * 0.85, 1.15, { spriteKey: spKey, primary: s?.primaryColor || '#ef4444', secondary: s?.secondaryColor || '#1e222a', accent: s?.accentColor || '#f0d060', time: t });
+      const cv=document.getElementById('sp-preview-canvas'); if (!cv) return;
+      const ctx=cv.getContext('2d'), w=cv.clientWidth, h=cv.clientHeight; if (!w||!h) return;
+      ctx.clearRect(0,0,w,h); const s=SECTS.find(x=>x.spriteKey===spKey);
+      drawCharacter(ctx, w/2, h*0.85, 1.15, { spriteKey:spKey, primary:s?.primaryColor||'#ef4444', secondary:s?.secondaryColor||'#1e222a', accent:s?.accentColor||'#f0d060', time:t });
     }
 
-    window.onload = () => {
-      renderMenu();
-      resizeAllCanvases();
-      requestAnimationFrame(gameLoop);
-    };
+    window.onload = () => { renderMenu(); resizeAllCanvases(); requestAnimationFrame(gameLoop); };
   </script>
 </body>
 </html>
