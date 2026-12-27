@@ -404,7 +404,10 @@
           <div class="text-[10px] text-[#f5ebd6] font-bold mb-1">天策 / 少林專屬</div>
           <div class="grid grid-cols-2 gap-1.5">
             <button onclick="qaTianceReady()" class="btn-ink rounded-lg py-1.5 font-bold">天策：降血40%+嘯如虎歸零</button>
-            <button onclick="qaShaolinReady()" class="btn-ink rounded-lg py-1.5 font-bold">少林：禪那3層+摩訶歸零</button>
+            <button onclick="qaTianceFullReady()" class="btn-ink rounded-lg py-1.5 font-bold">天策：滿血+嘯如虎歸零（測無不死）</button>
+            <button onclick="qaSetupTianceBoard('no_heart_11')" class="btn-ink rounded-lg py-1.5 font-bold">擺盤：首消11顆無心珠（測戰八方）</button>
+            <button onclick="qaSetupTianceBoard('heart_3types_11')" class="btn-ink rounded-lg py-1.5 font-bold">擺盤：首消11顆3種含心（測龍牙）</button>
+            <button onclick="qaShaolinReady()" class="btn-ink rounded-lg py-1.5 font-bold col-span-2">少林：禪那3層+摩訶歸零</button>
           </div>
         </div>
       </div>
@@ -627,11 +630,11 @@
         id: 'tiance', name: '天策', element: 'fire', spriteKey: 'sect_tiance',
         tag: '三寶爆發',
         primaryColor: '#dc2626', secondaryColor: '#18181b', accentColor: '#facc15',
-        resourceDesc: '天策三寶（2T可並存）：守如山(減傷20%)、撼如雷(攻+25%)、疾如風(Combo+5%)；不死（2T鎖1血）。',
+        resourceDesc: '天策三寶（2T可並存，重複抽中覆蓋重設為2T）：守如山(減傷20%)、撼如雷(攻+25%)、疾如風(最終Combo+5，攻與回血共用)；不死（2T鎖1血）。',
         skills: [
-          { name: '戰八方', type: '被動', cond: '屬性珠 ≥ 5顆且無心珠', desc: '擴散攻擊：主目標1.0倍、其餘0.6倍（吃Combo）' },
-          { name: '龍牙',   type: '被動', cond: '2種以上屬性珠合計 ≥ 10顆（或擊殺）', desc: '1.2倍傷害（吃Combo），隨機獲得1種天策三寶(2T)' },
-          { name: '嘯如虎', type: '主動', cond: 'HP < 50% 且 CD 6 完成', desc: '不死2回合 + 同時獲得全部三種天策三寶(2T)' }
+          { name: '戰八方', type: '被動', cond: '首消(不含天降)無心珠且總珠數 ≥ 11顆', desc: '對全場存活敵人各造成 0.8倍 火傷（吃Combo，無溢出轉火），並回復自身等於本次所有敵人實際扣除 HP 總合的氣血（不超過 maxHp）' },
+          { name: '龍牙',   type: '被動', cond: '首消(不含天降)含心珠、總珠數 ≥ 11顆且達 3種以上不同珠子', desc: '先隨機獲得1種天策三寶(2T，覆蓋重設)，立即依最新有效攻與Combo倍率對主目標造成 1.2倍 火傷（可溢出轉火）' },
+          { name: '嘯如虎', type: '主動', cond: 'CD 6 完成（無 HP 門檻限制）', desc: '立即獲得全部三種天策三寶(2T)；僅當施放當下 HP < 50% 時額外獲得不死(2T，HP ≥ 50% 不新增也不覆蓋既有殘留)' }
         ],
         activeName: '嘯如虎', maxCd: 6
       },
@@ -689,7 +692,7 @@
       if (!p) return { ok: false, stateText: '等待中', sub1: '', sub2: '' };
       const id = p.sect.id;
       const busy = state.isAnimating || state.phase !== 'idle';
-      const activeComboMult = ruleOptions.activeUsesCombo ? (1 + state.lastTurnCombo * getComboStep()) : 1.0;
+      const activeComboMult = ruleOptions.activeUsesCombo ? (1 + getEffectiveCombo(state.lastTurnCombo) * getComboStep()) : 1.0;
       const effAtk = getEffAtk();
 
       if (id === 'chunyang') {
@@ -734,12 +737,17 @@
 
       if (id === 'tiance') {
         if (p.activeCd > 0) {
-          return { ok: false, stateText: `CD ${p.activeCd}`, sub1: `冷卻中（剩 ${p.activeCd} 回合）`, sub2: '需 HP < 50% 且 CD 歸零' };
+          return { ok: false, stateText: `CD ${p.activeCd}`, sub1: `冷卻中（剩 ${p.activeCd} 回合）`, sub2: '三寶全開 2T；HP < 50% 額外不死 2T' };
         }
-        if (p.hp >= p.maxHp * 0.5) {
-          return { ok: false, stateText: '需 HP<50%', sub1: `目前氣血 ${Math.round(p.hp/p.maxHp*100)}%（需低於 50%）`, sub2: '啟動不死 2T + 三寶全開 2T' };
-        }
-        return { ok: !busy, stateText: '可施放', sub1: '啟動不死 2T + 天策三寶全開 2T', sub2: '守如山(-20%傷)・撼如雷(+25%攻)・疾如風(+5%C)' };
+        const lowHp = p.hp < p.maxHp * 0.5;
+        return {
+          ok: !busy,
+          stateText: lowHp ? '可施放(含不死)' : '可施放',
+          sub1: lowHp
+            ? `啟動天策三寶全開 2T + 額外不死 2T（目前氣血 ${Math.round(p.hp/p.maxHp*100)}%）`
+            : `啟動天策三寶全開 2T（目前 HP≥50% 無不死，氣血 ${Math.round(p.hp/p.maxHp*100)}%）`,
+          sub2: '守如山(-20%傷)・撼如雷(+25%攻)・疾如風(最終Combo+5)'
+        };
       }
 
       if (id === 'shaolin') {
@@ -1769,7 +1777,8 @@
     }
 
     const getEffAtk = () => state.baseAtk * (state.player.hanTurns > 0 ? 1.25 : 1.0);
-    const getComboStep = () => 0.1 + (state.player.jiTurns > 0 ? 0.05 : 0);
+    const getComboStep = () => 0.1;
+    const getEffectiveCombo = (rawCombo) => rawCombo + (state.player && state.player.jiTurns > 0 ? 5 : 0);
 
     /* =========================================================================
      * 9. HUD 更新（單一資料來源驅動）
@@ -1818,7 +1827,7 @@
           : pill(t, c);
         if (p.shouTurns > 0)    res.push(tcPill(0, `守如山 ${p.shouTurns}T`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
         if (p.hanTurns > 0)     res.push(tcPill(1, `撼如雷 ${p.hanTurns}T`, 'bg-red-950/80 border-red-400/60 text-red-200'));
-        if (p.jiTurns > 0)      res.push(tcPill(2, `疾如風 ${p.jiTurns}T`, 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200'));
+        if (p.jiTurns > 0)      res.push(tcPill(2, `疾如風 ${p.jiTurns}T (+5C)`, 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200'));
         if (p.undyingTurns > 0) res.push(tcPill(3, `不死 ${p.undyingTurns}T`, 'bg-rose-900/90 border-rose-300 text-white'));
         if (!res.length) res.push(pill('天策三寶：無', 'bg-black/40 border-white/15 text-[#cbbfa6]'));
       } else if (p.sect.id === 'shaolin') {
@@ -1900,7 +1909,7 @@
       const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
       state.isAnimating = true; setPlayerAnim(p, 'skill', 0.6); p.lunge = 1.0;
 
-      const activeComboMult = ruleOptions.activeUsesCombo ? (1 + state.lastTurnCombo * getComboStep()) : 1.0;
+      const activeComboMult = ruleOptions.activeUsesCombo ? (1 + getEffectiveCombo(state.lastTurnCombo) * getComboStep()) : 1.0;
       const effAtk = getEffAtk();
 
       if (p.sect.id === 'chunyang') {
@@ -1976,13 +1985,16 @@
         }
 
       } else if (p.sect.id === 'tiance') {
-        p.undyingTurns = 2; p.shouTurns = 2; p.hanTurns = 2; p.jiTurns = 2; p.activeCd = p.sect.maxCd || 0;
+        const gainUndying = p.hp < p.maxHp * 0.5;
+        p.shouTurns = 2; p.hanTurns = 2; p.jiTurns = 2; p.activeCd = p.sect.maxCd || 0;
+        if (gainUndying) p.undyingTurns = 2;
         playSkillSound();
         if (hasTianceVfx()) spawnTianceSeqVfx(2, w * 0.25, h * 0.9, 144, 9, { anchorY: 1.0, alpha: 0.94, trackPlayer: true });
         else spawnVfx('fire', w * 0.25, h * 0.58, 1.2);
-        spawnFloatText(w * 0.25, h * 0.48, '嘯如虎！不死+三寶', '#facc15', 17);
-        showStageBanner('嘯如虎！不死2回合＋三寶全開');
-        addLog(`<span class="text-red-300">[主動] 嘯如虎</span>：不死(2T)＋守如山/撼如雷/疾如風(2T)，CD 6`);
+        spawnFloatText(w * 0.25, h * 0.48, gainUndying ? '嘯如虎！不死+三寶' : '嘯如虎！三寶全開', '#facc15', 17);
+        showStageBanner(gainUndying ? '嘯如虎！不死2回合＋三寶全開' : '嘯如虎！三寶全開(2T)');
+        const undyingNote = gainUndying ? '不死(2T)＋' : (p.undyingTurns > 0 ? `無新增不死(保留既有${p.undyingTurns}T)＋` : '無不死(HP≥50%)・');
+        addLog(`<span class="text-red-300">[主動] 嘯如虎</span>：${undyingNote}守如山/撼如雷/疾如風(2T)，CD 6`);
 
       } else if (p.sect.id === 'shaolin') {
         const stunT = Math.min(3, p.channa); p.channa = 0; p.activeCd = p.sect.maxCd || 0;
@@ -2075,7 +2087,7 @@
       clearMoveTimeout();
       state.isAnimating = true; state.phase = 'resolving'; state.dragging = null;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0;
-      const tel = { initialNonHeartOrbs: 0, initialMaxSingleGroup: 0, clearedAll30InTurn: false, totalColorsMatched: new Set(), totalNonHeartOrbs: 0, totalHeartOrbs: 0, heartCleared: false, comboCount: 0 };
+      const tel = { initialNonHeartOrbs: 0, initialMaxSingleGroup: 0, initialHeartCleared: false, initialTotalOrbs: 0, initialOrbTypes: new Set(), clearedAll30InTurn: false, totalColorsMatched: new Set(), totalNonHeartOrbs: 0, totalHeartOrbs: 0, heartCleared: false, comboCount: 0 };
       let step = 0;
       const cOv = document.getElementById('combo-overlay'), cTx = document.getElementById('combo-text');
       document.getElementById('live-trigger-strip').innerHTML = '';
@@ -2085,7 +2097,17 @@
         if (!groups.length) break;
         if (step === 0) {
           let tot = 0;
-          groups.forEach(g => { tot += g.cells.length; if (g.type !== 'heart') { tel.initialNonHeartOrbs += g.cells.length; if (g.cells.length > tel.initialMaxSingleGroup) tel.initialMaxSingleGroup = g.cells.length; } });
+          groups.forEach(g => {
+            tot += g.cells.length;
+            tel.initialOrbTypes.add(g.type);
+            if (g.type === 'heart') {
+              tel.initialHeartCleared = true;
+            } else {
+              tel.initialNonHeartOrbs += g.cells.length;
+              if (g.cells.length > tel.initialMaxSingleGroup) tel.initialMaxSingleGroup = g.cells.length;
+            }
+          });
+          tel.initialTotalOrbs = tot;
           if (tot >= 30) tel.clearedAll30InTurn = true;
         }
         for (const g of groups) {
@@ -2122,18 +2144,22 @@
     }
 
     async function executeTurnCombat(tel) {
-      const p = state.player, effAtk = getEffAtk(), comboStep = getComboStep(), comboMult = 1 + tel.comboCount * comboStep;
+      const p = state.player;
+      const getCurEffAtk = () => getEffAtk();
+      const getCurEffCombo = () => getEffectiveCombo(tel.comboCount);
+      const getCurComboMult = () => 1 + getCurEffCombo() * getComboStep();
+      const getJiNote = () => p.jiTurns > 0 ? '（含疾如風+5C）' : '';
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
       const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
       const strip = document.getElementById('live-trigger-strip');
       const flash = (n, cls = 'bg-[#d4af37]/25 border-[#f5d76e] text-[#f5d76e]') => { strip.innerHTML += `<span class="px-1.5 py-0.5 rounded border ${cls} shrink-0">${n}</span>`; };
-
-      if (tel.totalHeartOrbs > 0) {
-        const heal = Math.round(state.baseHeal * (tel.totalHeartOrbs / 3) * comboMult);
-        p.hp = Math.min(p.maxHp, p.hp + heal); playHealSound();
-        spawnVfx('heart', w * 0.25, h * 0.6); spawnFloatText(w * 0.25, h * 0.52, `+${heal}`, '#86efac', 20);
-        addLog(`<span class="text-pink-300">心珠回血</span>：${tel.totalHeartOrbs}/3 × ${state.baseHeal} × ${comboMult.toFixed(2)} = <b>+${heal}</b>`);
-      }
+      let jiStripShown = false;
+      const ensureJiStrip = () => {
+        if (p.jiTurns > 0 && !jiStripShown) {
+          flash('疾如風+5C', 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200');
+          jiStripShown = true;
+        }
+      };
 
       let didDmg = false, killed = false;
       state.enemies.forEach(e => { e.refreshedThisTurn = false; });
@@ -2149,10 +2175,11 @@
 
       const doHit = async (lbl, mult, elem, tid = state.targetEnemyIndex, note = '', skipDefaultVfx = false) => {
         if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'attack', (p.sect.id === 'wanhua' || p.sect.id === 'tiance') ? null : 0.36); p.lunge = 1.0;
-        const d = Math.round(effAtk * mult * comboMult), bf = state.enemies[tid]?.alive;
+        const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
+        const d = Math.round(curEffAtk * mult * curComboMult), bf = state.enemies[tid]?.alive;
         dealDamageToEnemy(tid, d, elem, true); if (bf && !state.enemies[tid]?.alive) killed = true;
-        flash(lbl); if (!skipDefaultVfx) spawnVfx(elem, w * 0.72, h * 0.58);
-        addLog(`<span class="text-[#f5d76e]">[被動] ${lbl}</span>：${Math.round(effAtk)}×${mult}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${note?' ｜'+note:''}`);
+        flash(lbl); ensureJiStrip(); if (!skipDefaultVfx) spawnVfx(elem, w * 0.72, h * 0.58);
+        addLog(`<span class="text-[#f5d76e]">[被動] ${lbl}</span>：${Math.round(curEffAtk)}×${mult}×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${getJiNote()}${note?' ｜'+note:''}`);
         await sleep(200);
       };
 
@@ -2161,7 +2188,8 @@
         if (hasChunyangVfx() && ensureAliveTarget()) {
           didDmg = true;
           const tid = state.targetEnemyIndex;
-          const d = Math.round(effAtk * 1.5 * comboMult);
+          const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
+          const d = Math.round(curEffAtk * 1.5 * curComboMult);
           const bf = state.enemies[tid]?.alive;
           setPlayerAnim(p, 'attack', 0.36); p.lunge = 1.0;
           flash('太極無極');
@@ -2169,7 +2197,7 @@
             dealDamageToEnemy(tid, d, 'metal', true);
             if (bf && !state.enemies[tid]?.alive) killed = true;
           });
-          addLog(`<span class="text-[#f5d76e]">[被動] 太極無極</span>：${Math.round(effAtk)}×1.5×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b> ｜氣 ${p.qi}/5`);
+          addLog(`<span class="text-[#f5d76e]">[被動] 太極無極</span>：${Math.round(curEffAtk)}×1.5×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b> ｜氣 ${p.qi}/5`);
         } else {
           await doHit('太極無極', 1.5, 'metal', state.targetEnemyIndex, `氣 ${p.qi}/5`);
         }
@@ -2214,7 +2242,8 @@
         if (hasWanhuaVfx() && ensureAliveTarget()) {
           didDmg = true;
           const tid = state.targetEnemyIndex;
-          const d = Math.round(effAtk * 1.0 * comboMult);
+          const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
+          const d = Math.round(curEffAtk * 1.0 * curComboMult);
           const bf = state.enemies[tid]?.alive;
           const showAcu = !!(state.enemies[tid]?.alive && (rolled > 0 || state.enemies[tid].refreshedThisTurn));
           setPlayerAnim(p, 'attack'); p.lunge = 1.0;
@@ -2222,19 +2251,20 @@
             dealDamageToEnemy(tid, d, 'wood', true);
             if (bf && !state.enemies[tid]?.alive) killed = true;
           });
-          addLog(`<span class="text-[#f5d76e]">[被動] 陽明指</span>：${Math.round(effAtk)}×1.0×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b> ｜${note}`);
+          addLog(`<span class="text-[#f5d76e]">[被動] 陽明指</span>：${Math.round(curEffAtk)}×1.0×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b> ｜${note}`);
         } else {
           await doHit('陽明指', 1.0, 'wood', state.targetEnemyIndex, note);
         }
       }
 
       if (p.sect.id === 'tiance') {
-        if (tel.totalNonHeartOrbs >= 5 && !tel.heartCleared && ensureAliveTarget()) {
-          didDmg = true; flash('戰八方');
+        if (!tel.initialHeartCleared && tel.initialTotalOrbs >= 11 && ensureAliveTarget()) {
+          didDmg = true; flash('戰八方'); ensureJiStrip();
           setPlayerAnim(p, 'skill'); p.lunge = 1.0;
           const m = state.targetEnemyIndex;
           const standbyList = state.enemies.map((e, i) => ({ e, i })).filter(x => x.e.alive && x.i !== m);
-          const md = Math.round(effAtk * comboMult), sd = Math.round(effAtk * 0.6 * comboMult);
+          const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
+          const hitDmg = Math.round(curEffAtk * 0.8 * curComboMult);
           if (hasTianceVfx()) {
             spawnTianceSeqVfx(0, w * 0.73, h * 0.9 - 46, 150, 11);
             standbyList.forEach((it, sIdx) => {
@@ -2244,37 +2274,52 @@
           } else {
             spawnVfx('fire', w * 0.72, h * 0.58, 1.25);
           }
+          let totalActualDmg = 0;
           const b = state.enemies[m]?.alive;
-          dealDamageToEnemy(m, md, 'fire', false);
+          totalActualDmg += dealDamageToEnemy(m, hitDmg, 'fire', false);
           if (b && !state.enemies[m]?.alive) killed = true;
           standbyList.forEach(({ i }) => {
             const bb = state.enemies[i]?.alive;
-            dealDamageToEnemy(i, sd, 'fire', false);
+            totalActualDmg += dealDamageToEnemy(i, hitDmg, 'fire', false);
             if (bb && !state.enemies[i]?.alive) killed = true;
           });
-          addLog(`<span class="text-[#f5d76e]">[被動] 戰八方</span>：主 ${md.toLocaleString()} / 擴散 ${sd.toLocaleString()}`);
+          let actualHealed = 0;
+          if (totalActualDmg > 0) {
+            const beforeHp = p.hp;
+            p.hp = Math.min(p.maxHp, p.hp + totalActualDmg);
+            actualHealed = Math.max(0, Math.round(p.hp - beforeHp));
+            playHealSound();
+            spawnFloatText(w * 0.25, h * 0.58, `+${totalActualDmg.toLocaleString()}`, '#86efac', 19);
+            flash(`吸血+${totalActualDmg.toLocaleString()}`, 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200');
+          }
+          addLog(`<span class="text-[#f5d76e]">[被動] 戰八方</span>：首消${tel.initialTotalOrbs}顆無心 → 全體 ${1 + standbyList.length} 目標各 ${Math.round(curEffAtk)}×0.8×${curComboMult.toFixed(2)} = 理論單傷 <b>${hitDmg.toLocaleString()}</b>${getJiNote()}｜總實際扣血 <b>${totalActualDmg.toLocaleString()}</b>｜回復 <b>+${actualHealed.toLocaleString()} HP</b>`);
           await sleep(200);
         }
-        if (tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 10) {
+        if (tel.initialHeartCleared && tel.initialTotalOrbs >= 11 && tel.initialOrbTypes.size >= 3) {
           const buffName = grantRandomTianceBuff();
+          updateHud();
+          const curEffAtk = getCurEffAtk();
+          const curEffCombo = getCurEffCombo();
+          const curComboMult = 1 + curEffCombo * getComboStep();
+          const condNote = `首消${tel.initialTotalOrbs}顆(${tel.initialOrbTypes.size}種含心)`;
           if (!ensureAliveTarget()) {
-            flash(`龍牙(${buffName})`);
-            addLog(`<span class="text-[#f5d76e]">[被動] 龍牙(${buffName})</span>：獲得 <b>${buffName}</b> (2T)`);
+            flash(`龍牙(${buffName})`); ensureJiStrip();
+            addLog(`<span class="text-[#f5d76e]">[被動] 龍牙(${buffName})</span>：${condNote} → 獲得 <b>${buffName}</b> (2T)${getJiNote()}`);
           } else if (hasTianceVfx()) {
             didDmg = true;
             const tid = state.targetEnemyIndex;
-            const d = Math.round(effAtk * 1.2 * comboMult);
+            const d = Math.round(curEffAtk * 1.2 * curComboMult);
             const bf = state.enemies[tid]?.alive;
             setPlayerAnim(p, 'skill'); p.lunge = 1.0;
-            flash(`龍牙(${buffName})`);
+            flash(`龍牙(${buffName})`); ensureJiStrip();
             spawnTianceSeqVfx(1, w * 0.71, h * 0.9 - 46, 148, 12);
             await sleep(260); // 對齊 R2:3 龍牙釋放幀
             dealDamageToEnemy(tid, d, 'fire', true);
             if (bf && !state.enemies[tid]?.alive) killed = true;
-            addLog(`<span class="text-[#f5d76e]">[被動] 龍牙(${buffName})</span>：${Math.round(effAtk)}×1.2×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>`);
+            addLog(`<span class="text-[#f5d76e]">[被動] 龍牙(${buffName})</span>：${condNote} → 先獲 <b>${buffName}</b>(2T)｜${Math.round(curEffAtk)}×1.2×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${getJiNote()}`);
             await sleep(200);
           } else {
-            await doHit(`龍牙(${buffName})`, 1.2, 'fire');
+            await doHit(`龍牙(${buffName})`, 1.2, 'fire', state.targetEnemyIndex, `${condNote} → 先獲 ${buffName}(2T)`);
           }
         }
       }
@@ -2289,31 +2334,37 @@
         }
         if (tel.initialMaxSingleGroup >= 5) {
           didDmg = true; flash('玳弦急曲');
-          for (let i = 0; i < 2; i++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(effAtk * 0.8 * comboMult), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(150); }
-          addLog(`<span class="text-[#f5d76e]">[被動] 玳弦急曲</span>：首消${tel.initialMaxSingleGroup}連 → ${Math.round(effAtk*0.8*comboMult).toLocaleString()} × 2 段`);
+          const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
+          for (let i = 0; i < 2; i++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * 0.8 * curComboMult), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(150); }
+          addLog(`<span class="text-[#f5d76e]">[被動] 玳弦急曲</span>：首消${tel.initialMaxSingleGroup}連 → ${Math.round(curEffAtk*0.8*curComboMult).toLocaleString()} × 2 段`);
         }
       }
 
       if (!didDmg && tel.totalNonHeartOrbs > 0 && ensureAliveTarget()) {
+        const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
         setPlayerAnim(p, 'attack', p.sect.id === 'tiance' ? null : 0.36); p.lunge = 1.0;
-        const d = Math.round(effAtk * comboMult), b = state.enemies[state.targetEnemyIndex]?.alive;
+        const d = Math.round(curEffAtk * curComboMult), b = state.enemies[state.targetEnemyIndex]?.alive;
         dealDamageToEnemy(state.targetEnemyIndex, d, p.sect.element, true); if (b && !state.enemies[state.targetEnemyIndex]?.alive) killed = true;
+        ensureJiStrip();
         if (p.sect.id === 'wanhua' && hasWanhuaVfx()) spawnWanhuaWoodBurst(w * 0.73, h * 0.9 - 45, 102);
         else if (p.sect.id === 'tiance' && hasTianceVfx()) spawnTianceSeqVfx(3, w * 0.72, h * 0.9 - 46, 116, 15, { delay: 0.14 });
         else spawnVfx(p.sect.element, w * 0.72, h * 0.58);
-        addLog(`普通攻擊：${Math.round(effAtk)}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>`); await sleep(180);
+        addLog(`普通攻擊：${Math.round(curEffAtk)}×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${getJiNote()}`); await sleep(180);
       }
 
-      if (p.sect.id === 'tiance' && killed) {
-        const b = grantRandomTianceBuff();
-        flash(`擊殺龍牙(${b})`);
-        if (hasTianceVfx()) spawnTianceSeqVfx(3, w * 0.72, h * 0.9 - 46, 94, 16, { alpha: 0.85 });
-        addLog(`<span class="text-red-300">[被動] 擊殺觸發龍牙</span>：獲得 <b>${b}</b> (2T)`);
-      }
       if (p.sect.id === 'qixiu' && p.jianghaiTurns > 0 && p.jianghaiStacks > 0) {
+        const curEffAtk = getCurEffAtk();
         flash(`江海追擊×${p.jianghaiStacks}`);
-        for (let k = 0; k < p.jianghaiStacks; k++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(effAtk), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(100); }
-        addLog(`<span class="text-cyan-300">[追擊] 江海凝光</span>：追擊 ${p.jianghaiStacks} 次 × ${Math.round(effAtk).toLocaleString()}`);
+        for (let k = 0; k < p.jianghaiStacks; k++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(100); }
+        addLog(`<span class="text-cyan-300">[追擊] 江海凝光</span>：追擊 ${p.jianghaiStacks} 次 × ${Math.round(curEffAtk).toLocaleString()}`);
+      }
+
+      if (tel.totalHeartOrbs > 0) {
+        const healComboMult = 1 + getEffectiveCombo(tel.comboCount) * getComboStep();
+        const heal = Math.round(state.baseHeal * (tel.totalHeartOrbs / 3) * healComboMult);
+        p.hp = Math.min(p.maxHp, p.hp + heal); playHealSound(); ensureJiStrip();
+        spawnVfx('heart', w * 0.25, h * 0.6); spawnFloatText(w * 0.25, h * 0.52, `+${heal}`, '#86efac', 20);
+        addLog(`<span class="text-pink-300">心珠回血</span>：${tel.totalHeartOrbs}/3 × ${state.baseHeal} × ${healComboMult.toFixed(2)} = <b>+${heal}</b>${getJiNote()}`);
       }
       updateHud();
     }
@@ -2324,16 +2375,25 @@
     }
 
     function dealDamageToEnemy(idx, rawDmg, elem, allowOverkill) {
-      const en = state.enemies[idx]; if (!en || !en.alive) return;
+      const en = state.enemies[idx]; if (!en || !en.alive) return 0;
       const mult = getElementMultiplier(elem, en.element), dmg = Math.max(1, Math.round(rawDmg * mult));
+      const prevHp = Math.max(0, en.hp);
       en.hp -= dmg; en.hurtFlash = 1.0; playHitSound(false);
+      let totalActual = prevHp - Math.max(0, en.hp);
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420, h = document.getElementById('battle-stage-wrap').clientHeight || 240;
       spawnFloatText(w * 0.72 + (Math.random()*24-12), h * 0.45 + (Math.random()*14-7), dmg.toLocaleString(), mult > 1 ? '#f5d76e' : '#fff', mult > 1 ? 23 : 19);
       if (en.hp <= 0) {
         const over = Math.abs(en.hp); en.hp = 0; en.alive = false;
-        if (allowOverkill && over > 30) { const n = state.enemies.findIndex(e => e.alive); if (n >= 0) { state.targetEnemyIndex = n; dealDamageToEnemy(n, over, elem, false); } }
+        if (allowOverkill && over > 30) {
+          const n = state.enemies.findIndex(e => e.alive);
+          if (n >= 0) {
+            state.targetEnemyIndex = n;
+            totalActual += dealDamageToEnemy(n, over, elem, false);
+          }
+        }
       }
       updateHud();
+      return totalActual;
     }
 
     async function executeEnemyHitSegment(attackerName, rawAtk, atkDownStacks, hitIdx, hitTotal) {
@@ -3308,11 +3368,12 @@
       }
       if (s.id === 'tiance') {
         return `
-          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px]">
-            <div class="bg-[#0d1117] p-1 rounded">戰八方:<b>${fmt(baseAtk)}/${fmt(baseAtk * 0.6)}</b></div>
+          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px] mb-1">
+            <div class="bg-[#0d1117] p-1 rounded">戰八方(全體):<b>${fmt(baseAtk * 0.8)}</b></div>
             <div class="bg-[#0d1117] p-1 rounded">龍牙:<b>${fmt(baseAtk * 1.2)}</b></div>
             <div class="bg-[#0d1117] p-1 rounded">撼如雷攻:<b>${fmt(baseAtk * 1.25)}</b></div>
-          </div>`;
+          </div>
+          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded text-[#cbbfa6]">戰八方回復量＝實際扣血總合（無溢出轉火）｜疾如風：最終Combo +5（攻與回血共用）</div>`;
       }
       if (s.id === 'shaolin') {
         return `
@@ -3339,7 +3400,7 @@
       const { delta, total } = getMoveTimeBreakdown();
       const showMod = state.screen === 'battle' && Math.abs(delta) > 0.001;
       const modStr = showMod ? `（目前修正 ${delta > 0 ? '+' : ''}${delta.toFixed(1)}s → ${total.toFixed(1)}s）` : '';
-      document.getElementById('rm-base-params').textContent = `baseAtk = ${ctx.baseAtk.toLocaleString()} ｜ baseDef = ${ctx.baseDef.toLocaleString()} ｜ maxHp = ${ctx.maxHp.toLocaleString()} ｜ baseHeal = ${ctx.baseHeal.toLocaleString()} ｜ 轉珠基礎 = ${ctx.moveTimeLimit.toFixed(1)}s${modStr} ｜ Combo倍率 = 1 + Combo×0.1（疾如風 +0.15）`;
+      document.getElementById('rm-base-params').textContent = `baseAtk = ${ctx.baseAtk.toLocaleString()} ｜ baseDef = ${ctx.baseDef.toLocaleString()} ｜ maxHp = ${ctx.maxHp.toLocaleString()} ｜ baseHeal = ${ctx.baseHeal.toLocaleString()} ｜ 轉珠基礎 = ${ctx.moveTimeLimit.toFixed(1)}s${modStr} ｜ Combo倍率 = 1 + Combo×0.1（疾如風：最終Combo +5）`;
       document.getElementById('rules-modal').classList.add('open');
       document.getElementById('rm-skills-table').innerHTML = SECTS.map(s => `
         <div class="rounded-xl bg-[#191e27] border p-2.5 space-y-1.5" style="border-color:${s.primaryColor}55;">
@@ -3434,6 +3495,30 @@
     }
     function qaSetJianwu(v) { if (!state.player) return; state.player.jianwu = v; updateHud(); showToast(`劍舞 ${v}/10 (迴避 ${v*5}%)`); }
     function qaTianceReady() { if (!state.player) return; state.player.hp = Math.floor(state.player.maxHp * 0.4); state.player.activeCd = 0; updateHud(); showToast('已降血40%且嘯如虎CD歸零'); }
+    function qaTianceFullReady() { if (!state.player) return; state.player.hp = state.player.maxHp; state.player.activeCd = 0; updateHud(); showToast('已滿血且嘯如虎CD歸零（測無不死）'); }
+    function qaSetupTianceBoard(mode) {
+      if (state.screen !== 'battle') return showToast('請先進入戰鬥');
+      initBoardNoMatches();
+      // 穩定安排首消 11 顆測試盤面（底三排無互相干擾）
+      const pat = mode === 'no_heart_11'
+        ? [
+            ['fire','fire','fire','fire','fire','metal'],
+            ['water','water','water','earth','earth','earth'],
+            ['water','wood','heart','water','wood','heart'],
+            ['earth','heart','metal','wood','heart','fire'],
+            ['heart','water','earth','fire','metal','wood']
+          ]
+        : [
+            ['fire','fire','fire','fire','fire','metal'],
+            ['water','water','water','heart','heart','heart'],
+            ['water','wood','earth','water','wood','earth'],
+            ['earth','heart','metal','wood','earth','fire'],
+            ['heart','water','earth','fire','metal','wood']
+          ];
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
+      closeModal('qa-modal');
+      showToast(mode === 'no_heart_11' ? '已擺盤：首消 11 顆無心珠（測戰八方與吸血）' : '已擺盤：首消 11 顆 3 種含心（測龍牙）');
+    }
     function qaShaolinReady() { if (!state.player) return; state.player.channa = 3; state.player.activeCd = 0; updateHud(); showToast('已設禪那3層且摩訶CD歸零'); }
     function qaAddMoveTimeMod(delta, turns, label) {
       if (state.screen !== 'battle') return showToast('請先進入戰鬥');
