@@ -478,6 +478,7 @@
           <div class="relative rounded-xl border border-[#d4af37]/40 bg-[#0b0e13] h-48 flex items-center justify-center overflow-hidden">
             <canvas id="sp-preview-canvas" class="w-full h-full block"></canvas>
           </div>
+          <div id="sp-preview-controls" class="flex flex-wrap gap-1 justify-center"></div>
           <div class="flex flex-wrap gap-1.5">
             <label class="btn-gold flex-1 text-center rounded-lg px-2 py-1.5 text-xs font-bold cursor-pointer">
               上傳 PNG
@@ -497,15 +498,16 @@
             <div>
               <label class="block text-[#cbbfa6] mb-0.5">去背模式</label>
               <select id="sp-chroma" onchange="spUpdateField('chromaKey', this.value)" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white">
-                <option value="none">無</option>
-                <option value="white">白底</option>
+                <option value="none">無（原生透明）</option>
+                <option value="white_flood">白底（邊緣洪水填充）</option>
+                <option value="white">白底（全域閾值）</option>
                 <option value="green">綠幕</option>
                 <option value="magenta">洋紅底</option>
               </select>
             </div>
             <div>
-              <label class="block text-[#cbbfa6] mb-0.5">容忍度 (<span id="sp-tol-val">35</span>)</label>
-              <input id="sp-tol" type="range" min="0" max="120" oninput="spUpdateField('tolerance', Number(this.value))" class="w-full accent-[#d4af37]" />
+              <label id="sp-tol-label" class="block text-[#cbbfa6] mb-0.5">容忍度 (<span id="sp-tol-val">35</span>)</label>
+              <input id="sp-tol" type="range" min="0" max="120" oninput="spUpdateTolerance(Number(this.value))" class="w-full accent-[#d4af37]" />
             </div>
             <div><label class="block text-[#cbbfa6] mb-0.5">cols</label><input id="sp-cols" type="number" min="1" max="16" oninput="spUpdateField('cols', Number(this.value))" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" /></div>
             <div><label class="block text-[#cbbfa6] mb-0.5">rows</label><input id="sp-rows" type="number" min="1" max="16" oninput="spUpdateField('rows', Number(this.value))" class="w-full rounded bg-[#0d1117] border border-white/15 px-2 py-1 text-white" /></div>
@@ -777,22 +779,65 @@
     /* =========================================================================
      * 3. 精靈圖與特效註冊接口 (SPRITE_REGISTRY / VFX_REGISTRY)
      * ========================================================================= */
+    // 純陽人物實測 Atlas（對應 ./sect_chunyang/sect_chunyang_01.png，2304×1728 RGBA）
+    const CHUNYANG_CHAR_ATLAS = [
+      [{"x":93,"y":43,"w":189,"h":286},{"x":482,"y":35,"w":189,"h":295},{"x":868,"y":34,"w":188,"h":296},{"x":1245,"y":44,"w":190,"h":286}],
+      [{"x":80,"y":398,"w":211,"h":274},{"x":453,"y":395,"w":256,"h":277},{"x":800,"y":402,"w":382,"h":270},{"x":1238,"y":395,"w":208,"h":277}],
+      [{"x":101,"y":724,"w":165,"h":297},{"x":454,"y":762,"w":202,"h":259},{"x":836,"y":719,"w":219,"h":302},{"x":1155,"y":757,"w":308,"h":264},{"x":1561,"y":756,"w":395,"h":264},{"x":1998,"y":736,"w":274,"h":284}],
+      [{"x":90,"y":1098,"w":194,"h":272},{"x":456,"y":1093,"w":239,"h":277},{"x":860,"y":1084,"w":246,"h":286}],
+      [{"x":80,"y":1478,"w":217,"h":223},{"x":459,"y":1497,"w":222,"h":204},{"x":824,"y":1529,"w":274,"h":174},{"x":1180,"y":1621,"w":332,"h":93}]
+    ];
+
+    // 純陽技能特效實測 Atlas（對應 ./sect_chunyang/sect_chunyang_skill_01.png，1152×864 RGBA）
+    const CHUNYANG_VFX_ATLAS = [
+      [{"x":26,"y":27,"w":140,"h":140},{"x":219,"y":28,"w":138,"h":138},{"x":411,"y":28,"w":138,"h":138},{"x":593,"y":19,"w":157,"h":157},{"x":777,"y":19,"w":172,"h":158},{"x":977,"y":19,"w":158,"h":158}],
+      [{"x":71,"y":195,"w":50,"h":176},{"x":222,"y":220,"w":132,"h":142},{"x":407,"y":233,"w":150,"h":132},{"x":594,"y":285,"w":156,"h":81},{"x":782,"y":218,"w":164,"h":153},{"x":969,"y":193,"w":174,"h":181}],
+      [{"x":29,"y":412,"w":135,"h":139},{"x":230,"y":423,"w":130,"h":115},{"x":371,"y":438,"w":195,"h":86},{"x":591,"y":402,"w":162,"h":159},{"x":786,"y":405,"w":156,"h":154},{"x":990,"y":411,"w":131,"h":134}],
+      [{"x":34,"y":609,"w":128,"h":128},{"x":217,"y":607,"w":131,"h":137},{"x":392,"y":619,"w":175,"h":110},{"x":623,"y":595,"w":109,"h":154},{"x":773,"y":578,"w":182,"h":191},{"x":976,"y":594,"w":160,"h":160}],
+      [{"x":22,"y":803,"w":148,"h":27},{"x":211,"y":800,"w":151,"h":34},{"x":403,"y":799,"w":151,"h":35},{"x":595,"y":800,"w":151,"h":34},{"x":787,"y":799,"w":151,"h":35},{"x":973,"y":793,"w":166,"h":47}]
+    ];
+
+    function cloneAtlasRows(rows) {
+      return rows.map(r => r.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })));
+    }
+
     function createRegEntry(label, cols = 4, rows = 4) {
       return {
-        label, url: '', chromaKey: 'none', tolerance: 35,
-        cols, rows, flipX: false, scale: 1.0, debugBox: false, customFrames: null,
+        label, url: '', chromaKey: 'none', tolerance: 35, floodThreshold: 240,
+        cols, rows, flipX: false, scale: 1.0, debugBox: false,
+        sliceMode: 'char',
+        customFrames: null, customRows: null,
+        cellW: null, cellH: null,
+        expectedSize: null,
         animations: {
-          idle:   { row: 0, startCol: 0, count: Math.min(4, cols), fps: 6 },
-          attack: { row: Math.min(1, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 10 },
-          skill:  { row: Math.min(2, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 10 },
-          hurt:   { row: Math.min(3, rows - 1), startCol: 0, count: Math.min(2, cols), fps: 8 }
+          idle:   { row: 0, startCol: 0, count: Math.min(4, cols), fps: 6, loop: true },
+          attack: { row: Math.min(1, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 10, loop: false },
+          skill:  { row: Math.min(2, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 10, loop: false },
+          hurt:   { row: Math.min(3, rows - 1), startCol: 0, count: Math.min(2, cols), fps: 8, loop: false },
+          defeat: { row: Math.min(4, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 6, loop: false, holdLast: true }
         },
-        _img: null, _processedCanvas: null, _processedKey: ''
+        _img: null, _processedCanvas: null, _processedKey: '', _normCache: {}, _loadFailed: false
       };
     }
 
     const SPRITE_REGISTRY = {
-      sect_chunyang: createRegEntry('門派・純陽'),
+      sect_chunyang: Object.assign(createRegEntry('門派・純陽', 6, 5), {
+        url: './sect_chunyang/sect_chunyang_01.png',
+        chromaKey: 'none',
+        sliceMode: 'char',
+        customRows: cloneAtlasRows(CHUNYANG_CHAR_ATLAS),
+        cellW: 399, // max(f.w)=395 + 4px 安全留白
+        cellH: 306, // max(f.h)=302 + 4px 安全留白
+        expectedSize: { w: 2304, h: 1728 },
+        animations: {
+          // 預設略過 R0:1（右手缺劍）改為 3 格呼吸待機；若補劍可改回 [0, 1, 2, 3]
+          idle:   { row: 0, startCol: 0, count: 4, frames: [0, 2, 3], fps: 5.5, loop: true },
+          attack: { row: 1, startCol: 0, count: 4, fps: 11, loop: false },
+          skill:  { row: 2, startCol: 0, count: 6, fps: 10, loop: false },
+          hurt:   { row: 3, startCol: 0, count: 3, fps: 10, loop: false },
+          defeat: { row: 4, startCol: 0, count: 4, fps: 6,  loop: false, holdLast: true }
+        }
+      }),
       sect_wanhua:   createRegEntry('門派・萬花'),
       sect_tiance:   createRegEntry('門派・天策'),
       sect_shaolin:  createRegEntry('門派・少林'),
@@ -806,68 +851,319 @@
     };
 
     const VFX_REGISTRY = {
-      shengTaiJi: createRegEntry('純陽・生太極氣場', 4, 1),
-      liangYi:    createRegEntry('純陽・兩儀化形',   4, 1),
-      yuShi:      createRegEntry('萬花・玉石俱焚',   4, 1),
-      yangMing:   createRegEntry('萬花・陽明指',     4, 1),
-      jiangHai:   createRegEntry('七秀・江海凝光',   4, 1),
-      zhanBa:     createRegEntry('天策・戰八方',     4, 1),
-      moHe:       createRegEntry('少林・摩訶無量',   4, 1)
+      chunyangVfx: Object.assign(createRegEntry('純陽・技能特效總圖集', 6, 5), {
+        url: './sect_chunyang/sect_chunyang_skill_01.png',
+        chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背
+        sliceMode: 'vfx',
+        customRows: cloneAtlasRows(CHUNYANG_VFX_ATLAS),
+        expectedSize: { w: 1152, h: 864 },
+        animations: {
+          idle:   { row: 0, startCol: 0, count: 6, fps: 5,  loop: true },  // 生太極
+          attack: { row: 2, startCol: 0, count: 6, fps: 10, loop: false }, // 太極無極
+          skill:  { row: 3, startCol: 0, count: 6, fps: 10, loop: false }, // 兩儀化形
+          hurt:   { row: 1, startCol: 0, count: 6, fps: 6,  loop: false }, // 鎮山河
+          defeat: { row: 4, startCol: 0, count: 6, fps: 3,  loop: true }   // 氣燈號
+        }
+      }),
+      shengTaiJi: Object.assign(createRegEntry('純陽・生太極氣場（兼容）', 4, 1), { sliceMode: 'vfx' }),
+      liangYi:    Object.assign(createRegEntry('純陽・兩儀化形（兼容）',   4, 1), { sliceMode: 'vfx' }),
+      yuShi:      Object.assign(createRegEntry('萬花・玉石俱焚',   4, 1), { sliceMode: 'vfx' }),
+      yangMing:   Object.assign(createRegEntry('萬花・陽明指',     4, 1), { sliceMode: 'vfx' }),
+      jiangHai:   Object.assign(createRegEntry('七秀・江海凝光',   4, 1), { sliceMode: 'vfx' }),
+      zhanBa:     Object.assign(createRegEntry('天策・戰八方',     4, 1), { sliceMode: 'vfx' }),
+      moHe:       Object.assign(createRegEntry('少林・摩訶無量',   4, 1), { sliceMode: 'vfx' })
     };
 
     function getRegistryEntry(k) { return SPRITE_REGISTRY[k] || VFX_REGISTRY[k] || null; }
 
-    function loadSpriteImage(entry) {
-      if (!entry || !entry.url) { if (entry) { entry._img = null; entry._processedCanvas = null; } return; }
-      const img = new Image(); img.crossOrigin = 'anonymous';
-      img.onload = () => { entry._img = img; entry._processedCanvas = null; entry._processedKey = ''; };
-      img.onerror = () => showToast('圖片載入失敗，維持向量圖');
+    function invalidateEntryCaches(entry) {
+      if (!entry) return;
+      entry._processedCanvas = null;
+      entry._processedKey = '';
+      entry._normCache = {};
+    }
+
+    function loadSpriteImage(entry, silent = false) {
+      if (!entry || !entry.url) {
+        if (entry) { entry._img = null; entry._loadFailed = false; invalidateEntryCaches(entry); }
+        return;
+      }
+      const img = new Image();
+      // 僅對跨網域 http(s) URL 啟用 crossOrigin，避免 file:// 或相對路徑載入被擋
+      if (/^https?:\/\//i.test(entry.url)) {
+        try {
+          if (new URL(entry.url, window.location.href).origin !== window.location.origin) {
+            img.crossOrigin = 'anonymous';
+          }
+        } catch (e) {}
+      }
+      entry._loadFailed = false;
+      img.onload = () => {
+        entry._img = img;
+        entry._loadFailed = false;
+        invalidateEntryCaches(entry);
+        // 上傳不同尺寸圖片時清除舊 Atlas，避免錯位
+        if (entry.expectedSize && (img.naturalWidth !== entry.expectedSize.w || img.naturalHeight !== entry.expectedSize.h)) {
+          if (entry.customRows && !entry._userUploadedSameSizeNotified) {
+            entry.customRows = null;
+            entry.customFrames = null;
+            entry.cellW = null;
+            entry.cellH = null;
+            entry.expectedSize = null;
+            if (!silent) showToast(`已載入 PNG（${img.naturalWidth}×${img.naturalHeight}），尺寸與預設圖集不同，請按「自動切圖」`);
+          }
+        }
+      };
+      img.onerror = () => {
+        entry._img = null;
+        entry._loadFailed = true;
+        invalidateEntryCaches(entry);
+        if (!silent) showToast('圖片載入失敗，維持向量圖');
+      };
       img.src = entry.url;
     }
 
+    // 四邊緣 BFS 洪水填充去背 + 邊緣輕微羽化降白邊（保護淺白藍道袍不被挖空）
+    function applyWhiteFloodFill(imgData, w, h, threshold = 240) {
+      const d = imgData.data;
+      const n = w * h;
+      const visited = new Uint8Array(n);
+      const removed = new Uint8Array(n);
+      const stack = new Int32Array(n);
+      let sp = 0;
+
+      const isBgCandidate = (idx) => {
+        const p = idx * 4;
+        if (d[p + 3] <= 10) return true;
+        return d[p] >= threshold && d[p + 1] >= threshold && d[p + 2] >= threshold;
+      };
+      const pushIf = (x, y) => {
+        if (x < 0 || x >= w || y < 0 || y >= h) return;
+        const idx = y * w + x;
+        if (visited[idx]) return;
+        if (isBgCandidate(idx)) {
+          visited[idx] = 1;
+          stack[sp++] = idx;
+        }
+      };
+
+      for (let x = 0; x < w; x++) { pushIf(x, 0); pushIf(x, h - 1); }
+      for (let y = 1; y < h - 1; y++) { pushIf(0, y); pushIf(w - 1, y); }
+
+      while (sp > 0) {
+        const idx = stack[--sp];
+        const p = idx * 4;
+        if (d[p + 3] > 0) { d[p + 3] = 0; removed[idx] = 1; }
+        const x = idx % w, y = (idx - x) / w;
+        pushIf(x + 1, y); pushIf(x - 1, y); pushIf(x, y + 1); pushIf(x, y - 1);
+      }
+
+      // 輕微邊緣羽化降白邊
+      const featherLow = Math.max(150, threshold - 55);
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (removed[idx]) continue;
+          const p = idx * 4;
+          if (d[p + 3] === 0) continue;
+          if (removed[idx - 1] || removed[idx + 1] || removed[idx - w] || removed[idx + w]) {
+            const r = d[p], g = d[p + 1], b = d[p + 2];
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum >= featherLow && (mx - mn) < 38) {
+              const t = Math.min(1, (lum - featherLow) / Math.max(1, threshold - featherLow));
+              d[p + 3] = Math.round(d[p + 3] * (1 - 0.65 * t));
+            }
+          }
+        }
+      }
+    }
+
     function getProcessedSpriteSource(entry) {
-      if (!entry || !entry._img || !entry._img.complete) return null;
+      if (!entry || !entry._img || !entry._img.complete || !entry._img.naturalWidth) return null;
       if (entry.chromaKey === 'none') return entry._img;
-      const key = `${entry.url}|${entry.chromaKey}|${entry.tolerance}`;
+      const param = entry.chromaKey === 'white_flood' ? (entry.floodThreshold ?? 240) : (entry.tolerance ?? 35);
+      const key = `${entry.url}|${entry.chromaKey}|${param}`;
       if (entry._processedCanvas && entry._processedKey === key) return entry._processedCanvas;
       const w = entry._img.naturalWidth, h = entry._img.naturalHeight; if (!w || !h) return entry._img;
       const off = document.createElement('canvas'); off.width = w; off.height = h;
       const octx = off.getContext('2d'); octx.drawImage(entry._img, 0, 0);
       try {
-        const imgData = octx.getImageData(0, 0, w, h), d = imgData.data, tol = entry.tolerance || 35;
-        for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], g = d[i+1], b = d[i+2];
-          let m = false;
-          if (entry.chromaKey === 'white' && r > 255 - tol && g > 255 - tol && b > 255 - tol) m = true;
-          if (entry.chromaKey === 'green' && g > 140 && g - r > tol * 0.8 && g - b > tol * 0.8) m = true;
-          if (entry.chromaKey === 'magenta' && r > 140 && b > 140 && r - g > tol * 0.8 && b - g > tol * 0.8) m = true;
-          if (m) d[i+3] = 0;
+        const imgData = octx.getImageData(0, 0, w, h), d = imgData.data;
+        if (entry.chromaKey === 'white_flood') {
+          applyWhiteFloodFill(imgData, w, h, Math.max(180, Math.min(254, param)));
+        } else {
+          const tol = entry.tolerance ?? 35;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            let m = false;
+            if (entry.chromaKey === 'white' && r > 255 - tol && g > 255 - tol && b > 255 - tol) m = true;
+            if (entry.chromaKey === 'green' && g > 140 && g - r > tol * 0.8 && g - b > tol * 0.8) m = true;
+            if (entry.chromaKey === 'magenta' && r > 140 && b > 140 && r - g > tol * 0.8 && b - g > tol * 0.8) m = true;
+            if (m) d[i + 3] = 0;
+          }
         }
         octx.putImageData(imgData, 0, 0);
       } catch (e) { return entry._img; }
-      entry._processedCanvas = off; entry._processedKey = key; return off;
+      entry._processedCanvas = off; entry._processedKey = key;
+      entry._normCache = {};
+      return off;
     }
 
+    // 單格去邊裁剪（給雙向投影切圖使用）
+    function trimFrame(d, iw, xStart, xEnd, yStart, yEnd, alphaThresh = 20) {
+      let minX = iw, minY = yEnd + 1, maxX = -1, maxY = -1;
+      for (let y = yStart; y <= yEnd; y++) {
+        const rowOff = y * iw;
+        for (let x = xStart; x <= xEnd; x++) {
+          if (d[(rowOff + x) * 4 + 3] > alphaThresh) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return { x: xStart, y: yStart, w: 0, h: 0 };
+      return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+    }
+
+    // 雙向投影自動切圖 + pushIfValid 雜訊過濾 + 二維按列儲存 + 同尺寸正規化規格
+    // VFX 模式額外啟用 merge_gap = 8（嚴禁 >= 11，避免純陽 R2:1 與 R2:2 沾黏）
     function autoSliceSpriteSheet(entry) {
       const src = getProcessedSpriteSource(entry);
       if (!src) return showToast('請先上傳 PNG 精靈圖');
-      const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-      const off = document.createElement('canvas'); off.width = w; off.height = h;
+      const iw = src.width || src.naturalWidth, ih = src.height || src.naturalHeight;
+      const off = document.createElement('canvas'); off.width = iw; off.height = ih;
       const octx = off.getContext('2d'); octx.drawImage(src, 0, 0);
-      const data = octx.getImageData(0, 0, w, h).data;
-      const rowHas = y => { for (let x = 0; x < w; x++) if (data[(y*w+x)*4+3] > 20) return true; return false; };
-      const colHas = (x, y0, y1) => { for (let y = y0; y <= y1; y++) if (data[(y*w+x)*4+3] > 20) return true; return false; };
-      const bands = []; let inB = false, sy = 0;
-      for (let y = 0; y < h; y++) { const hit = rowHas(y); if (hit && !inB) { inB = true; sy = y; } else if (!hit && inB) { inB = false; if (y - sy >= 12) bands.push([sy, y-1]); } }
-      if (inB && h - sy >= 12) bands.push([sy, h-1]);
-      const frames = [];
-      bands.forEach(([y0, y1]) => {
-        let inC = false, sx = 0;
-        for (let x = 0; x < w; x++) { const hit = colHas(x, y0, y1); if (hit && !inC) { inC = true; sx = x; } else if (!hit && inC) { inC = false; if (x - sx >= 12) frames.push({ x: sx, y: y0, w: x - sx, h: y1 - y0 + 1 }); } }
-        if (inC && w - sx >= 12) frames.push({ x: sx, y: y0, w: w - sx, h: y1 - y0 + 1 });
+      let d;
+      try {
+        d = octx.getImageData(0, 0, iw, ih).data;
+      } catch (e) {
+        return showToast('無法讀取像素（跨網域或 file:// 限制），已保留預設圖集');
+      }
+
+      const alphaThresh = 20, minSize = 12, startX = 0; // 無左側文字標籤，startX = 0
+      const isVfx = entry.sliceMode === 'vfx';
+      const mergeGap = isVfx ? 8 : 0; // VFX 水平片段合併 merge_gap=8（不可 >=11）
+
+      // 1. 水平投影分列
+      const bands = [];
+      let inB = false, y0 = 0;
+      for (let y = 0; y < ih; y++) {
+        let hit = false;
+        const rowOff = y * iw;
+        for (let x = startX; x < iw; x++) {
+          if (d[(rowOff + x) * 4 + 3] > alphaThresh) { hit = true; break; }
+        }
+        if (hit && !inB) { inB = true; y0 = y; }
+        else if (!hit && inB) { inB = false; if (y - y0 >= minSize) bands.push({ y0, y1: y - 1 }); }
+      }
+      if (inB && ih - y0 >= minSize) bands.push({ y0, y1: ih - 1 });
+
+      // 2. 逐列垂直投影切格 + pushIfValid
+      const customRows = [];
+      let maxW = 0, maxH = 0, total = 0;
+      bands.forEach(r => {
+        const colAlpha = new Int32Array(iw);
+        for (let y = r.y0; y <= r.y1; y++) {
+          const rowOff = y * iw;
+          for (let x = startX; x < iw; x++) {
+            if (d[(rowOff + x) * 4 + 3] > alphaThresh) colAlpha[x]++;
+          }
+        }
+        const segs = [];
+        let inCol = false, x0 = startX;
+        const colGate = isVfx ? 0 : 1; // 角色 colAlpha[x] > 1 降沾黏
+        for (let x = startX; x < iw; x++) {
+          if (colAlpha[x] > colGate && !inCol) { inCol = true; x0 = x; }
+          else if (colAlpha[x] <= colGate && inCol) { inCol = false; segs.push([x0, x - 1]); }
+        }
+        if (inCol) segs.push([x0, iw - 1]);
+
+        // VFX 模式水平片段合併（僅合併間距 <= mergeGap 之碎塊）
+        const merged = [];
+        if (isVfx && mergeGap > 0) {
+          segs.forEach(s => {
+            if (merged.length && (s[0] - merged[merged.length - 1][1] - 1) <= mergeGap) {
+              merged[merged.length - 1][1] = s[1];
+            } else {
+              merged.push([s[0], s[1]]);
+            }
+          });
+        } else {
+          segs.forEach(s => merged.push(s));
+        }
+
+        const frames = [];
+        const pushIfValid = (start, end) => {
+          const w = end - start + 1;
+          if (w < minSize) return;
+          const f = trimFrame(d, iw, start, end, r.y0, r.y1, alphaThresh);
+          if (f.w >= minSize && f.h >= minSize) {
+            frames.push(f);
+            if (f.w > maxW) maxW = f.w;
+            if (f.h > maxH) maxH = f.h;
+          }
+        };
+        merged.forEach(([sx, ex]) => pushIfValid(sx, ex));
+        if (frames.length) { customRows.push(frames); total += frames.length; }
       });
-      entry.customFrames = frames.length ? frames : null;
-      showToast(`自動切圖完成：${frames.length} 格`);
+
+      if (customRows.length) {
+        entry.customRows = customRows;
+        entry.customFrames = null;
+        entry.rows = customRows.length;
+        entry.cols = Math.max(...customRows.map(r => r.length));
+        entry.cellW = maxW + 4;
+        entry.cellH = maxH + 4;
+        entry._normCache = {};
+        const summary = customRows.map((r, i) => `R${i}:${r.length}`).join(', ');
+        showToast(`自動切圖完成：${customRows.length} 列共 ${total} 格（${summary}）`);
+        if (document.getElementById('sprite-modal').classList.contains('open')) spSelectKey(spKey);
+      } else {
+        showToast('未偵測到有效影格，請調整去背模式與閾值');
+      }
+    }
+
+    // 離屏正規化單格快取（VFX R0~3 -> 200×200 置中；R1:3 -> 156×156 正圓；R4 -> 168×48 置中）
+    function getNormalizedVfxFrame(entry, row, col) {
+      const src = getProcessedSpriteSource(entry);
+      if (!src || !entry?.customRows?.[row]?.[col]) return null;
+      const fr = entry.customRows[row][col];
+      const param = entry.chromaKey === 'white_flood' ? (entry.floodThreshold ?? 240) : (entry.tolerance ?? 35);
+      const cacheKey = `${entry.url}|${entry.chromaKey}|${param}|${row}|${col}|${fr.x},${fr.y},${fr.w},${fr.h}`;
+      if (!entry._normCache) entry._normCache = {};
+      if (entry._normCache[cacheKey]) return entry._normCache[cacheKey];
+
+      const off = document.createElement('canvas');
+      let meta = null;
+      if (entry === VFX_REGISTRY.chunyangVfx && row === 1 && col === 3) {
+        // R1:3 原圖為 156×81 壓扁透視圓，先等比還原至 156×156 正圓畫布，才能平滑旋轉
+        off.width = 156; off.height = 156;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, 0, 0, 156, 156);
+        meta = { canvas: off, w: 156, h: 156, fr };
+      } else if (entry === VFX_REGISTRY.chunyangVfx && row === 4) {
+        // Row 4 氣燈號條統一置中於 168×48 畫布（各格垂直中心皆對齊）
+        off.width = 168; off.height = 48;
+        const dx = (168 - fr.w) / 2, dy = (48 - fr.h) / 2;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: 168, h: 48, fr, dx, dy };
+      } else {
+        // Row 0~3 特效統一放入 200×200 中心對齊畫布
+        const size = Math.max(200, fr.w, fr.h);
+        off.width = size; off.height = size;
+        const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: size, h: size, fr, dx, dy };
+      }
+      entry._normCache[cacheKey] = meta;
+      return meta;
+    }
+
+    function hasChunyangVfx() {
+      const e = VFX_REGISTRY.chunyangVfx;
+      return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
     }
 
     /* =========================================================================
@@ -998,6 +1294,10 @@
       board: [],
       dragging: null,
       vfxList: [],
+      cyFxList: [],        // 純陽專用序列 VFX（太極無極飛劍、兩儀化形連斬等）
+      cyShieldFx: null,    // 純陽生太極狀態 VFX：{ mode:'open'|'sustain'|'break', age:0 }
+      cyZhenShanHe: null,  // 純陽鎮山河落劍動畫：{ age:0, active:true }
+      screenShake: 0,      // 短暫震屏計時
       enemyHitBoxes: [],
       player: null
     };
@@ -1127,8 +1427,31 @@
         shouTurns: 0, hanTurns: 0, jiTurns: 0, undyingTurns: 0,
         channa: 0, wuxiangTurns: 0,
         jianwu: 0, jianghaiTurns: 0, jianghaiStacks: 0,
-        animState: 'idle', animTimer: 0, hurtFlash: 0, lunge: 0, evadeShift: 0
+        animState: 'idle', animTimer: 0, animElapsed: 0, animLocked: false,
+        hurtFlash: 0, lunge: 0, evadeShift: 0
       };
+    }
+
+    function setPlayerAnim(p, animName, durationSec = null, lock = false) {
+      if (!p) return;
+      if (p.animLocked && animName !== 'defeat') return;
+      const entry = getRegistryEntry(p.sect.spriteKey);
+      const animCfg = entry?.animations?.[animName];
+      p.animState = animName;
+      p.animElapsed = 0;
+      if (animName === 'defeat' || lock) {
+        p.animTimer = 0;
+        p.animLocked = true;
+        return;
+      }
+      if (durationSec !== null) {
+        p.animTimer = durationSec;
+      } else if (animCfg) {
+        const cnt = Array.isArray(animCfg.frames) && animCfg.frames.length ? animCfg.frames.length : (animCfg.count || 1);
+        p.animTimer = Math.max(0.18, cnt / Math.max(1, animCfg.fps || 8));
+      } else {
+        p.animTimer = 0.3;
+      }
     }
 
     function addLog(html) {
@@ -1223,7 +1546,7 @@
       state.baseMoveTimeLimit = sectStats.moveTimeLimit;
       state.moveTimeMods = [];
       state.player = createInitialPlayer(sect, sectStats);
-      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = [];
+      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0; clearMoveTimeout();
       syncMoveTimeLimit(true);
       combatLog = [];
@@ -1240,7 +1563,7 @@
     function backToMenu() {
       clearMoveTimeout();
       state.screen = 'menu'; state.phase = 'idle'; state.isAnimating = false; state.dragging = null;
-      state.player = null;
+      state.player = null; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0;
       state.moveTimeMods = [];
       syncMoveTimeLimit(true);
@@ -1403,7 +1726,7 @@
       const p = state.player;
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
       const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
-      state.isAnimating = true; p.animState = 'skill'; p.animTimer = 0.5; p.lunge = 1.0;
+      state.isAnimating = true; setPlayerAnim(p, 'skill', 0.6); p.lunge = 1.0;
 
       const activeComboMult = ruleOptions.activeUsesCombo ? (1 + state.lastTurnCombo * getComboStep()) : 1.0;
       const effAtk = getEffAtk();
@@ -1415,12 +1738,23 @@
         const shieldVal = Math.round(p.maxHp * 0.25);
         const refreshed = !!p.shengTaiJi;
         p.shengTaiJi = { shield: shieldVal, maxShield: shieldVal, turns: 3 };
+        // 觸發【生太極】展開特效（R0:0 → R0:1 → R0:2）
+        state.cyShieldFx = { mode: 'open', age: 0 };
         playSkillSound(); playShieldOpenSound();
-        spawnVfx('metal', w * 0.72, h * 0.58, 1.3);
         spawnFloatText(w * 0.25, h * 0.42, refreshed ? '生太極已刷新！' : `生太極 盾${shieldVal}`, '#2dd4bf', 16);
         showStageBanner(`兩儀化形(${n}氣→${mult.toFixed(1)}×) · 生太極盾${shieldVal}/3T`);
         addLog(`<span class="text-sky-300">[主動] 兩儀化形</span>：(${Math.round(effAtk)}×${n})×(1+${n}×0.5) = <b>${dmg.toLocaleString()}</b>；${refreshed ? '生太極已刷新' : '展開【生太極】'}（護盾 <b>${shieldVal}</b> / 3T）`);
-        dealDamageToEnemy(state.targetEnemyIndex, dmg, 'metal', true);
+
+        if (hasChunyangVfx()) {
+          // 對齊純陽 R2:4（大跨步平刺釋放，fps=10 約 0.36s~0.40s）後播兩儀連斬
+          await sleep(340);
+          await playChunyangLiangYiVfx(n, w, h, () => {
+            dealDamageToEnemy(state.targetEnemyIndex, dmg, 'metal', true);
+          });
+        } else {
+          spawnVfx('metal', w * 0.72, h * 0.58, 1.3);
+          dealDamageToEnemy(state.targetEnemyIndex, dmg, 'metal', true);
+        }
 
       } else if (p.sect.id === 'wanhua') {
         const marked = getAcupointEnemy();
@@ -1586,7 +1920,7 @@
       endOfTurnDecay();
       syncMoveTimeLimit(true); // 回合末時間效果消散後，立即刷新下回合轉珠上限與顯示
       state.turnCount++;
-      if (state.player.hp <= 0) { state.phase = 'defeat'; playDefeatSound(); showResult(false); }
+      if (state.player.hp <= 0) { setPlayerAnim(state.player, 'defeat'); state.phase = 'defeat'; playDefeatSound(); showResult(false); }
       else state.phase = 'idle';
       state.isAnimating = false; updateHud();
     }
@@ -1608,22 +1942,41 @@
       let didDmg = false, killed = false;
       state.enemies.forEach(e => { e.refreshedThisTurn = false; });
 
-      if (p.sect.id === 'chunyang' && tel.clearedAll30InTurn) { p.invincibleTurns = 1; flash('鎮山河！無敵1T'); addLog(`<span class="text-amber-300">[被動] 鎮山河</span>：30/30 全消，無敵 1T`); }
+      if (p.sect.id === 'chunyang' && tel.clearedAll30InTurn) {
+        p.invincibleTurns = 1;
+        state.cyZhenShanHe = { age: 0, active: true }; // 啟動落劍動畫 R1:0 -> R1:1 -> R1:2 -> R1:3 地面旋轉
+        flash('鎮山河！無敵1T');
+        addLog(`<span class="text-amber-300">[被動] 鎮山河</span>：30/30 全消，無敵 1T`);
+      }
       if (p.sect.id === 'wanhua' && tel.heartCleared && tel.comboCount >= 5) { p.chunniStacks = Math.min(5, p.chunniStacks + 1); flash(`春泥 ${p.chunniStacks}/5`); addLog(`<span class="text-purple-300">[被動] 春泥護花</span>：春泥 <b>${p.chunniStacks}/5</b>`); }
       if (p.sect.id === 'shaolin' && tel.heartCleared && tel.comboCount >= 3) { p.wuxiangTurns = 2; flash('無相訣 2T'); addLog(`<span class="text-amber-300">[被動] 無相訣</span>：減傷 30% (2T)`); }
 
-      const doHit = async (lbl, mult, elem, tid = state.targetEnemyIndex, note = '') => {
-        if (!ensureAliveTarget()) return; didDmg = true; p.animState = 'attack'; p.animTimer = 0.28; p.lunge = 1.0;
+      const doHit = async (lbl, mult, elem, tid = state.targetEnemyIndex, note = '', skipDefaultVfx = false) => {
+        if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'attack', 0.36); p.lunge = 1.0;
         const d = Math.round(effAtk * mult * comboMult), bf = state.enemies[tid]?.alive;
         dealDamageToEnemy(tid, d, elem, true); if (bf && !state.enemies[tid]?.alive) killed = true;
-        flash(lbl); spawnVfx(elem, w * 0.72, h * 0.58);
+        flash(lbl); if (!skipDefaultVfx) spawnVfx(elem, w * 0.72, h * 0.58);
         addLog(`<span class="text-[#f5d76e]">[被動] ${lbl}</span>：${Math.round(effAtk)}×${mult}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${note?' ｜'+note:''}`);
         await sleep(200);
       };
 
       if (p.sect.id === 'chunyang' && tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 10) {
         p.qi = Math.min(5, p.qi + 1);
-        await doHit('太極無極', 1.5, 'metal', state.targetEnemyIndex, `氣 ${p.qi}/5`);
+        if (hasChunyangVfx() && ensureAliveTarget()) {
+          didDmg = true;
+          const tid = state.targetEnemyIndex;
+          const d = Math.round(effAtk * 1.5 * comboMult);
+          const bf = state.enemies[tid]?.alive;
+          setPlayerAnim(p, 'attack', 0.36); p.lunge = 1.0;
+          flash('太極無極');
+          await playChunyangTaijiWujiVfx(w, h, () => {
+            dealDamageToEnemy(tid, d, 'metal', true);
+            if (bf && !state.enemies[tid]?.alive) killed = true;
+          });
+          addLog(`<span class="text-[#f5d76e]">[被動] 太極無極</span>：${Math.round(effAtk)}×1.5×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b> ｜氣 ${p.qi}/5`);
+        } else {
+          await doHit('太極無極', 1.5, 'metal', state.targetEnemyIndex, `氣 ${p.qi}/5`);
+        }
       }
 
       // 萬花：陽明指（首消非心珠 ≥ 10顆，N = min(3, floor(顆數/6))，單一目標 + 轉火0層保護）
@@ -1692,6 +2045,7 @@
       }
 
       if (!didDmg && tel.totalNonHeartOrbs > 0 && ensureAliveTarget()) {
+        setPlayerAnim(p, 'attack', 0.36); p.lunge = 1.0;
         const d = Math.round(effAtk * comboMult), b = state.enemies[state.targetEnemyIndex]?.alive;
         dealDamageToEnemy(state.targetEnemyIndex, d, p.sect.element, true); if (b && !state.enemies[state.targetEnemyIndex]?.alive) killed = true;
         spawnVfx(p.sect.element, w * 0.72, h * 0.58); addLog(`普通攻擊：${Math.round(effAtk)}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>`); await sleep(180);
@@ -1781,6 +2135,7 @@
           const absorbed = Math.round(p.shengTaiJi.shield);
           hpDmg -= p.shengTaiJi.shield;
           p.shengTaiJi = null;
+          state.cyShieldFx = { mode: 'break', age: 0 };
           playShieldBreakSound();
           spawnFloatText(w * 0.25, h * 0.40, '護盾破裂!', '#f5d76e', 19);
           notes.push(`護盾吸收${absorbed}後破碎消失`);
@@ -1793,6 +2148,8 @@
         if (p.hp <= 0 && p.undyingTurns > 0) { p.hp = 1; spawnFloatText(w * 0.25, h * 0.36, '不死!鎖1血', '#ef4444', 17); }
         p.hp = Math.max(0, p.hp);
         p.hurtFlash = 1.0; playHitSound(true);
+        if (p.hp <= 0) setPlayerAnim(p, 'defeat');
+        else setPlayerAnim(p, 'hurt', 0.30);
         spawnFloatText(w * 0.25, h * 0.50 + (hitIdx-1)*14, `-${hpDmg}`, '#fca5a5', 19);
       }
 
@@ -1831,6 +2188,7 @@
           spawnFloatText(w * 0.25, h * 0.36, `生太極期滿 +${heal}!`, '#2dd4bf', 19);
           addLog(`<span class="text-teal-300">[生太極期滿回復]</span>：剩盾 ${Math.round(p.shengTaiJi.shield)} × 4 = <b>+${heal} HP</b>`);
           p.shengTaiJi = null;
+          state.cyShieldFx = { mode: 'break', age: 0 };
         }
       }
       updateHud();
@@ -1893,6 +2251,182 @@
     function spawnVfx(element, x, y, scale = 1) {
       const info = ELEMENTS[element] || ELEMENTS.metal;
       state.vfxList.push({ x, y, color: info.color, light: info.light, age: 0, maxAge: 0.42, scale });
+    }
+
+    /* 純陽專用特效繪製助手（支援 debugBox 紅框與 R{row}:{col} 標籤） */
+    function drawVfxAtlasFrame(ctx, entry, row, col, cx, cy, drawSize, opts = {}) {
+      const meta = getNormalizedVfxFrame(entry, row, col);
+      if (!meta) return false;
+      const dw = opts.w || drawSize;
+      const dh = opts.h || (drawSize * (meta.h / meta.w));
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (opts.rotate) ctx.rotate(opts.rotate);
+      if (opts.scaleX !== undefined || opts.scaleY !== undefined) {
+        ctx.scale(opts.scaleX ?? 1, opts.scaleY ?? 1);
+      }
+      if (opts.alpha !== undefined) ctx.globalAlpha *= opts.alpha;
+      if (opts.filter) ctx.filter = opts.filter;
+      ctx.drawImage(meta.canvas, -dw / 2, -dh / 2, dw, dh);
+      if (entry.debugBox) {
+        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(-dw / 2, -dh / 2, dw, dh);
+        ctx.fillStyle = 'rgba(0,0,0,0.72)';
+        const lbl = `R${row}:${col}`;
+        ctx.font = 'bold 9px monospace';
+        const tw = ctx.measureText(lbl).width + 4;
+        ctx.fillRect(-dw / 2, -dh / 2, tw, 11);
+        ctx.fillStyle = '#fde047';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(lbl, -dw / 2 + 2, -dh / 2 + 1);
+      }
+      ctx.restore();
+      return true;
+    }
+
+    // 太極無極（Row 2）：聚氣環 R2:0 → 起飛弧 R2:1 → 飛馳劍氣 R2:2 → 星芒 R2:3 → 刺爆 R2:4 → 碎光 R2:5
+    async function playChunyangTaijiWujiVfx(w, h, onImpact) {
+      const px = w * 0.25 + 28, py = h * 0.9 - 44;
+      const tx = w * 0.73, ty = h * 0.9 - 44;
+
+      state.cyFxList.push({ type: 'frame', row: 2, col: 0, x: px, y: py, size: 84, age: 0, maxAge: 0.11, alpha: 0.95 });
+      await sleep(80);
+      state.cyFxList.push({ type: 'frame', row: 2, col: 1, x: px + 8, y: py, size: 92, age: 0, maxAge: 0.10, alpha: 0.95 });
+      await sleep(70);
+
+      // 發射 R2:2（橫向朝右，不翻轉），240ms 線性補間飛至目標敵人
+      state.cyFxList.push({ type: 'proj', row: 2, col: 2, x0: px, y0: py, x1: tx, y1: ty, size: 118, age: 0, maxAge: 0.24 });
+      await sleep(240);
+
+      // 抵達敵人瞬間觸發傷害與命中三段爆光
+      if (typeof onImpact === 'function') onImpact();
+      state.cyFxList.push({ type: 'frame', row: 2, col: 3, x: tx, y: ty, size: 116, age: 0, maxAge: 0.09, alpha: 1 });
+      await sleep(70);
+      state.cyFxList.push({ type: 'frame', row: 2, col: 4, x: tx, y: ty, size: 126, age: 0, maxAge: 0.11, alpha: 1 });
+      await sleep(80);
+      state.cyFxList.push({ type: 'frame', row: 2, col: 5, x: tx, y: ty, size: 132, age: 0, maxAge: 0.14, alpha: 0.95, scaleFrom: 0.95, scaleTo: 1.18, fadeOut: true });
+      await sleep(100);
+    }
+
+    // 兩儀化形（Row 3）：依消耗氣量 N（3~5）連斬 + 誇張終結 R3:4（配合震屏）+ 煙塵 R3:5
+    // 數值維持單次 dealDamageToEnemy 不變（於終結命中瞬間執行）
+    async function playChunyangLiangYiVfx(n, w, h, onFinisherHit) {
+      const tx = w * 0.73, ty = h * 0.9 - 46;
+      const clampedN = Math.max(1, Math.min(5, Number(n) || 3));
+      const preCols = [];
+      // 3氣: R3:0,1 -> 4 -> 5 | 4氣: R3:0,1,2 -> 4 -> 5 | 5氣: R3:0,1,2,3 -> 4 -> 5 | 1~2氣: R3:0..(n-2) -> 4 -> 5
+      const preCount = Math.max(0, Math.min(4, clampedN - 1));
+      for (let i = 0; i < preCount; i++) preCols.push(i);
+
+      for (let i = 0; i < preCols.length; i++) {
+        const ox = (Math.random() - 0.5) * 24;
+        const oy = (Math.random() - 0.5) * 24;
+        state.cyFxList.push({
+          type: 'frame', row: 3, col: preCols[i],
+          x: tx + ox, y: ty + oy, size: 118,
+          age: 0, maxAge: 0.13, alpha: 1,
+          scaleFrom: 0.92, scaleTo: 1.08, fadeOut: true
+        });
+        playHitSound(false);
+        await sleep(100);
+      }
+
+      // 誇張終結技 R3:4 + 短暫震屏 + 實際單次結算傷害
+      const finScale = clampedN >= 5 ? 1.35 : 1.28;
+      state.screenShake = 0.22;
+      if (typeof onFinisherHit === 'function') onFinisherHit();
+      state.cyFxList.push({
+        type: 'frame', row: 3, col: 4,
+        x: tx, y: ty, size: 132 * finScale,
+        age: 0, maxAge: 0.20, alpha: 1,
+        scaleFrom: 0.85, scaleTo: 1.06, fadeOut: false
+      });
+      await sleep(190);
+
+      // 煙塵消散 R3:5
+      state.cyFxList.push({
+        type: 'frame', row: 3, col: 5,
+        x: tx, y: ty, size: 146,
+        age: 0, maxAge: 0.18, alpha: 0.92,
+        scaleFrom: 0.95, scaleTo: 1.22, fadeOut: true
+      });
+      await sleep(150);
+    }
+
+    // 繪製純陽【鎮山河】（腳下圖層：落劍 R1:0 -> 插地 R1:1 -> 漣漪 R1:2 -> 旋轉正圓太極 R1:3 + 呼吸雲氣 R1:4/5）
+    function drawChunyangZhenShanHeGround(ctx, vfxEntry, px, py, t, dt, invincibleActive) {
+      let fx = state.cyZhenShanHe;
+      if (!fx && invincibleActive) { fx = state.cyZhenShanHe = { age: 1.0, active: true }; }
+      if (!fx) return;
+      if (!invincibleActive && fx.age > 0.65) { state.cyZhenShanHe = null; return; }
+      fx.age += dt;
+
+      // 1. 落劍進場階段（0 ~ 0.44s）
+      if (fx.age < 0.18) {
+        const pr = fx.age / 0.18;
+        const dropY = (py - 148) + pr * 102;
+        drawVfxAtlasFrame(ctx, vfxEntry, 1, 0, px, dropY, 96, { alpha: 0.96 });
+      } else if (fx.age < 0.30) {
+        drawVfxAtlasFrame(ctx, vfxEntry, 1, 1, px, py - 42, 108, { alpha: 0.96 });
+      } else if (fx.age < 0.44) {
+        drawVfxAtlasFrame(ctx, vfxEntry, 1, 2, px, py - 38, 118, { alpha: 0.92 });
+      }
+
+      // 2. 腳下持續旋轉透視太極陣（R1:3 已還原至 156×156 正圓，必須先 scale 再 rotate！）
+      if (invincibleActive || fx.age >= 0.26) {
+        const fade = invincibleActive ? 1.0 : Math.max(0, 1 - (fx.age - 0.5) / 0.25);
+        ctx.save();
+        ctx.translate(px, py - 4);
+        ctx.scale(1, 0.52);
+        ctx.rotate(t * 0.6);
+        drawVfxAtlasFrame(ctx, vfxEntry, 1, 3, 0, 0, 114, { alpha: 0.88 * fade });
+        ctx.restore();
+
+        // 低透明度不旋轉水墨雲氣呼吸（R1:4 / R1:5 交替微閃）
+        const cloudCol = (Math.sin(t * 2.4) > 0) ? 4 : 5;
+        const cloudAlpha = (0.28 + 0.14 * Math.sin(t * 3.8)) * fade;
+        drawVfxAtlasFrame(ctx, vfxEntry, 1, cloudCol, px, py - 24, 126, { alpha: cloudAlpha });
+      }
+    }
+
+    // 繪製純陽【生太極】（人物上層球形護盾：展開 R0:0->1->2；持續循環 R0:2~5；破裂/過期 R0:5->0 放大淡出）
+    function drawChunyangShengTaiJiShield(ctx, vfxEntry, px, py, playerDrawH, t, dt, hasShield) {
+      const cy = py - playerDrawH * 0.48;
+      const baseSize = Math.max(106, playerDrawH * 1.24);
+      let fx = state.cyShieldFx;
+
+      if (hasShield && (!fx || fx.mode === 'break')) {
+        fx = state.cyShieldFx = { mode: 'sustain', age: 0 };
+      }
+      if (!fx) return;
+      fx.age += dt;
+
+      if (fx.mode === 'open') {
+        const idx = Math.floor(fx.age / 0.08);
+        if (idx <= 2) {
+          drawVfxAtlasFrame(ctx, vfxEntry, 0, idx, px, cy, baseSize * (0.88 + idx * 0.06), { alpha: 0.82 });
+          return;
+        }
+        fx.mode = 'sustain'; fx.age = 0;
+      }
+
+      if (fx.mode === 'sustain') {
+        if (!hasShield) { state.cyShieldFx = null; return; }
+        const seq = [2, 3, 4, 5];
+        const col = seq[Math.floor(fx.age * 4.5) % seq.length];
+        const breath = 1 + 0.03 * Math.sin(t * 3.2);
+        drawVfxAtlasFrame(ctx, vfxEntry, 0, col, px, cy, baseSize * breath, { alpha: 0.76 });
+      } else if (fx.mode === 'break') {
+        const dur = 0.34;
+        if (fx.age >= dur) { state.cyShieldFx = null; return; }
+        const pr = fx.age / dur;
+        const col = pr < 0.5 ? 5 : 0;
+        drawVfxAtlasFrame(ctx, vfxEntry, 0, col, px, cy, baseSize * (1.0 + pr * 0.38), { alpha: 0.85 * (1 - pr) });
+      }
     }
 
     /* =========================================================================
@@ -1986,24 +2520,121 @@
       ctx.restore();
     }
 
+    function drawDebugLabel(ctx, text, x, y) {
+      ctx.save();
+      ctx.font = 'bold 10px monospace';
+      const tw = ctx.measureText(text).width + 6;
+      ctx.fillStyle = 'rgba(0,0,0,0.78)';
+      ctx.fillRect(x, y, tw, 13);
+      ctx.fillStyle = '#fde047';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(text, x + 3, y + 1);
+      ctx.restore();
+    }
+
+    function drawAnchorCrosshair(ctx) {
+      ctx.save();
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-8, 0); ctx.lineTo(8, 0);
+      ctx.moveTo(0, -8); ctx.lineTo(0, 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function resolveAnimSequence(anim, rowLength) {
+      if (rowLength <= 0) return [0];
+      if (Array.isArray(anim.frames) && anim.frames.length) {
+        const filtered = anim.frames.map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < rowLength);
+        if (filtered.length) return filtered;
+      }
+      const start = Math.max(0, Math.min(rowLength - 1, anim.startCol || 0));
+      const cnt = Math.max(1, Math.min(rowLength - start, anim.count || rowLength));
+      const seq = [];
+      for (let i = 0; i < cnt; i++) seq.push(start + i);
+      return seq.length ? seq : [0];
+    }
+
     function drawCharacter(ctx, x, y, scale, opt) {
       const entry = getRegistryEntry(opt.spriteKey), src = getProcessedSpriteSource(entry);
       ctx.save(); ctx.translate(x, y);
       if (src) {
-        const anim = entry.animations?.[opt.animState || 'idle'] || { row: 0, startCol: 0, count: 1, fps: 6 };
-        if (entry.flipX ^ opt.flipX) ctx.scale(-1, 1);
-        if (opt.hurtFlash > 0) ctx.filter = 'brightness(2.2)';
+        const animKey = opt.animState || 'idle';
+        const anim = entry.animations?.[animKey] || entry.animations?.idle || { row: 0, startCol: 0, count: 1, fps: 6, loop: true };
+        const fps = Math.max(0.5, anim.fps || 6);
+        const elapsed = (opt.animElapsed !== undefined && opt.animElapsed !== null) ? opt.animElapsed : opt.time;
+        const flipSign = (entry.flipX ^ opt.flipX) ? -1 : 1;
         const dh = 92 * scale * (entry.scale || 1);
-        if (entry.customFrames?.length) {
-          const fr = entry.customFrames[Math.floor(opt.time * (anim.fps || 6)) % entry.customFrames.length];
-          ctx.drawImage(src, fr.x, fr.y, fr.w, fr.h, -(dh*(fr.w/fr.h))/2, -dh, dh*(fr.w/fr.h), dh);
-        } else {
-          const cols = Math.max(1, entry.cols || 1), rows = Math.max(1, entry.rows || 1);
-          const col = (anim.startCol + (Math.floor(opt.time * (anim.fps || 6)) % Math.max(1, anim.count || 1))) % cols;
-          const row = Math.min(rows - 1, anim.row || 0), fw = src.width / cols, fh = src.height / rows, dw = dh * (fw / fh);
-          ctx.drawImage(src, col * fw, row * fh, fw, fh, -dw / 2, -dh, dw, dh);
-          if (entry.debugBox) { ctx.strokeStyle = '#ef4444'; ctx.strokeRect(-dw/2, -dh, dw, dh); }
+
+        ctx.save();
+        if (flipSign === -1) ctx.scale(-1, 1);
+        if (opt.hurtFlash > 0) ctx.filter = 'brightness(2.2)';
+
+        if (entry.customRows?.length) {
+          const rowIdx = Math.max(0, Math.min(entry.customRows.length - 1, anim.row || 0));
+          const rowFrames = entry.customRows[rowIdx] || [];
+          if (rowFrames.length) {
+            const seq = resolveAnimSequence(anim, rowFrames.length);
+            const rawIdx = Math.floor(elapsed * fps);
+            const seqIdx = (anim.loop === false) ? Math.min(seq.length - 1, Math.max(0, rawIdx)) : (rawIdx % seq.length);
+            const colIdx = seq[seqIdx];
+            const fr = rowFrames[colIdx];
+            // 統一以 cellH 換算縮放比例，避免戰敗躺平（高度較矮）被異常拉大
+            const cellH = entry.cellH || fr.h;
+            const cellW = entry.cellW || fr.w;
+            const unitScale = dh / cellH;
+            const drawW = fr.w * unitScale;
+            const drawH = fr.h * unitScale;
+            // 錨點固定底部中心（anchorX=0.5, anchorY=1.0），貼齊地面基準線 y=0
+            ctx.drawImage(src, fr.x, fr.y, fr.w, fr.h, -drawW / 2, -drawH, drawW, drawH);
+            ctx.filter = 'none';
+            if (entry.debugBox) {
+              const uW = cellW * unitScale;
+              ctx.save();
+              ctx.setLineDash([3, 3]);
+              ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(-uW / 2, -dh, uW, dh);
+              ctx.restore();
+              ctx.strokeStyle = '#ef4444';
+              ctx.lineWidth = 1.4;
+              ctx.strokeRect(-drawW / 2, -drawH, drawW, drawH);
+            }
+            ctx.restore();
+            if (entry.debugBox) {
+              drawDebugLabel(ctx, `R${rowIdx}:${colIdx}`, -drawW / 2, -drawH);
+              drawAnchorCrosshair(ctx);
+            }
+            ctx.restore(); return;
+          }
         }
+
+        if (entry.customFrames?.length) {
+          const frIdx = Math.floor(elapsed * fps) % entry.customFrames.length;
+          const fr = entry.customFrames[frIdx];
+          const dw = dh * (fr.w / fr.h);
+          ctx.drawImage(src, fr.x, fr.y, fr.w, fr.h, -dw / 2, -dh, dw, dh);
+          ctx.filter = 'none';
+          if (entry.debugBox) { ctx.strokeStyle = '#ef4444'; ctx.strokeRect(-dw / 2, -dh, dw, dh); }
+          ctx.restore();
+          if (entry.debugBox) { drawDebugLabel(ctx, `F:${frIdx}`, -dw / 2, -dh); drawAnchorCrosshair(ctx); }
+          ctx.restore(); return;
+        }
+
+        const cols = Math.max(1, entry.cols || 1), rows = Math.max(1, entry.rows || 1);
+        const row = Math.min(rows - 1, anim.row || 0);
+        const seq = resolveAnimSequence(anim, cols);
+        const rawIdx = Math.floor(elapsed * fps);
+        const seqIdx = (anim.loop === false) ? Math.min(seq.length - 1, Math.max(0, rawIdx)) : (rawIdx % seq.length);
+        const col = seq[seqIdx];
+        const fw = src.width / cols, fh = src.height / rows, dw = dh * (fw / fh);
+        ctx.drawImage(src, col * fw, row * fh, fw, fh, -dw / 2, -dh, dw, dh);
+        ctx.filter = 'none';
+        if (entry.debugBox) { ctx.strokeStyle = '#ef4444'; ctx.strokeRect(-dw / 2, -dh, dw, dh); }
+        ctx.restore();
+        if (entry.debugBox) { drawDebugLabel(ctx, `R${row}:${col}`, -dw / 2, -dh); drawAnchorCrosshair(ctx); }
         ctx.restore(); return;
       }
       ctx.scale(scale * (opt.flipX ? -1 : 1), scale);
@@ -2056,7 +2687,22 @@
           p.hurtFlash = Math.max(0, p.hurtFlash - dt * 3.5);
           p.lunge = Math.max(0, p.lunge - dt * 4.5);
           p.evadeShift = Math.max(0, p.evadeShift - dt * 4.0);
-          if (p.animTimer > 0) { p.animTimer -= dt; if (p.animTimer <= 0) p.animState = 'idle'; }
+          p.animElapsed = (p.animElapsed || 0) + dt;
+          if (p.animState !== 'defeat' && p.animTimer > 0) {
+            p.animTimer -= dt;
+            if (p.animTimer <= 0) { p.animState = 'idle'; p.animElapsed = 0; }
+          }
+
+          // 短暫震屏偏移（兩儀化形終結技等）
+          let shakeX = 0, shakeY = 0;
+          if (state.screenShake > 0) {
+            state.screenShake = Math.max(0, state.screenShake - dt);
+            const mag = 6 * (state.screenShake / 0.22);
+            shakeX = (Math.random() - 0.5) * mag * 2;
+            shakeY = (Math.random() - 0.5) * mag * 2;
+          }
+          battleCtx.save();
+          battleCtx.translate(shakeX, shakeY);
 
           state.enemyHitBoxes = [];
           const standby = state.enemies.map((e, i) => ({ e, i })).filter(x => x.e.alive && x.i !== state.targetEnemyIndex);
@@ -2069,18 +2715,44 @@
           });
 
           const px = w * 0.25 + p.lunge * 44 - p.evadeShift * 26, py = h * 0.9;
-          if (p.shengTaiJi && p.shengTaiJi.shield > 0) drawTaijiAura(battleCtx, px, py, t);
+          const cyVfx = (p.sect.id === 'chunyang') ? hasChunyangVfx() : null;
+          const playerEntry = getRegistryEntry(p.sect.spriteKey);
+          const playerHasSprite = !!getProcessedSpriteSource(playerEntry);
+          const playerDrawH = playerHasSprite ? (92 * 0.98 * (playerEntry.scale || 1)) : 80;
+
+          // 【腳下圖層】鎮山河落劍＋透視正圓旋轉太極陣；無圖集時維持原 drawTaijiAura fallback
+          if (cyVfx && (p.invincibleTurns > 0 || state.cyZhenShanHe)) {
+            drawChunyangZhenShanHeGround(battleCtx, cyVfx, px, py, t, dt, p.invincibleTurns > 0);
+          } else if (!cyVfx && p.shengTaiJi && p.shengTaiJi.shield > 0) {
+            drawTaijiAura(battleCtx, px, py, t);
+          } else if (!cyVfx && p.invincibleTurns > 0) {
+            drawTaijiAura(battleCtx, px, py, t);
+          }
 
           drawCharacter(battleCtx, px, py, 0.98, {
             spriteKey: p.sect.spriteKey, primary: p.sect.primaryColor, secondary: p.sect.secondaryColor, accent: p.sect.accentColor,
-            animState: p.animState, time: t, hurtFlash: p.hurtFlash
+            animState: p.animState, animElapsed: p.animElapsed, time: t, hurtFlash: p.hurtFlash
           });
 
+          // 【人物上層】生太極球形護盾特效（R0:0~5，含展開 / 呼吸循環 / 破裂淡出）
+          if (cyVfx && ((p.shengTaiJi && p.shengTaiJi.shield > 0) || state.cyShieldFx)) {
+            drawChunyangShengTaiJiShield(battleCtx, cyVfx, px, py, playerDrawH, t, dt, !!(p.shengTaiJi && p.shengTaiJi.shield > 0));
+          }
+
+          // 【純陽頭頂氣燈號】動態依角色繪製高度定位，避免壓到道髻
           if (p.sect.id === 'chunyang') {
-            for (let i = 0; i < 5; i++) {
-              const lx = px - 24 + i * 12, ly = py - 88;
-              battleCtx.fillStyle = i < p.qi ? '#38bdf8' : 'rgba(255,255,255,0.2)';
-              battleCtx.beginPath(); battleCtx.arc(lx, ly, i < p.qi ? 4.2 : 3.2, 0, Math.PI * 2); battleCtx.fill();
+            const qiIdx = Math.max(0, Math.min(5, p.qi));
+            const qiY = py - playerDrawH - (playerHasSprite ? 10 : 8);
+            if (cyVfx) {
+              const pulse = qiIdx === 5 ? (0.9 + 0.1 * Math.sin(t * 7)) : 1.0;
+              const filterStr = qiIdx === 5 ? `brightness(${(1.06 + 0.14 * Math.sin(t * 7)).toFixed(2)})` : null;
+              drawVfxAtlasFrame(battleCtx, cyVfx, 4, qiIdx, px, qiY, 84, { alpha: pulse, filter: filterStr });
+            } else {
+              for (let i = 0; i < 5; i++) {
+                const lx = px - 24 + i * 12;
+                battleCtx.fillStyle = i < p.qi ? '#38bdf8' : 'rgba(255,255,255,0.2)';
+                battleCtx.beginPath(); battleCtx.arc(lx, qiY, i < p.qi ? 4.2 : 3.2, 0, Math.PI * 2); battleCtx.fill();
+              }
             }
           }
           if (p.sect.id === 'qixiu' && p.jianwu > 0) {
@@ -2114,6 +2786,7 @@
               battleCtx.fillText(`${tg.acupointTurns}T`, tx, baseY - 8);
             }
           }
+          battleCtx.restore();
         }
 
         const vw = vfxCanvas.clientWidth, vh = vfxCanvas.clientHeight;
@@ -2128,6 +2801,27 @@
             vfxCtx.strokeStyle = v.color; vfxCtx.lineWidth = 5 * (1 - pr);
             vfxCtx.beginPath(); vfxCtx.moveTo(-34*v.scale, -26*v.scale); vfxCtx.lineTo(34*v.scale, 26*v.scale); vfxCtx.stroke();
             vfxCtx.restore();
+          }
+          // 純陽序列 VFX（太極無極飛劍 & 兩儀化形連斬）
+          const cyVfxTop = hasChunyangVfx();
+          if (cyVfxTop && state.cyFxList.length) {
+            for (let i = state.cyFxList.length - 1; i >= 0; i--) {
+              const fx = state.cyFxList[i];
+              fx.age += dt;
+              const pr = Math.min(1, fx.age / fx.maxAge);
+              if (pr >= 1) { state.cyFxList.splice(i, 1); continue; }
+              if (fx.type === 'proj') {
+                const x = fx.x0 + (fx.x1 - fx.x0) * pr;
+                const y = fx.y0 + (fx.y1 - fx.y0) * pr;
+                drawVfxAtlasFrame(vfxCtx, cyVfxTop, fx.row, fx.col, x, y, fx.size, { alpha: 0.98 });
+              } else {
+                const s = (fx.scaleFrom ?? 1) + ((fx.scaleTo ?? 1) - (fx.scaleFrom ?? 1)) * pr;
+                const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
+                drawVfxAtlasFrame(vfxCtx, cyVfxTop, fx.row, fx.col, fx.x, fx.y, fx.size * s, { alpha: a });
+              }
+            }
+          } else if (!cyVfxTop && state.cyFxList.length) {
+            state.cyFxList = [];
           }
         }
 
@@ -2280,7 +2974,7 @@
 
     // QA 測試抽屜
     function openQaDrawer() { document.getElementById('qa-modal').classList.add('open'); }
-    function qaFullHp() { if (!state.player) return; state.player.hp = state.player.maxHp; updateHud(); showToast('已補滿血量'); }
+    function qaFullHp() { if (!state.player) return; state.player.hp = state.player.maxHp; state.player.animLocked = false; state.player.animState = 'idle'; state.player.animElapsed = 0; updateHud(); showToast('已補滿血量'); }
     async function qaNextWave() { if (state.screen !== 'battle') return; closeModal('qa-modal'); state.enemies.forEach(e => { e.hp = 0; e.alive = false; }); await handleWaveCleared(); }
     function qaClearEnemyStatuses() { state.enemies.forEach(e => { e.acupoint = 0; e.acupointTurns = 0; e.atkDownStacks = 0; e.atkDownTurns = 0; e.stunTurns = 0; }); updateHud(); showToast('已清除敵人狀態'); }
     function qaSetEnemies1Hp() { state.enemies.forEach(e => { if (e.alive) e.hp = 1; }); updateHud(); showToast('已強制存活敵人剩 1 HP'); }
@@ -2440,6 +3134,11 @@
 
     // 精靈圖管理
     let spKey = 'sect_chunyang';
+    let spPreviewAnim = 'idle';
+    let spPreviewRow = 0;
+    let spPreviewStartTime = performance.now() / 1000;
+    const SP_ANIM_KEYS = ['idle', 'attack', 'skill', 'hurt', 'defeat'];
+
     function openSpriteManager() {
       const sel = document.getElementById('sp-key-select'); sel.innerHTML = '';
       Object.keys(SPRITE_REGISTRY).forEach(k => sel.innerHTML += `<option value="${k}">[角色] ${SPRITE_REGISTRY[k].label}</option>`);
@@ -2447,32 +3146,148 @@
       sel.value = spKey; document.getElementById('sprite-modal').classList.add('open');
       resizeCanvasToParent(document.getElementById('sp-preview-canvas')); spSelectKey(spKey);
     }
+
+    function spSyncToleranceUi(e) {
+      const lbl = document.getElementById('sp-tol-label');
+      const slider = document.getElementById('sp-tol');
+      if (!lbl || !slider || !e) return;
+      if (e.chromaKey === 'white_flood') {
+        const val = e.floodThreshold ?? 240;
+        slider.min = 200; slider.max = 252; slider.value = val;
+        lbl.innerHTML = `白底閾值 (<span id="sp-tol-val">${val}</span>)`;
+      } else {
+        const val = e.tolerance ?? 35;
+        slider.min = 0; slider.max = 120; slider.value = val;
+        lbl.innerHTML = `容忍度 (<span id="sp-tol-val">${val}</span>)`;
+      }
+    }
+
+    function spUpdateTolerance(val) {
+      const e = getRegistryEntry(spKey); if (!e) return;
+      if (e.chromaKey === 'white_flood') e.floodThreshold = val;
+      else e.tolerance = val;
+      const tv = document.getElementById('sp-tol-val'); if (tv) tv.textContent = val;
+      invalidateEntryCaches(e);
+    }
+
+    function spSetPreviewAnim(a) { spPreviewAnim = a; spPreviewStartTime = performance.now() / 1000; spRenderPreviewControls(); }
+    function spSetPreviewRow(r)  { spPreviewRow = r;  spPreviewStartTime = performance.now() / 1000; spRenderPreviewControls(); }
+
+    function spRenderPreviewControls() {
+      const wrap = document.getElementById('sp-preview-controls');
+      const e = getRegistryEntry(spKey);
+      if (!wrap || !e) return;
+      if (e.sliceMode === 'vfx' && e.customRows?.length) {
+        wrap.innerHTML = e.customRows.map((_, ri) =>
+          `<button onclick="spSetPreviewRow(${ri})" class="px-2 py-0.5 rounded text-[10px] font-bold border ${spPreviewRow === ri ? 'border-[#f5d76e] bg-[#2c2519] text-[#f5d76e]' : 'border-white/15 bg-[#151a22] text-[#cbbfa6]'}">R${ri}</button>`
+        ).join('');
+      } else {
+        wrap.innerHTML = SP_ANIM_KEYS.map(a =>
+          `<button onclick="spSetPreviewAnim('${a}')" class="px-2 py-0.5 rounded text-[10px] font-bold border ${spPreviewAnim === a ? 'border-[#f5d76e] bg-[#2c2519] text-[#f5d76e]' : 'border-white/15 bg-[#151a22] text-[#cbbfa6]'}">${a}</button>`
+        ).join('');
+      }
+    }
+
+    function spUpdateAnimProp(a, prop, rawVal) {
+      const e = getRegistryEntry(spKey); if (!e) return;
+      if (!e.animations[a]) e.animations[a] = { row: 0, startCol: 0, count: 1, fps: 6, loop: a === 'idle' };
+      if (prop === 'frames') {
+        const parsed = String(rawVal).split(',').map(s => s.trim()).filter(Boolean).map(Number).filter(n => Number.isInteger(n) && n >= 0);
+        e.animations[a].frames = parsed.length ? parsed : null;
+      } else if (prop === 'loop') {
+        e.animations[a].loop = !!rawVal;
+      } else {
+        e.animations[a][prop] = Number(rawVal);
+      }
+      spPreviewStartTime = performance.now() / 1000;
+    }
+
     function spSelectKey(k) {
       spKey = k; const e = getRegistryEntry(k); if (!e) return;
-      document.getElementById('sp-url').value = e.url||''; document.getElementById('sp-chroma').value = e.chromaKey||'none';
-      document.getElementById('sp-tol').value = e.tolerance??35; document.getElementById('sp-tol-val').textContent = e.tolerance??35;
-      document.getElementById('sp-cols').value = e.cols||4; document.getElementById('sp-rows').value = e.rows||4;
-      document.getElementById('sp-scale').value = e.scale||1; document.getElementById('sp-flip').checked = !!e.flipX; document.getElementById('sp-debug').checked = !!e.debugBox;
-      document.getElementById('sp-anim-fields').innerHTML = ['idle','attack','skill','hurt'].map(a => {
-        const x = e.animations[a] || { row:0, startCol:0, count:1, fps:6 };
-        return `<div class="bg-[#12161e] p-1.5 rounded border border-white/5"><div class="text-[9px] text-[#f5d76e] font-bold uppercase mb-0.5">${a}</div><div class="grid grid-cols-4 gap-1 text-[10px]"><input type="number" value="${x.row}" onchange="getRegistryEntry(spKey).animations.${a}.row=Number(this.value)" class="rounded bg-[#0d1117] px-1 text-center"/><input type="number" value="${x.startCol}" onchange="getRegistryEntry(spKey).animations.${a}.startCol=Number(this.value)" class="rounded bg-[#0d1117] px-1 text-center"/><input type="number" value="${x.count}" onchange="getRegistryEntry(spKey).animations.${a}.count=Number(this.value)" class="rounded bg-[#0d1117] px-1 text-center"/><input type="number" value="${x.fps}" onchange="getRegistryEntry(spKey).animations.${a}.fps=Number(this.value)" class="rounded bg-[#0d1117] px-1 text-center"/></div></div>`;
+      spPreviewAnim = 'idle'; spPreviewRow = 0; spPreviewStartTime = performance.now() / 1000;
+      document.getElementById('sp-url').value = e.url || '';
+      document.getElementById('sp-chroma').value = e.chromaKey || 'none';
+      spSyncToleranceUi(e);
+      document.getElementById('sp-cols').value = e.cols || 4;
+      document.getElementById('sp-rows').value = e.rows || 4;
+      document.getElementById('sp-scale').value = e.scale || 1;
+      document.getElementById('sp-flip').checked = !!e.flipX;
+      document.getElementById('sp-debug').checked = !!e.debugBox;
+      spRenderPreviewControls();
+
+      document.getElementById('sp-anim-fields').innerHTML = SP_ANIM_KEYS.map(a => {
+        const x = e.animations[a] || { row: 0, startCol: 0, count: 1, fps: 6, loop: a === 'idle' };
+        const framesStr = Array.isArray(x.frames) ? x.frames.join(',') : '';
+        return `<div class="bg-[#12161e] p-1.5 rounded border border-white/5">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="text-[9px] text-[#f5d76e] font-bold uppercase">${a}</span>
+            <label class="text-[8px] text-[#cbbfa6] flex items-center gap-0.5 cursor-pointer"><input type="checkbox" ${x.loop !== false ? 'checked' : ''} onchange="spUpdateAnimProp('${a}','loop',this.checked)" class="accent-[#d4af37]"/>loop</label>
+          </div>
+          <div class="grid grid-cols-4 gap-1 text-[9px]" title="row / startCol / count / fps">
+            <input type="number" title="row" value="${x.row}" onchange="spUpdateAnimProp('${a}','row',this.value)" class="rounded bg-[#0d1117] px-1 text-center"/>
+            <input type="number" title="startCol" value="${x.startCol}" onchange="spUpdateAnimProp('${a}','startCol',this.value)" class="rounded bg-[#0d1117] px-1 text-center"/>
+            <input type="number" title="count" value="${x.count}" onchange="spUpdateAnimProp('${a}','count',this.value)" class="rounded bg-[#0d1117] px-1 text-center"/>
+            <input type="number" title="fps" value="${x.fps}" onchange="spUpdateAnimProp('${a}','fps',this.value)" class="rounded bg-[#0d1117] px-1 text-center"/>
+          </div>
+          <input type="text" placeholder="frames 例: 0,2,3" value="${framesStr}" onchange="spUpdateAnimProp('${a}','frames',this.value)" class="mt-1 w-full rounded bg-[#0d1117] px-1 py-0.5 text-[9px] text-[#93c5fd] placeholder:text-white/25"/>
+        </div>`;
       }).join('');
     }
-    function spUpdateField(f, v) { const e = getRegistryEntry(spKey); if (!e) return; e[f] = v; if (f==='tolerance') document.getElementById('sp-tol-val').textContent=v; if (f==='url') loadSpriteImage(e); if (f==='chromaKey'||f==='tolerance') e._processedCanvas=null; }
+    function spUpdateField(f, v) {
+      const e = getRegistryEntry(spKey); if (!e) return;
+      e[f] = v;
+      if (f === 'url') loadSpriteImage(e, false);
+      if (f === 'chromaKey') { invalidateEntryCaches(e); spSyncToleranceUi(e); }
+    }
     function spAutoSlice() { autoSliceSpriteSheet(getRegistryEntry(spKey)); }
-    function spUploadFile(ev) { const f=ev.target.files?.[0]; if (!f) return; const u=URL.createObjectURL(f); document.getElementById('sp-url').value=u; spUpdateField('url', u); showToast('已載入 PNG'); }
-    function spClearImage() { document.getElementById('sp-url').value=''; spUpdateField('url',''); getRegistryEntry(spKey).customFrames=null; showToast('已還原向量圖'); }
+    function spUploadFile(ev) {
+      const f = ev.target.files?.[0]; if (!f) return;
+      const u = URL.createObjectURL(f);
+      document.getElementById('sp-url').value = u;
+      spUpdateField('url', u);
+      showToast('已載入 PNG');
+    }
+    function spClearImage() {
+      const e = getRegistryEntry(spKey); if (!e) return;
+      document.getElementById('sp-url').value = '';
+      spUpdateField('url', '');
+      e.customFrames = null; e.customRows = null; e.cellW = null; e.cellH = null; e.expectedSize = null;
+      invalidateEntryCaches(e);
+      showToast('已還原向量圖');
+    }
     function spCopyJson() {
       copyTextToClipboard(JSON.stringify({ SPRITE_REGISTRY, VFX_REGISTRY }, (k, v) => k.startsWith('_') ? undefined : v, 2), '已複製 JSON');
     }
     function renderSpritePreview(t) {
-      const cv=document.getElementById('sp-preview-canvas'); if (!cv) return;
-      const ctx=cv.getContext('2d'), w=cv.clientWidth, h=cv.clientHeight; if (!w||!h) return;
-      ctx.clearRect(0,0,w,h); const s=SECTS.find(x=>x.spriteKey===spKey);
-      drawCharacter(ctx, w/2, h*0.85, 1.15, { spriteKey:spKey, primary:s?.primaryColor||'#ef4444', secondary:s?.secondaryColor||'#1e222a', accent:s?.accentColor||'#f5d76e', time:t });
+      const cv = document.getElementById('sp-preview-canvas'); if (!cv) return;
+      const ctx = cv.getContext('2d'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      ctx.clearRect(0, 0, w, h);
+      const e = getRegistryEntry(spKey);
+      const elapsed = Math.max(0, t - spPreviewStartTime);
+      // VFX 圖集預覽：顯示選取列逐格播放與紅框編號
+      if (e && e.sliceMode === 'vfx' && e.customRows?.length && getProcessedSpriteSource(e)) {
+        const ri = Math.max(0, Math.min(e.customRows.length - 1, spPreviewRow));
+        const rowLen = e.customRows[ri].length;
+        const ci = Math.floor(elapsed * 4.5) % rowLen;
+        drawVfxAtlasFrame(ctx, e, ri, ci, w / 2, h / 2, Math.min(w, h) * 0.72);
+        return;
+      }
+      // 角色預覽：畫出底部基準線方便確認腳底不飄移
+      ctx.strokeStyle = 'rgba(212,175,55,0.35)';
+      ctx.beginPath(); ctx.moveTo(16, h * 0.85); ctx.lineTo(w - 16, h * 0.85); ctx.stroke();
+      const s = SECTS.find(x => x.spriteKey === spKey);
+      drawCharacter(ctx, w / 2, h * 0.85, 1.15, {
+        spriteKey: spKey, primary: s?.primaryColor || '#ef4444', secondary: s?.secondaryColor || '#1e222a', accent: s?.accentColor || '#f5d76e',
+        animState: spPreviewAnim, animElapsed: elapsed, time: t
+      });
     }
 
-    window.onload = () => { renderMenu(); resizeAllCanvases(); requestAnimationFrame(gameLoop); };
+    function autoLoadDefaultSprites() {
+      Object.values(SPRITE_REGISTRY).forEach(e => { if (e.url) loadSpriteImage(e, true); });
+      Object.values(VFX_REGISTRY).forEach(e => { if (e.url) loadSpriteImage(e, true); });
+    }
+
+    window.onload = () => { autoLoadDefaultSprites(); renderMenu(); resizeAllCanvases(); requestAnimationFrame(gameLoop); };
   </script>
 </body>
 </html>
