@@ -797,6 +797,24 @@
       [{"x":22,"y":803,"w":148,"h":27},{"x":211,"y":800,"w":151,"h":34},{"x":403,"y":799,"w":151,"h":35},{"x":595,"y":800,"w":151,"h":34},{"x":787,"y":799,"w":151,"h":35},{"x":973,"y":793,"w":166,"h":47}]
     ];
 
+    // 萬花人物實測 Atlas（對應 ./sect_wanhua/sect_wanhua_01.png，2304×1728 RGBA）
+    const WANHUA_CHAR_ATLAS = [
+      [{"x":99,"y":48,"w":230,"h":285},{"x":488,"y":40,"w":225,"h":293},{"x":870,"y":61,"w":229,"h":272},{"x":1252,"y":48,"w":230,"h":285}],
+      [{"x":72,"y":403,"w":230,"h":274},{"x":447,"y":408,"w":294,"h":269},{"x":811,"y":408,"w":332,"h":269},{"x":1241,"y":402,"w":226,"h":275}],
+      [{"x":81,"y":759,"w":205,"h":263},{"x":457,"y":729,"w":219,"h":293},{"x":797,"y":720,"w":258,"h":302},{"x":1205,"y":768,"w":312,"h":254},{"x":1566,"y":765,"w":352,"h":257},{"x":2020,"y":740,"w":230,"h":284}],
+      [{"x":101,"y":1094,"w":189,"h":275},{"x":462,"y":1108,"w":227,"h":261},{"x":850,"y":1112,"w":222,"h":257},{"x":1252,"y":1086,"w":230,"h":284}],
+      [{"x":109,"y":1439,"w":195,"h":266},{"x":462,"y":1501,"w":247,"h":209},{"x":790,"y":1544,"w":337,"h":166},{"x":1178,"y":1592,"w":336,"h":118}]
+    ];
+
+    // 萬花技能特效實測 Atlas（對應 ./sect_wanhua/sect_wanhua_skill_01.png，2304×1728 RGBA）
+    const WANHUA_VFX_ATLAS = [
+      [{"x":113,"y":108,"w":172,"h":146},{"x":421,"y":107,"w":300,"h":148},{"x":794,"y":111,"w":333,"h":141},{"x":1189,"y":50,"w":293,"h":262},{"x":1598,"y":63,"w":260,"h":239}],
+      [{"x":120,"y":454,"w":144,"h":144},{"x":471,"y":417,"w":209,"h":206},{"x":817,"y":379,"w":286,"h":285},{"x":1246,"y":424,"w":197,"h":195}],
+      [{"x":92,"y":780,"w":205,"h":230},{"x":460,"y":751,"w":234,"h":259},{"x":818,"y":764,"w":284,"h":248},{"x":1185,"y":745,"w":318,"h":270},{"x":1573,"y":745,"w":311,"h":270},{"x":1965,"y":751,"w":288,"h":258}],
+      [{"x":77,"y":1099,"w":227,"h":230},{"x":416,"y":1058,"w":320,"h":312},{"x":799,"y":1069,"w":325,"h":291},{"x":1191,"y":1074,"w":310,"h":282},{"x":1576,"y":1067,"w":305,"h":297},{"x":1975,"y":1078,"w":274,"h":275}],
+      [{"x":101,"y":1468,"w":179,"h":180},{"x":448,"y":1436,"w":248,"h":257},{"x":821,"y":1426,"w":274,"h":268},{"x":1221,"y":1428,"w":256,"h":265}]
+    ];
+
     function cloneAtlasRows(rows) {
       return rows.map(r => r.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })));
     }
@@ -838,7 +856,22 @@
           defeat: { row: 4, startCol: 0, count: 4, fps: 6,  loop: false, holdLast: true }
         }
       }),
-      sect_wanhua:   createRegEntry('門派・萬花'),
+      sect_wanhua: Object.assign(createRegEntry('門派・萬花', 6, 5), {
+        url: './sect_wanhua/sect_wanhua_01.png',
+        chromaKey: 'none',
+        sliceMode: 'char',
+        customRows: cloneAtlasRows(WANHUA_CHAR_ATLAS),
+        cellW: 356, // max(f.w)=352 + 4px 留白
+        cellH: 306, // max(f.h)=302 + 4px 留白
+        expectedSize: { w: 2304, h: 1728 },
+        animations: {
+          idle:   { row: 0, startCol: 0, count: 4, fps: 6,  loop: true },
+          attack: { row: 1, startCol: 0, count: 4, fps: 10, loop: false },
+          skill:  { row: 2, startCol: 0, count: 6, fps: 10, loop: false },
+          hurt:   { row: 3, startCol: 0, count: 4, fps: 8,  loop: false },
+          defeat: { row: 4, startCol: 0, count: 4, fps: 6,  loop: false, holdLast: true }
+        }
+      }),
       sect_tiance:   createRegEntry('門派・天策'),
       sect_shaolin:  createRegEntry('門派・少林'),
       sect_qixiu:    createRegEntry('門派・七秀'),
@@ -867,8 +900,23 @@
       }),
       shengTaiJi: Object.assign(createRegEntry('純陽・生太極氣場（兼容）', 4, 1), { sliceMode: 'vfx' }),
       liangYi:    Object.assign(createRegEntry('純陽・兩儀化形（兼容）',   4, 1), { sliceMode: 'vfx' }),
-      yuShi:      Object.assign(createRegEntry('萬花・玉石俱焚',   4, 1), { sliceMode: 'vfx' }),
-      yangMing:   Object.assign(createRegEntry('萬花・陽明指',     4, 1), { sliceMode: 'vfx' }),
+      wanhuaVfx: Object.assign(createRegEntry('萬花・技能特效總圖集', 6, 5), {
+        url: './sect_wanhua/sect_wanhua_skill_01.png',
+        chromaKey: 'none',
+        sliceMode: 'vfx',
+        mergeGap: 12, // 避免 R0:4 (10px 縫隙) 邊緣綠點遺失；跨格最小間隔 >= 62px
+        customRows: cloneAtlasRows(WANHUA_VFX_ATLAS),
+        expectedSize: { w: 2304, h: 1728 },
+        animations: {
+          idle:   { row: 2, startCol: 0, count: 6, fps: 10, loop: false }, // 春泥護花
+          attack: { row: 0, startCol: 0, count: 5, fps: 10, loop: false }, // 陽明指
+          skill:  { row: 3, startCol: 0, count: 6, fps: 12, loop: false }, // 玉石俱焚
+          hurt:   { row: 1, startCol: 0, count: 4, fps: 10, loop: false }, // 點穴印記
+          defeat: { row: 4, startCol: 0, count: 4, fps: 12, loop: false }  // 通用木系命中/扣層爆閃
+        }
+      }),
+      yuShi:      Object.assign(createRegEntry('萬花・玉石俱焚（兼容）',   4, 1), { sliceMode: 'vfx' }),
+      yangMing:   Object.assign(createRegEntry('萬花・陽明指（兼容）',     4, 1), { sliceMode: 'vfx' }),
       jiangHai:   Object.assign(createRegEntry('七秀・江海凝光',   4, 1), { sliceMode: 'vfx' }),
       zhanBa:     Object.assign(createRegEntry('天策・戰八方',     4, 1), { sliceMode: 'vfx' }),
       moHe:       Object.assign(createRegEntry('少林・摩訶無量',   4, 1), { sliceMode: 'vfx' })
@@ -904,7 +952,18 @@
         invalidateEntryCaches(entry);
         // 上傳不同尺寸圖片時清除舊 Atlas，避免錯位
         if (entry.expectedSize && (img.naturalWidth !== entry.expectedSize.w || img.naturalHeight !== entry.expectedSize.h)) {
-          if (entry.customRows && !entry._userUploadedSameSizeNotified) {
+          const sx = img.naturalWidth / entry.expectedSize.w;
+          const sy = img.naturalHeight / entry.expectedSize.h;
+          if (entry.customRows && Math.abs(sx - sy) < 0.005) {
+            entry.customRows = entry.customRows.map(r => r.map(f => ({
+              x: Math.round(f.x * sx), y: Math.round(f.y * sy),
+              w: Math.max(1, Math.round(f.w * sx)), h: Math.max(1, Math.round(f.h * sy))
+            })));
+            if (entry.cellW) entry.cellW = Math.round(entry.cellW * sx);
+            if (entry.cellH) entry.cellH = Math.round(entry.cellH * sy);
+            entry._normScale = (entry._normScale || 1) * sx;
+            entry.expectedSize = { w: img.naturalWidth, h: img.naturalHeight };
+          } else if (entry.customRows && !entry._userUploadedSameSizeNotified) {
             entry.customRows = null;
             entry.customFrames = null;
             entry.cellW = null;
@@ -1045,7 +1104,7 @@
 
       const alphaThresh = 20, minSize = 12, startX = 0; // 無左側文字標籤，startX = 0
       const isVfx = entry.sliceMode === 'vfx';
-      const mergeGap = isVfx ? 8 : 0; // VFX 水平片段合併 merge_gap=8（不可 >=11）
+      const mergeGap = Number.isFinite(entry.mergeGap) ? entry.mergeGap : (isVfx ? 8 : 0); // 純陽維持 8，萬花設 12
 
       // 1. 水平投影分列
       const bands = [];
@@ -1149,6 +1208,21 @@
         const dx = (168 - fr.w) / 2, dy = (48 - fr.h) / 2;
         off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
         meta = { canvas: off, w: 168, h: 48, fr, dx, dy };
+      } else if (entry === VFX_REGISTRY.wanhuaVfx && row === 2) {
+        const sc = entry._normScale || 1;
+        const cw = Math.max(Math.round(336 * sc), fr.w);
+        const ch = Math.max(Math.round(280 * sc), fr.h);
+        off.width = cw; off.height = ch;
+        const dx = (cw - fr.w) / 2, dy = ch - fr.h; // 底部中心對齊地面
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: cw, h: ch, fr, dx, dy, anchorY: 1.0 };
+      } else if (entry === VFX_REGISTRY.wanhuaVfx) {
+        const sc = entry._normScale || 1;
+        const size = Math.max(Math.round(340 * sc), fr.w, fr.h);
+        off.width = size; off.height = size;
+        const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
       } else {
         // Row 0~3 特效統一放入 200×200 中心對齊畫布
         const size = Math.max(200, fr.w, fr.h);
@@ -1163,6 +1237,11 @@
 
     function hasChunyangVfx() {
       const e = VFX_REGISTRY.chunyangVfx;
+      return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
+    }
+
+    function hasWanhuaVfx() {
+      const e = VFX_REGISTRY.wanhuaVfx;
       return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
     }
 
@@ -1297,6 +1376,8 @@
       cyFxList: [],        // 純陽專用序列 VFX（太極無極飛劍、兩儀化形連斬等）
       cyShieldFx: null,    // 純陽生太極狀態 VFX：{ mode:'open'|'sustain'|'break', age:0 }
       cyZhenShanHe: null,  // 純陽鎮山河落劍動畫：{ age:0, active:true }
+      whFxList: [],        // 萬花專用序列 VFX（陽明指、點穴、玉石俱焚、通用木系爆閃）
+      whChunniFx: null,    // 萬花春泥護花護盾：{ mode:'open'|'sustain'|'fade', age:0 }
       screenShake: 0,      // 短暫震屏計時
       enemyHitBoxes: [],
       player: null
@@ -1546,7 +1627,7 @@
       state.baseMoveTimeLimit = sectStats.moveTimeLimit;
       state.moveTimeMods = [];
       state.player = createInitialPlayer(sect, sectStats);
-      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.screenShake = 0;
+      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0; clearMoveTimeout();
       syncMoveTimeLimit(true);
       combatLog = [];
@@ -1563,7 +1644,7 @@
     function backToMenu() {
       clearMoveTimeout();
       state.screen = 'menu'; state.phase = 'idle'; state.isAnimating = false; state.dragging = null;
-      state.player = null; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.screenShake = 0;
+      state.player = null; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0;
       state.moveTimeMods = [];
       syncMoveTimeLimit(true);
@@ -1765,7 +1846,21 @@
         // 萬花玉石俱焚固定公式：不吃 Combo / 五行 / 攻擊 Buff
         const dmg = Math.round(state.baseAtk + targetHp * (stacks * 0.2));
 
+        const aliveTargets = [];
+        const standbyList = state.enemies.map((e, i) => ({ e, i })).filter(x => x.e.alive && x.i !== state.targetEnemyIndex);
+        state.enemies.forEach((en, idx) => {
+          if (!en.alive) return;
+          if (idx === state.targetEnemyIndex) {
+            aliveTargets.push({ x: w * 0.73, y: h * 0.9 - 46, size: 162 });
+          } else {
+            const sIdx = standbyList.findIndex(x => x.i === idx);
+            aliveTargets.push({ x: w * 0.56 + sIdx * 58, y: h * 0.74 - 34, size: 112 });
+          }
+        });
+
+        if (hasWanhuaVfx()) await sleep(320); // 對齊 R2:3~R2:4 釋放幀
         playJadeBlastSound();
+        state.screenShake = 0.22;
         showStageBanner(`玉石俱焚(${stacks}層)！全體 ${dmg.toLocaleString()} 傷`);
         const hitNames = [];
         state.enemies.forEach((en, idx) => {
@@ -1779,7 +1874,15 @@
           en.acupoint = 0; en.acupointTurns = 0; en.refreshedThisTurn = false;
         });
         addLog(`<span class="text-fuchsia-300">[主動] 玉石俱焚 (${stacks}層·${pct}%)</span>：${state.baseAtk.toLocaleString()} + ${marked.enemy.name}當前HP(${Math.round(targetHp).toLocaleString()})×${pct}% = <b>${dmg.toLocaleString()}</b> 全體範圍傷 → ${hitNames.join('、')}`);
-        spawnVfx('wood', w * 0.72, h * 0.56, 1.5);
+        if (hasWanhuaVfx()) {
+          aliveTargets.forEach(pt => {
+            [0, 1, 2, 3, 4, 5].forEach((c, i) => {
+              state.whFxList.push({ type: 'frame', row: 3, col: c, x: pt.x, y: pt.y, size: pt.size, age: -i * 0.083, maxAge: 0.095, alpha: c === 5 ? 0.85 : 1, fadeOut: c === 5 });
+            });
+          });
+        } else {
+          spawnVfx('wood', w * 0.72, h * 0.56, 1.5);
+        }
 
       } else if (p.sect.id === 'tiance') {
         p.undyingTurns = 2; p.shouTurns = 2; p.hanTurns = 2; p.jiTurns = 2; p.activeCd = p.sect.maxCd || 0;
@@ -1948,11 +2051,11 @@
         flash('鎮山河！無敵1T');
         addLog(`<span class="text-amber-300">[被動] 鎮山河</span>：30/30 全消，無敵 1T`);
       }
-      if (p.sect.id === 'wanhua' && tel.heartCleared && tel.comboCount >= 5) { p.chunniStacks = Math.min(5, p.chunniStacks + 1); flash(`春泥 ${p.chunniStacks}/5`); addLog(`<span class="text-purple-300">[被動] 春泥護花</span>：春泥 <b>${p.chunniStacks}/5</b>`); }
+      if (p.sect.id === 'wanhua' && tel.heartCleared && tel.comboCount >= 5) { p.chunniStacks = Math.min(5, p.chunniStacks + 1); if (hasWanhuaVfx()) state.whChunniFx = { mode: 'open', age: 0 }; flash(`春泥 ${p.chunniStacks}/5`); addLog(`<span class="text-purple-300">[被動] 春泥護花</span>：春泥 <b>${p.chunniStacks}/5</b>`); }
       if (p.sect.id === 'shaolin' && tel.heartCleared && tel.comboCount >= 3) { p.wuxiangTurns = 2; flash('無相訣 2T'); addLog(`<span class="text-amber-300">[被動] 無相訣</span>：減傷 30% (2T)`); }
 
       const doHit = async (lbl, mult, elem, tid = state.targetEnemyIndex, note = '', skipDefaultVfx = false) => {
-        if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'attack', 0.36); p.lunge = 1.0;
+        if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'attack', p.sect.id === 'wanhua' ? null : 0.36); p.lunge = 1.0;
         const d = Math.round(effAtk * mult * comboMult), bf = state.enemies[tid]?.alive;
         dealDamageToEnemy(tid, d, elem, true); if (bf && !state.enemies[tid]?.alive) killed = true;
         flash(lbl); if (!skipDefaultVfx) spawnVfx(elem, w * 0.72, h * 0.58);
@@ -2015,7 +2118,21 @@
             }
           }
         }
-        await doHit('陽明指', 1.0, 'wood', state.targetEnemyIndex, note);
+        if (hasWanhuaVfx() && ensureAliveTarget()) {
+          didDmg = true;
+          const tid = state.targetEnemyIndex;
+          const d = Math.round(effAtk * 1.0 * comboMult);
+          const bf = state.enemies[tid]?.alive;
+          const showAcu = !!(state.enemies[tid]?.alive && (rolled > 0 || state.enemies[tid].refreshedThisTurn));
+          setPlayerAnim(p, 'attack'); p.lunge = 1.0;
+          await playWanhuaYangMingVfx(w, h, showAcu, () => {
+            dealDamageToEnemy(tid, d, 'wood', true);
+            if (bf && !state.enemies[tid]?.alive) killed = true;
+          });
+          addLog(`<span class="text-[#f5d76e]">[被動] 陽明指</span>：${Math.round(effAtk)}×1.0×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b> ｜${note}`);
+        } else {
+          await doHit('陽明指', 1.0, 'wood', state.targetEnemyIndex, note);
+        }
       }
 
       if (p.sect.id === 'tiance') {
@@ -2048,7 +2165,9 @@
         setPlayerAnim(p, 'attack', 0.36); p.lunge = 1.0;
         const d = Math.round(effAtk * comboMult), b = state.enemies[state.targetEnemyIndex]?.alive;
         dealDamageToEnemy(state.targetEnemyIndex, d, p.sect.element, true); if (b && !state.enemies[state.targetEnemyIndex]?.alive) killed = true;
-        spawnVfx(p.sect.element, w * 0.72, h * 0.58); addLog(`普通攻擊：${Math.round(effAtk)}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>`); await sleep(180);
+        if (p.sect.id === 'wanhua' && hasWanhuaVfx()) spawnWanhuaWoodBurst(w * 0.73, h * 0.9 - 45, 102);
+        else spawnVfx(p.sect.element, w * 0.72, h * 0.58);
+        addLog(`普通攻擊：${Math.round(effAtk)}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>`); await sleep(180);
       }
 
       if (p.sect.id === 'tiance' && killed) { const b = grantRandomTianceBuff(); flash(`擊殺龍牙(${b})`); addLog(`<span class="text-red-300">[被動] 擊殺觸發龍牙</span>：獲得 <b>${b}</b> (2T)`); }
@@ -2118,6 +2237,10 @@
       // 4. 萬花春泥扣層回血
       if (hadChunni) {
         p.chunniStacks--;
+        if (hasWanhuaVfx()) {
+          spawnWanhuaWoodBurst(w * 0.25, h * 0.9 - 45, 96);
+          if (p.chunniStacks <= 0) state.whChunniFx = { mode: 'fade', age: 0 };
+        }
         const heal = Math.round(p.maxHp * 0.10);
         p.hp = Math.min(p.maxHp, p.hp + heal);
         spawnFloatText(w * 0.25, h * 0.64, `+${heal}`, '#86efac', 15);
@@ -2149,7 +2272,7 @@
         p.hp = Math.max(0, p.hp);
         p.hurtFlash = 1.0; playHitSound(true);
         if (p.hp <= 0) setPlayerAnim(p, 'defeat');
-        else setPlayerAnim(p, 'hurt', 0.30);
+        else setPlayerAnim(p, 'hurt', p.sect.id === 'wanhua' ? null : 0.30);
         spawnFloatText(w * 0.25, h * 0.50 + (hitIdx-1)*14, `-${hpDmg}`, '#fca5a5', 19);
       }
 
@@ -2259,6 +2382,8 @@
       if (!meta) return false;
       const dw = opts.w || drawSize;
       const dh = opts.h || (drawSize * (meta.h / meta.w));
+      const ay = (opts.anchorY !== undefined) ? opts.anchorY : (meta.anchorY ?? 0.5);
+      const oy = -dh * ay;
       ctx.save();
       ctx.translate(cx, cy);
       if (opts.rotate) ctx.rotate(opts.rotate);
@@ -2267,22 +2392,23 @@
       }
       if (opts.alpha !== undefined) ctx.globalAlpha *= opts.alpha;
       if (opts.filter) ctx.filter = opts.filter;
-      ctx.drawImage(meta.canvas, -dw / 2, -dh / 2, dw, dh);
+      ctx.drawImage(meta.canvas, -dw / 2, oy, dw, dh);
       if (entry.debugBox) {
         ctx.filter = 'none';
         ctx.globalAlpha = 1;
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 1.2;
-        ctx.strokeRect(-dw / 2, -dh / 2, dw, dh);
+        ctx.strokeRect(-dw / 2, oy, dw, dh);
         ctx.fillStyle = 'rgba(0,0,0,0.72)';
         const lbl = `R${row}:${col}`;
         ctx.font = 'bold 9px monospace';
         const tw = ctx.measureText(lbl).width + 4;
-        ctx.fillRect(-dw / 2, -dh / 2, tw, 11);
+        ctx.fillRect(-dw / 2, oy, tw, 11);
         ctx.fillStyle = '#fde047';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(lbl, -dw / 2 + 2, -dh / 2 + 1);
+        ctx.fillText(lbl, -dw / 2 + 2, oy + 1);
+        drawAnchorCrosshair(ctx);
       }
       ctx.restore();
       return true;
@@ -2426,6 +2552,67 @@
         const pr = fx.age / dur;
         const col = pr < 0.5 ? 5 : 0;
         drawVfxAtlasFrame(ctx, vfxEntry, 0, col, px, cy, baseSize * (1.0 + pr * 0.38), { alpha: 0.85 * (1 - pr) });
+      }
+    }
+
+    // 萬花【陽明指】（Row 0）：筆尖聚針 R0:0 → 飛行 R0:1/2 → 爆閃 R0:3 → 墨圈消散 R0:4（＋可選點穴脈衝 Row 1）
+    async function playWanhuaYangMingVfx(w, h, showAcupoint, onImpact) {
+      const px = w * 0.25 + 42, py = h * 0.9 - 48;
+      const tx = w * 0.73, ty = h * 0.9 - 45;
+
+      state.whFxList.push({ type: 'frame', row: 0, col: 0, x: px, y: py, size: 102, age: 0, maxAge: 0.11, alpha: 0.98 });
+      await sleep(80);
+      state.whFxList.push({ type: 'proj', row: 0, col: 1, x0: px, y0: py, x1: px + (tx - px) * 0.45, y1: py + (ty - py) * 0.45, size: 112, age: 0, maxAge: 0.10 });
+      await sleep(90);
+      state.whFxList.push({ type: 'proj', row: 0, col: 2, x0: px + (tx - px) * 0.45, y0: py + (ty - py) * 0.45, x1: tx, y1: ty, size: 118, age: 0, maxAge: 0.14 });
+      await sleep(140);
+
+      if (typeof onImpact === 'function') onImpact();
+      state.whFxList.push({ type: 'frame', row: 0, col: 3, x: tx, y: ty, size: 122, age: 0, maxAge: 0.10, alpha: 1 });
+      if (showAcupoint) {
+        [0, 1, 2, 3].forEach((c, i) => {
+          state.whFxList.push({ type: 'frame', row: 1, col: c, x: tx, y: ty, size: 110, age: -i * 0.09, maxAge: 0.10, alpha: c === 3 ? 0.85 : 0.96, fadeOut: c === 3 });
+        });
+      }
+      await sleep(95);
+      state.whFxList.push({ type: 'frame', row: 0, col: 4, x: tx, y: ty, size: 126, age: 0, maxAge: 0.14, alpha: 0.9, scaleFrom: 0.98, scaleTo: 1.12, fadeOut: true });
+      await sleep(110);
+    }
+
+    // 萬花【通用木系命中 / 春泥扣層爆閃】（Row 4，12fps）
+    function spawnWanhuaWoodBurst(x, y, size = 104) {
+      [0, 1, 2, 3].forEach((c, i) => {
+        state.whFxList.push({ type: 'frame', row: 4, col: c, x, y, size, age: -i * 0.083, maxAge: 0.095, alpha: c === 3 ? 0.88 : 1, fadeOut: c === 3 });
+      });
+    }
+
+    // 萬花【春泥護花】底部錨點護盾（open: R2:0~3 → sustain: R2:3 半透明常駐 → fade: R2:4~5 花瓣消散）
+    function drawWanhuaChunniShield(ctx, vfxEntry, px, py, playerDrawH, t, dt, stacks) {
+      const hasShield = stacks > 0;
+      const baseSize = Math.max(108, playerDrawH * 1.24);
+      let fx = state.whChunniFx;
+      if (hasShield && (!fx || fx.mode === 'fade')) fx = state.whChunniFx = { mode: 'sustain', age: 0 };
+      if (!fx) return;
+      fx.age += dt;
+
+      if (fx.mode === 'open') {
+        const idx = Math.floor(fx.age / 0.10);
+        if (idx <= 3) {
+          drawVfxAtlasFrame(ctx, vfxEntry, 2, idx, px, py, baseSize, { alpha: 0.85, anchorY: 1.0 });
+          return;
+        }
+        fx.mode = 'sustain'; fx.age = 0;
+      }
+      if (fx.mode === 'sustain') {
+        if (!hasShield) { state.whChunniFx = { mode: 'fade', age: 0 }; return; }
+        const breath = 1 + 0.025 * Math.sin(t * 3.0);
+        const alpha = Math.min(0.56, 0.34 + stacks * 0.045);
+        drawVfxAtlasFrame(ctx, vfxEntry, 2, 3, px, py, baseSize * breath, { alpha, anchorY: 1.0 });
+      } else if (fx.mode === 'fade') {
+        const idx = Math.floor(fx.age / 0.11);
+        if (idx === 0) drawVfxAtlasFrame(ctx, vfxEntry, 2, 4, px, py, baseSize * 1.04, { alpha: 0.9, anchorY: 1.0 });
+        else if (idx === 1) drawVfxAtlasFrame(ctx, vfxEntry, 2, 5, px, py, baseSize * 1.08, { alpha: 0.78 * (1 - (fx.age - 0.11) / 0.11), anchorY: 1.0 });
+        else state.whChunniFx = null;
       }
     }
 
@@ -2738,6 +2925,11 @@
           if (cyVfx && ((p.shengTaiJi && p.shengTaiJi.shield > 0) || state.cyShieldFx)) {
             drawChunyangShengTaiJiShield(battleCtx, cyVfx, px, py, playerDrawH, t, dt, !!(p.shengTaiJi && p.shengTaiJi.shield > 0));
           }
+          // 【人物上層】萬花春泥護花護盾（R2:0~5，底部錨點貼地）
+          const whVfx = (p.sect.id === 'wanhua') ? hasWanhuaVfx() : null;
+          if (whVfx && (p.chunniStacks > 0 || state.whChunniFx)) {
+            drawWanhuaChunniShield(battleCtx, whVfx, px, py, playerDrawH, t, dt, p.chunniStacks);
+          }
 
           // 【純陽頭頂氣燈號】動態依角色繪製高度定位，避免壓到道髻
           if (p.sect.id === 'chunyang') {
@@ -2822,6 +3014,28 @@
             }
           } else if (!cyVfxTop && state.cyFxList.length) {
             state.cyFxList = [];
+          }
+          // 萬花序列 VFX（陽明指、點穴、玉石俱焚、通用木系爆閃）
+          const whVfxTop = hasWanhuaVfx();
+          if (whVfxTop && state.whFxList.length) {
+            for (let i = state.whFxList.length - 1; i >= 0; i--) {
+              const fx = state.whFxList[i];
+              fx.age += dt;
+              if (fx.age < 0) continue; // 延遲排程格尚未開始播放
+              const pr = Math.min(1, fx.age / fx.maxAge);
+              if (pr >= 1) { state.whFxList.splice(i, 1); continue; }
+              if (fx.type === 'proj') {
+                const x = fx.x0 + (fx.x1 - fx.x0) * pr;
+                const y = fx.y0 + (fx.y1 - fx.y0) * pr;
+                drawVfxAtlasFrame(vfxCtx, whVfxTop, fx.row, fx.col, x, y, fx.size, { alpha: 0.98 });
+              } else {
+                const s = (fx.scaleFrom ?? 1) + ((fx.scaleTo ?? 1) - (fx.scaleFrom ?? 1)) * pr;
+                const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
+                drawVfxAtlasFrame(vfxCtx, whVfxTop, fx.row, fx.col, fx.x, fx.y, fx.size * s, { alpha: a });
+              }
+            }
+          } else if (!whVfxTop && state.whFxList.length) {
+            state.whFxList = [];
           }
         }
 
@@ -3269,7 +3483,13 @@
         const ri = Math.max(0, Math.min(e.customRows.length - 1, spPreviewRow));
         const rowLen = e.customRows[ri].length;
         const ci = Math.floor(elapsed * 4.5) % rowLen;
-        drawVfxAtlasFrame(ctx, e, ri, ci, w / 2, h / 2, Math.min(w, h) * 0.72);
+        if (e === VFX_REGISTRY.wanhuaVfx && ri === 2) {
+          ctx.strokeStyle = 'rgba(212,175,55,0.35)';
+          ctx.beginPath(); ctx.moveTo(16, h * 0.85); ctx.lineTo(w - 16, h * 0.85); ctx.stroke();
+          drawVfxAtlasFrame(ctx, e, ri, ci, w / 2, h * 0.85, Math.min(w, h) * 0.72, { anchorY: 1.0 });
+        } else {
+          drawVfxAtlasFrame(ctx, e, ri, ci, w / 2, h / 2, Math.min(w, h) * 0.72);
+        }
         return;
       }
       // 角色預覽：畫出底部基準線方便確認腳底不飄移

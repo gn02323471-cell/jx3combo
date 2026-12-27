@@ -1,0 +1,21 @@
+萬花人物精靈影格圖 — 導入遊戲文字方案以下整段內容可直接複製貼給另一個對話，請對方直接依規格接入 index-v2.html：一、圖檔與各列各格索引對照表（5 列 × 6 欄，總計 22 格有效影格）本圖無左側英文標籤、無分隔線、所有動作預設面向右側（Right），每列從第 0 欄由左至右排列，空白尾欄保持留空。動畫狀態列號 (row)起始欄 (startCol)有效格數 (count)索引範圍空白欄建議速率 (fps / 每格 ms)總時長播放模式與動作說明idle（戰鬥待機）004R0:0 ～ R0:3R0:4～R0:56 fps（166.7ms）667ms循環：持筆微呼吸起伏（中立→吸氣微揚→吐氣下沉→回中立）attack（普通攻擊／陽明指）104R1:0 ～ R1:3R1:4～R1:510 fps（100.0ms）400ms單次播畢回待機：收筆蓄勢→前踏橫刺→筆尖伸直點出→收筆回防skill（招式動作／無特效）206R2:0 ～ R2:5無10 fps（100.0ms）600ms單次播畢回待機：蹲身收筆(:0)→豎筆結劍指(:1)→高舉蓄力頂點(:2)→前跨揮毫下劈(:3)→前刺定勢釋放(:4)→收勢回氣(:5)hurt（受擊）304R3:0 ～ R3:3R3:4～R3:58 fps（125.0ms）500ms單次播畢回待機：受創後仰驚呼→單腳失衡踉蹌→壓低身形撐筆穩住→站回防禦defeat（戰敗）404R4:0 ～ R4:3R4:4～R4:56 fps（166.7ms）667ms單次並停在末格 R4:3：垂頭脫力→單膝跪地→雙手撐地趴倒→伏地昏厥二、前處理、去背與「等尺寸影格正規化」規範（LF2 規則）去背判斷與防挖空保護：先讀取 Offscreen Canvas 檢查是否已具備真實透明通道（是否存在 alpha < 255 像素）。若圖檔為透明 PNG，維持 chromaKey: 'none' 即可。若下載存檔後變為純白底：因為萬花角色含有淺薰衣草衣飾、淺色眼白與白毫筆尖，請勿直接用全域純白閾值（R>240 && G>240 && B>240）暴力挖空，應改採「從四邊緣內縮的洪水填充（Flood Fill）」搭配可調閾值滑桿（範圍 200～252，預設 240），並於邊緣做輕微平滑羽化，避免眼白或筆尖被挖洞。雙向投影自動切圖（startX = 0 + pushIfValid 雙重過濾）：因 AI 生圖偶有數像素格線微偏，切圖請改用水平投影分列＋垂直投影切格，且本圖沒有左側文字標籤，務必設定 startX = 0（不要套用排除左側 12% 的預設值，否則會切到第 0 欄角色）。垂直投影切格需搭配 pushIfValid 雙重 >= 12px 過濾雜點，並將結果按列存成二維結構 customRows[row][col]（切勿壓成一維陣列）：JavaScriptconst startX = 0; // 本圖無左側標籤，不可略過 12%
+const frames = [];
+let inCol = false, x0 = 0;
+const pushIfValid = (start, end) => {
+  const w = end - start + 1;
+  if (w < 12) return;
+  const f = trimFrame(d, iw, start, end, r.y0, r.y1);
+  if (f.w >= 12 && f.h >= 12) {
+    frames.push(f);
+  }
+};
+for (let x = startX; x < iw; x++) {
+  if (colAlpha[x] > 1 && !inCol) { inCol = true; x0 = x; }
+  else if (colAlpha[x] <= 1 && inCol) {
+    inCol = false;
+    pushIfValid(x0, x - 1);
+  }
+}
+if (inCol) pushIfValid(x0, iw - 1);
+if (frames.length > 0) rows.push(frames);
+強制等尺寸影格正規化（解決同張圖每格相同大小）：投影切圖並 trimFrame 取得所有 22 格的實際邊界 (f.w, f.h) 後，求出全表最大寬 maxW 與最大高 maxH，建立統一尺寸的 Offscreen 單格畫布（建議加左右／上方緩衝各 4px，確保統一為 cellW × cellH）。將每一格角色水平置中、底部對齊（anchorX = 0.5, anchorY = 1.0）貼入各自同尺寸的格子中，避免待機、前刺、蹲低與倒地之間尺寸跳動或腳底飄移。三、Canvas 渲染規則與關鍵防呆統一比例縮放（避開倒地影格暴漲陷阱）：千萬不要每格單獨套用 scale = targetH / frame.h！ 若每格各算一次縮放，戰敗趴地格（R4:3）實際像素高度僅站姿約三分之一，會被異常放大約 3 倍。必須以站姿基準高 refH = rows[0][0].h（或統一正規化後的 cellH）算出全角色共用的單一縮放比例 globalScale = targetH / refH，全狀態統一使用 dw = f.w * globalScale、dh = f.h * globalScale。底部中心錨點與水平翻轉：渲染時固定以角色腳底中心 (x, y) 為原點繪製：drawImage(..., -dw / 2, -dh, dw, dh)。本圖角色預設朝右，我方站左側迎戰右側敵人時 flipX = false；若敵方需複用朝左，再使用 ctx.save() → ctx.translate(x, y) → ctx.scale(-1, 1) 翻轉。非循環狀態停格控制：idle：依時間循環播放（frameIdx % count）。attack、skill、hurt：觸發時重置獨立動作起始時間 animElapsed = 0，播放至 count - 1 後切回 idle。defeat：觸發時重置 animElapsed = 0，播放至末格 R4:3 後永久停格於 R4:3，不可循環。四、與現有 index-v2.html 對齊修改清單導入時請一併修正以下程式碼缺口：SPRITE_REGISTRY.sect_wanhua 設定：目前預設為 cols: 4, rows: 4 且只有 idle/attack/skill/hurt 四組動畫，請改為 cols: 6, rows: 5、chromaKey: 'none'、flipX: false，並補上 defeat: { row: 4, startCol: 0, count: 4, fps: 6, loop: false }，其餘四組參數依上方索引表設定。切圖結構重構：目前 autoSliceSpriteSheet 將切圖結果壓平成一維陣列 entry.customFrames，且 drawCharacter 忽略了 row / startCol / count 直接循環全部影格；請改為保存二維 entry.customRows（或 entry.atlas），並依 opt.animState 讀取對應的 row 與影格索引，加上 refH 統一縮放。動作時序與狀態觸發補齊：doHit() 的 attack 建議將 p.animTimer 從 0.28 調升至 0.40，讓 4 格 10 fps 完整播完。triggerActiveSkill() 的 skill 建議將 p.animTimer 從 0.50 調升至 0.60，讓蓄力至收勢 6 格完整呈現，並預留 R2:3～R2:4（300ms～450ms）作為後續「玉石俱焚／陽明指」技能特效疊加的時間點。executeEnemyHitSegment() 目前受擊僅觸發 p.hurtFlash = 1.0，請補上 p.animState = 'hurt'; p.animTimer = 0.50; p.animElapsed = 0;（迴避成功時除外）。resolveTurn() 判定 state.player.hp <= 0 時，請補上 p.animState = 'defeat'; p.animElapsed = 0; 並讓末格停住。精靈圖管理器保留機制：保留同資料夾自動載入＋右上角手動上傳 PNG＋幾何向量備援（Fallback），並於管理器 UI 的動畫欄位加入 defeat 編輯格。紅框除錯（Debug Bounding Box）升級：目前 debugBox 僅畫紅框矩形；建議擴充繪製 R{row}:{col} 編號文字與腳底錨點十字記號，方便對位。五、紅框除錯與驗收 SOP開啟精靈圖管理器勾選「紅框（debugBox）」，逐一確認 5 列左上角編號正確為：R0:0~R0:3、R1:0~R1:3、R2:0~R2:5、R3:0~R3:3、R4:0~R4:3。   常見異常對策：多切（索引往後移）：影格間若有細微殘留像素，調高 pushIfValid 門檻或微調去背閾值。漏切／吃圖（索引往前移）：確認 startX 已設為 0，未誤啟用 0.12 左側標籤過濾。沾黏合併（兩格變一格）：提高 colAlpha[x] 分段門檻（例如從 > 1 調至 > 2 或 > 3）並略微檢查去背邊緣。確認無誤後，建議將切好且正規化完成的 atlas JSON 匯出快取，避免每次開啟遊戲重複掃描像素。順帶提一個小地方：你上傳的 劍網三轉珠版_傷害與門派技能設計書_v2.xlsx 中，工作表 五門派資源與技能總表 第 17 列（萬花【春泥護花】公式欄）目前顯示 #ERROR!（不影響角色產圖，後續有空可以順手修正）。
