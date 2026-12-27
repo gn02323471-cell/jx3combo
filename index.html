@@ -815,6 +815,24 @@
       [{"x":101,"y":1468,"w":179,"h":180},{"x":448,"y":1436,"w":248,"h":257},{"x":821,"y":1426,"w":274,"h":268},{"x":1221,"y":1428,"w":256,"h":265}]
     ];
 
+    // 天策人物實測 Atlas（對應 ./sect_tiance/sect_tiance_01.png，2688×1512 RGBA）
+    const TIANCE_CHAR_ATLAS = [
+      [{"x":83,"y":29,"w":313,"h":265},{"x":537,"y":24,"w":305,"h":270},{"x":967,"y":49,"w":338,"h":245},{"x":1424,"y":29,"w":314,"h":265}],
+      [{"x":70,"y":333,"w":352,"h":262},{"x":504,"y":333,"w":366,"h":261},{"x":932,"y":338,"w":401,"h":255},{"x":1424,"y":332,"w":314,"h":264}],
+      [{"x":65,"y":653,"w":339,"h":243},{"x":508,"y":655,"w":340,"h":241},{"x":974,"y":636,"w":322,"h":260},{"x":1364,"y":652,"w":418,"h":243},{"x":1807,"y":662,"w":434,"h":233},{"x":2321,"y":632,"w":314,"h":265}],
+      [{"x":90,"y":936,"w":283,"h":264},{"x":541,"y":927,"w":271,"h":273},{"x":966,"y":960,"w":348,"h":240},{"x":1424,"y":936,"w":314,"h":264}],
+      [{"x":84,"y":1208,"w":249,"h":284},{"x":525,"y":1292,"w":337,"h":203},{"x":944,"y":1357,"w":375,"h":140},{"x":1386,"y":1400,"w":391,"h":96}]
+    ];
+
+    // 天策技能特效實測 Atlas（對應 ./sect_tiance/sect_tiance_skill_01.png，2240×1790 RGBA；R0:4 含 mergeGap=8 併入 1px 外側火星）
+    const TIANCE_VFX_ATLAS = [
+      [{"x":101,"y":96,"w":247,"h":258},{"x":468,"y":104,"w":401,"h":251},{"x":932,"y":39,"w":376,"h":373},{"x":1386,"y":45,"w":364,"h":366},{"x":1872,"y":101,"w":286,"h":243}],
+      [{"x":120,"y":559,"w":274,"h":199},{"x":468,"y":570,"w":411,"h":175},{"x":923,"y":496,"w":399,"h":323},{"x":1376,"y":495,"w":349,"h":325},{"x":1871,"y":566,"w":250,"h":178}],
+      [{"x":65,"y":1080,"w":319,"h":129},{"x":492,"y":914,"w":342,"h":305},{"x":932,"y":868,"w":375,"h":368},{"x":1363,"y":937,"w":410,"h":274},{"x":1945,"y":942,"w":147,"h":265}],
+      [{"x":156,"y":1303,"w":135,"h":139},{"x":483,"y":1333,"w":382,"h":80},{"x":944,"y":1284,"w":351,"h":176},{"x":1442,"y":1328,"w":242,"h":97}],
+      [{"x":97,"y":1511,"w":254,"h":254},{"x":544,"y":1511,"w":255,"h":254},{"x":993,"y":1511,"w":254,"h":254},{"x":1441,"y":1511,"w":254,"h":254}]
+    ];
+
     function cloneAtlasRows(rows) {
       return rows.map(r => r.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })));
     }
@@ -872,7 +890,22 @@
           defeat: { row: 4, startCol: 0, count: 4, fps: 6,  loop: false, holdLast: true }
         }
       }),
-      sect_tiance:   createRegEntry('門派・天策'),
+      sect_tiance: Object.assign(createRegEntry('門派・天策', 6, 5), {
+        url: './sect_tiance/sect_tiance_01.png',
+        chromaKey: 'none',
+        sliceMode: 'char',
+        customRows: cloneAtlasRows(TIANCE_CHAR_ATLAS),
+        cellW: 438, // max(f.w)=434 + 4px 留白
+        cellH: 288, // max(f.h)=284 + 4px 留白
+        expectedSize: { w: 2688, h: 1512 },
+        animations: {
+          idle:   { row: 0, startCol: 0, count: 4, fps: 5.5, loop: true },
+          attack: { row: 1, startCol: 0, count: 4, fps: 13,  loop: false }, // 約 0.31s
+          skill:  { row: 2, startCol: 0, count: 6, fps: 11,  loop: false }, // 約 0.55s
+          hurt:   { row: 3, startCol: 0, count: 4, fps: 11,  loop: false }, // 約 0.36s
+          defeat: { row: 4, startCol: 0, count: 4, fps: 7,   loop: false, holdLast: true }
+        }
+      }),
       sect_shaolin:  createRegEntry('門派・少林'),
       sect_qixiu:    createRegEntry('門派・七秀'),
       enemy_guard:   createRegEntry('敵人・護衛/巡衛'),
@@ -918,7 +951,21 @@
       yuShi:      Object.assign(createRegEntry('萬花・玉石俱焚（兼容）',   4, 1), { sliceMode: 'vfx' }),
       yangMing:   Object.assign(createRegEntry('萬花・陽明指（兼容）',     4, 1), { sliceMode: 'vfx' }),
       jiangHai:   Object.assign(createRegEntry('七秀・江海凝光',   4, 1), { sliceMode: 'vfx' }),
-      zhanBa:     Object.assign(createRegEntry('天策・戰八方',     4, 1), { sliceMode: 'vfx' }),
+      tianceVfx: Object.assign(createRegEntry('天策・技能特效總圖集', 5, 5), {
+        url: './sect_tiance/sect_tiance_skill_01.png',
+        chromaKey: 'none', // 真透明 RGBA，嚴禁綠幕去背以保護 R4:2 疾如風
+        sliceMode: 'vfx',
+        customRows: cloneAtlasRows(TIANCE_VFX_ATLAS),
+        expectedSize: { w: 2240, h: 1790 },
+        animations: {
+          idle:   { row: 2, startCol: 0, count: 5, fps: 9,  loop: false }, // 嘯如虎
+          attack: { row: 3, startCol: 0, count: 4, fps: 15, loop: false }, // 普攻槍鋒/火芒
+          skill:  { row: 0, startCol: 0, count: 5, fps: 11, loop: false }, // 戰八方
+          hurt:   { row: 1, startCol: 0, count: 5, fps: 12, loop: false }, // 龍牙
+          defeat: { row: 4, startCol: 0, count: 4, fps: 0,  loop: false }  // 天策三寶與不死徽記
+        }
+      }),
+      zhanBa:     Object.assign(createRegEntry('天策・戰八方（兼容）', 4, 1), { sliceMode: 'vfx' }),
       moHe:       Object.assign(createRegEntry('少林・摩訶無量',   4, 1), { sliceMode: 'vfx' })
     };
 
@@ -972,6 +1019,7 @@
             if (!silent) showToast(`已載入 PNG（${img.naturalWidth}×${img.naturalHeight}），尺寸與預設圖集不同，請按「自動切圖」`);
           }
         }
+        if (entry === VFX_REGISTRY.tianceVfx && state.screen === 'battle') updateHud();
       };
       img.onerror = () => {
         entry._img = null;
@@ -1223,6 +1271,31 @@
         const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
         off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
         meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
+      } else if (entry === VFX_REGISTRY.tianceVfx && row === 2) {
+        // 嘯如虎：底部中心錨點貼齊腳底
+        const sc = entry._normScale || 1;
+        const cw = Math.max(Math.round(416 * sc), fr.w);
+        const ch = Math.max(Math.round(376 * sc), fr.h);
+        off.width = cw; off.height = ch;
+        const dx = (cw - fr.w) / 2, dy = ch - fr.h;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: cw, h: ch, fr, dx, dy, anchorY: 1.0 };
+      } else if (entry === VFX_REGISTRY.tianceVfx && row === 4) {
+        // 天策三寶與不死徽記（約 254×254 圓徽）
+        const sc = entry._normScale || 1;
+        const size = Math.max(Math.round(260 * sc), fr.w, fr.h);
+        off.width = size; off.height = size;
+        const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
+      } else if (entry === VFX_REGISTRY.tianceVfx) {
+        // Row 0 戰八方 / Row 1 龍牙 / Row 3 普攻火芒（中心錨點）
+        const sc = entry._normScale || 1;
+        const size = Math.max(Math.round(416 * sc), fr.w, fr.h);
+        off.width = size; off.height = size;
+        const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
       } else {
         // Row 0~3 特效統一放入 200×200 中心對齊畫布
         const size = Math.max(200, fr.w, fr.h);
@@ -1242,6 +1315,11 @@
 
     function hasWanhuaVfx() {
       const e = VFX_REGISTRY.wanhuaVfx;
+      return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
+    }
+
+    function hasTianceVfx() {
+      const e = VFX_REGISTRY.tianceVfx;
       return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
     }
 
@@ -1378,6 +1456,7 @@
       cyZhenShanHe: null,  // 純陽鎮山河落劍動畫：{ age:0, active:true }
       whFxList: [],        // 萬花專用序列 VFX（陽明指、點穴、玉石俱焚、通用木系爆閃）
       whChunniFx: null,    // 萬花春泥護花護盾：{ mode:'open'|'sustain'|'fade', age:0 }
+      tcFxList: [],        // 天策專用序列 VFX（戰八方、龍牙、嘯如虎、普攻槍芒）
       screenShake: 0,      // 短暫震屏計時
       enemyHitBoxes: [],
       player: null
@@ -1627,7 +1706,7 @@
       state.baseMoveTimeLimit = sectStats.moveTimeLimit;
       state.moveTimeMods = [];
       state.player = createInitialPlayer(sect, sectStats);
-      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.screenShake = 0;
+      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0; clearMoveTimeout();
       syncMoveTimeLimit(true);
       combatLog = [];
@@ -1644,7 +1723,7 @@
     function backToMenu() {
       clearMoveTimeout();
       state.screen = 'menu'; state.phase = 'idle'; state.isAnimating = false; state.dragging = null;
-      state.player = null; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.screenShake = 0;
+      state.player = null; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0;
       state.moveTimeMods = [];
       syncMoveTimeLimit(true);
@@ -1733,10 +1812,14 @@
         const marked = getAcupointEnemy();
         res.push(pill(marked ? `點穴：${marked.enemy.name} ${marked.enemy.acupoint}/5 (${marked.enemy.acupointTurns}T)` : '點穴：無', 'bg-fuchsia-950/80 border-fuchsia-400/60 text-fuchsia-200'));
       } else if (p.sect.id === 'tiance') {
-        if (p.shouTurns > 0) res.push(pill(`守如山 ${p.shouTurns}T`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
-        if (p.hanTurns > 0)  res.push(pill(`撼如雷 ${p.hanTurns}T`, 'bg-red-950/80 border-red-400/60 text-red-200'));
-        if (p.jiTurns > 0)   res.push(pill(`疾如風 ${p.jiTurns}T`, 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200'));
-        if (p.undyingTurns > 0) res.push(pill(`不死 ${p.undyingTurns}T`, 'bg-rose-900/90 border-rose-300 text-white'));
+        const tcIcon = hasTianceVfx();
+        const tcPill = (col, t, c) => tcIcon
+          ? `<span class="inline-flex items-center gap-1 text-[9px] pl-0.5 pr-1.5 py-0.5 rounded font-bold border ${c}"><canvas class="tc-buff-cv w-4 h-4 rounded-full shrink-0" width="32" height="32" data-tc-buff="${col}"></canvas>${t}</span>`
+          : pill(t, c);
+        if (p.shouTurns > 0)    res.push(tcPill(0, `守如山 ${p.shouTurns}T`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
+        if (p.hanTurns > 0)     res.push(tcPill(1, `撼如雷 ${p.hanTurns}T`, 'bg-red-950/80 border-red-400/60 text-red-200'));
+        if (p.jiTurns > 0)      res.push(tcPill(2, `疾如風 ${p.jiTurns}T`, 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200'));
+        if (p.undyingTurns > 0) res.push(tcPill(3, `不死 ${p.undyingTurns}T`, 'bg-rose-900/90 border-rose-300 text-white'));
         if (!res.length) res.push(pill('天策三寶：無', 'bg-black/40 border-white/15 text-[#cbbfa6]'));
       } else if (p.sect.id === 'shaolin') {
         res.push(pill(`禪那 ${p.channa}/3`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
@@ -1746,6 +1829,14 @@
         if (p.jianghaiTurns > 0) res.push(pill(`江海追擊 ${p.jianghaiStacks}次·${p.jianghaiTurns}T`, 'bg-cyan-950/90 border-cyan-300 text-cyan-100'));
       }
       document.getElementById('player-resource-row').innerHTML = res.join('');
+      const tcVfxHud = hasTianceVfx();
+      if (tcVfxHud) {
+        document.querySelectorAll('#player-resource-row .tc-buff-cv').forEach(cv => {
+          const col = Number(cv.dataset.tcBuff);
+          const meta = getNormalizedVfxFrame(tcVfxHud, 4, col);
+          if (meta) cv.getContext('2d').drawImage(meta.canvas, 0, 0, cv.width, cv.height);
+        });
+      }
 
       // 顯眼的主動技按鈕列（單一資料來源）
       const view = getActiveSkillView();
@@ -1886,7 +1977,9 @@
 
       } else if (p.sect.id === 'tiance') {
         p.undyingTurns = 2; p.shouTurns = 2; p.hanTurns = 2; p.jiTurns = 2; p.activeCd = p.sect.maxCd || 0;
-        playSkillSound(); spawnVfx('fire', w * 0.25, h * 0.58, 1.2);
+        playSkillSound();
+        if (hasTianceVfx()) spawnTianceSeqVfx(2, w * 0.25, h * 0.9, 144, 9, { anchorY: 1.0, alpha: 0.94, trackPlayer: true });
+        else spawnVfx('fire', w * 0.25, h * 0.58, 1.2);
         spawnFloatText(w * 0.25, h * 0.48, '嘯如虎！不死+三寶', '#facc15', 17);
         showStageBanner('嘯如虎！不死2回合＋三寶全開');
         addLog(`<span class="text-red-300">[主動] 嘯如虎</span>：不死(2T)＋守如山/撼如雷/疾如風(2T)，CD 6`);
@@ -2055,7 +2148,7 @@
       if (p.sect.id === 'shaolin' && tel.heartCleared && tel.comboCount >= 3) { p.wuxiangTurns = 2; flash('無相訣 2T'); addLog(`<span class="text-amber-300">[被動] 無相訣</span>：減傷 30% (2T)`); }
 
       const doHit = async (lbl, mult, elem, tid = state.targetEnemyIndex, note = '', skipDefaultVfx = false) => {
-        if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'attack', p.sect.id === 'wanhua' ? null : 0.36); p.lunge = 1.0;
+        if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'attack', (p.sect.id === 'wanhua' || p.sect.id === 'tiance') ? null : 0.36); p.lunge = 1.0;
         const d = Math.round(effAtk * mult * comboMult), bf = state.enemies[tid]?.alive;
         dealDamageToEnemy(tid, d, elem, true); if (bf && !state.enemies[tid]?.alive) killed = true;
         flash(lbl); if (!skipDefaultVfx) spawnVfx(elem, w * 0.72, h * 0.58);
@@ -2136,14 +2229,54 @@
       }
 
       if (p.sect.id === 'tiance') {
-        if (tel.totalNonHeartOrbs >= 5 && !tel.heartCleared) {
+        if (tel.totalNonHeartOrbs >= 5 && !tel.heartCleared && ensureAliveTarget()) {
           didDmg = true; flash('戰八方');
-          const m = state.targetEnemyIndex, md = Math.round(effAtk * comboMult), sd = Math.round(effAtk * 0.6 * comboMult);
-          const b = state.enemies[m]?.alive; dealDamageToEnemy(m, md, 'fire', false); if (b && !state.enemies[m]?.alive) killed = true;
-          state.enemies.forEach((en, i) => { if (i !== m && en.alive) { const bb = en.alive; dealDamageToEnemy(i, sd, 'fire', false); if (bb && !en.alive) killed = true; } });
-          addLog(`<span class="text-[#f5d76e]">[被動] 戰八方</span>：主 ${md.toLocaleString()} / 擴散 ${sd.toLocaleString()}`); await sleep(200);
+          setPlayerAnim(p, 'skill'); p.lunge = 1.0;
+          const m = state.targetEnemyIndex;
+          const standbyList = state.enemies.map((e, i) => ({ e, i })).filter(x => x.e.alive && x.i !== m);
+          const md = Math.round(effAtk * comboMult), sd = Math.round(effAtk * 0.6 * comboMult);
+          if (hasTianceVfx()) {
+            spawnTianceSeqVfx(0, w * 0.73, h * 0.9 - 46, 150, 11);
+            standbyList.forEach((it, sIdx) => {
+              spawnTianceSeqVfx(0, w * 0.56 + sIdx * 58, h * 0.74 - 30, 104, 11);
+            });
+            await sleep(260); // 對齊 R2:3~R2:4 發力釋放幀
+          } else {
+            spawnVfx('fire', w * 0.72, h * 0.58, 1.25);
+          }
+          const b = state.enemies[m]?.alive;
+          dealDamageToEnemy(m, md, 'fire', false);
+          if (b && !state.enemies[m]?.alive) killed = true;
+          standbyList.forEach(({ i }) => {
+            const bb = state.enemies[i]?.alive;
+            dealDamageToEnemy(i, sd, 'fire', false);
+            if (bb && !state.enemies[i]?.alive) killed = true;
+          });
+          addLog(`<span class="text-[#f5d76e]">[被動] 戰八方</span>：主 ${md.toLocaleString()} / 擴散 ${sd.toLocaleString()}`);
+          await sleep(200);
         }
-        if (tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 10) await doHit(`龍牙(${grantRandomTianceBuff()})`, 1.2, 'fire');
+        if (tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 10) {
+          const buffName = grantRandomTianceBuff();
+          if (!ensureAliveTarget()) {
+            flash(`龍牙(${buffName})`);
+            addLog(`<span class="text-[#f5d76e]">[被動] 龍牙(${buffName})</span>：獲得 <b>${buffName}</b> (2T)`);
+          } else if (hasTianceVfx()) {
+            didDmg = true;
+            const tid = state.targetEnemyIndex;
+            const d = Math.round(effAtk * 1.2 * comboMult);
+            const bf = state.enemies[tid]?.alive;
+            setPlayerAnim(p, 'skill'); p.lunge = 1.0;
+            flash(`龍牙(${buffName})`);
+            spawnTianceSeqVfx(1, w * 0.71, h * 0.9 - 46, 148, 12);
+            await sleep(260); // 對齊 R2:3 龍牙釋放幀
+            dealDamageToEnemy(tid, d, 'fire', true);
+            if (bf && !state.enemies[tid]?.alive) killed = true;
+            addLog(`<span class="text-[#f5d76e]">[被動] 龍牙(${buffName})</span>：${Math.round(effAtk)}×1.2×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>`);
+            await sleep(200);
+          } else {
+            await doHit(`龍牙(${buffName})`, 1.2, 'fire');
+          }
+        }
       }
       if (p.sect.id === 'shaolin' && tel.totalNonHeartOrbs >= 8) {
         const t = state.enemies[state.targetEnemyIndex]; if (t && t.alive) { t.atkDownStacks = Math.min(2, t.atkDownStacks + 1); t.atkDownTurns = 2; }
@@ -2162,15 +2295,21 @@
       }
 
       if (!didDmg && tel.totalNonHeartOrbs > 0 && ensureAliveTarget()) {
-        setPlayerAnim(p, 'attack', 0.36); p.lunge = 1.0;
+        setPlayerAnim(p, 'attack', p.sect.id === 'tiance' ? null : 0.36); p.lunge = 1.0;
         const d = Math.round(effAtk * comboMult), b = state.enemies[state.targetEnemyIndex]?.alive;
         dealDamageToEnemy(state.targetEnemyIndex, d, p.sect.element, true); if (b && !state.enemies[state.targetEnemyIndex]?.alive) killed = true;
         if (p.sect.id === 'wanhua' && hasWanhuaVfx()) spawnWanhuaWoodBurst(w * 0.73, h * 0.9 - 45, 102);
+        else if (p.sect.id === 'tiance' && hasTianceVfx()) spawnTianceSeqVfx(3, w * 0.72, h * 0.9 - 46, 116, 15, { delay: 0.14 });
         else spawnVfx(p.sect.element, w * 0.72, h * 0.58);
         addLog(`普通攻擊：${Math.round(effAtk)}×${comboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>`); await sleep(180);
       }
 
-      if (p.sect.id === 'tiance' && killed) { const b = grantRandomTianceBuff(); flash(`擊殺龍牙(${b})`); addLog(`<span class="text-red-300">[被動] 擊殺觸發龍牙</span>：獲得 <b>${b}</b> (2T)`); }
+      if (p.sect.id === 'tiance' && killed) {
+        const b = grantRandomTianceBuff();
+        flash(`擊殺龍牙(${b})`);
+        if (hasTianceVfx()) spawnTianceSeqVfx(3, w * 0.72, h * 0.9 - 46, 94, 16, { alpha: 0.85 });
+        addLog(`<span class="text-red-300">[被動] 擊殺觸發龍牙</span>：獲得 <b>${b}</b> (2T)`);
+      }
       if (p.sect.id === 'qixiu' && p.jianghaiTurns > 0 && p.jianghaiStacks > 0) {
         flash(`江海追擊×${p.jianghaiStacks}`);
         for (let k = 0; k < p.jianghaiStacks; k++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(effAtk), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(100); }
@@ -2272,7 +2411,7 @@
         p.hp = Math.max(0, p.hp);
         p.hurtFlash = 1.0; playHitSound(true);
         if (p.hp <= 0) setPlayerAnim(p, 'defeat');
-        else setPlayerAnim(p, 'hurt', p.sect.id === 'wanhua' ? null : 0.30);
+        else setPlayerAnim(p, 'hurt', (p.sect.id === 'wanhua' || p.sect.id === 'tiance') ? null : 0.30);
         spawnFloatText(w * 0.25, h * 0.50 + (hitIdx-1)*14, `-${hpDmg}`, '#fca5a5', 19);
       }
 
@@ -2613,6 +2752,27 @@
         if (idx === 0) drawVfxAtlasFrame(ctx, vfxEntry, 2, 4, px, py, baseSize * 1.04, { alpha: 0.9, anchorY: 1.0 });
         else if (idx === 1) drawVfxAtlasFrame(ctx, vfxEntry, 2, 5, px, py, baseSize * 1.08, { alpha: 0.78 * (1 - (fx.age - 0.11) / 0.11), anchorY: 1.0 });
         else state.whChunniFx = null;
+      }
+    }
+
+    // 天策序列 VFX 排程器（支援 delay、anchorY、flipX、trackPlayer）
+    function spawnTianceSeqVfx(row, x, y, size, fps, opt = {}) {
+      const e = hasTianceVfx();
+      if (!e || !e.customRows?.[row]?.length) return;
+      const count = e.customRows[row].length;
+      const step = 1 / Math.max(1, fps);
+      const delay = opt.delay || 0;
+      for (let c = 0; c < count; c++) {
+        state.tcFxList.push({
+          row, col: c, x, y, size,
+          age: -(delay + c * step),
+          maxAge: step * 1.15,
+          anchorY: opt.anchorY ?? (row === 2 ? 1.0 : 0.5),
+          scaleX: opt.flipX ? -1 : 1,
+          trackPlayer: !!opt.trackPlayer,
+          alpha: c === count - 1 ? ((opt.alpha ?? 1) * 0.9) : (opt.alpha ?? 1),
+          fadeOut: c === count - 1
+        });
       }
     }
 
@@ -3036,6 +3196,26 @@
             }
           } else if (!whVfxTop && state.whFxList.length) {
             state.whFxList = [];
+          }
+          // 天策序列 VFX（戰八方、龍牙、嘯如虎、普攻槍芒）
+          const tcVfxTop = hasTianceVfx();
+          if (tcVfxTop && state.tcFxList.length) {
+            const tcP = state.player;
+            for (let i = state.tcFxList.length - 1; i >= 0; i--) {
+              const fx = state.tcFxList[i];
+              fx.age += dt;
+              if (fx.age < 0) continue; // 延遲排程格尚未開始播放
+              const pr = Math.min(1, fx.age / fx.maxAge);
+              if (pr >= 1) { state.tcFxList.splice(i, 1); continue; }
+              const drawX = (fx.trackPlayer && tcP) ? (vw * 0.25 + tcP.lunge * 44 - tcP.evadeShift * 26) : fx.x;
+              const drawY = (fx.trackPlayer && tcP) ? (vh * 0.9) : fx.y;
+              const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
+              drawVfxAtlasFrame(vfxCtx, tcVfxTop, fx.row, fx.col, drawX, drawY, fx.size, {
+                alpha: a, anchorY: fx.anchorY, scaleX: fx.scaleX
+              });
+            }
+          } else if (!tcVfxTop && state.tcFxList.length) {
+            state.tcFxList = [];
           }
         }
 
@@ -3483,7 +3663,7 @@
         const ri = Math.max(0, Math.min(e.customRows.length - 1, spPreviewRow));
         const rowLen = e.customRows[ri].length;
         const ci = Math.floor(elapsed * 4.5) % rowLen;
-        if (e === VFX_REGISTRY.wanhuaVfx && ri === 2) {
+        if ((e === VFX_REGISTRY.wanhuaVfx || e === VFX_REGISTRY.tianceVfx) && ri === 2) {
           ctx.strokeStyle = 'rgba(212,175,55,0.35)';
           ctx.beginPath(); ctx.moveTo(16, h * 0.85); ctx.lineTo(w - 16, h * 0.85); ctx.stroke();
           drawVfxAtlasFrame(ctx, e, ri, ci, w / 2, h * 0.85, Math.min(w, h) * 0.72, { anchorY: 1.0 });

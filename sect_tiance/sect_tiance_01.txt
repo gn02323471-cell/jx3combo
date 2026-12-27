@@ -1,0 +1,91 @@
+【天策門派人物精靈影格圖 — 導入與程式改造方案】
+
+一、素材基本資訊
+- 對應鍵值：SPRITE_REGISTRY.sect_tiance
+- 檔案定位：純人物動作圖（不含技能特效，特效之後另以 VFX_REGISTRY 疊加合成）
+- 視覺基準：水墨武俠像素風（黑甲紅袍金飾長槍，預設面向右側，無左側文字標籤、無框線、無特效雜點）
+- 邏輯網格：6 欄 × 5 列（共 22 個有效影格；第 0、1、3、4 列的第 4、5 欄為留白）
+- 尺寸提醒：AI 生圖偶有數像素偏移，請勿直接用固定 cellW/cellH 死切；請走下方「雙向投影切圖 + 統一畫布正規化」，確保每個匯入遊戲的影格尺寸完全一致、腳底不跳動。
+
+二、各列各格索引對照表（row 與 col 皆從 0 起算）
+- Row 0（idle・戰鬥待機｜4 格｜循環播放）
+  - 索引：R0:0 ~ R0:3（startCol=0, count=4）
+  - 動作說明：持槍站姿待機 → 吸氣微抬 → 略低蹲吐氣蓄勢 → 回到站姿準備循環
+  - 建議速度：fps 5~6（約 160~200ms / 格）
+- Row 1（attack・普通攻擊｜4 格｜單次播放，完畢切回 idle）
+  - 索引：R1:0 ~ R1:3（startCol=0, count=4）
+  - 動作說明：橫槍收勢 → 前踏提槍 → 全幅平刺右突 → 收槍回防
+  - 建議速度：fps 12~14（約 70~85ms / 格，總鎖定約 280~340ms）
+- Row 2（skill・招式攻擊，無特效｜6 格｜單次播放，完畢切回 idle）
+  - 索引：R2:0 ~ R2:5（startCol=0, count=6）
+  - 動作說明：低蹲拉槍蓄力起手 → 壓身蓄力頂點 → 舉槍過頂發力 → 平刺釋放招式 → 深弓箭步延伸收勢 → 收槍站穩
+  - 建議速度：fps 10~12（約 85~100ms / 格，總鎖定約 500~600ms；可配合戰八方/龍牙/嘯如虎在第 3~4 格 R2:3~R2:4 的時間點疊加技能特效）
+- Row 3（hurt・受擊｜4 格｜單次播放，完畢切回 idle）
+  - 索引：R3:0 ~ R3:3（startCol=0, count=4）
+  - 動作說明：受創後仰 → 失衡後仰滑退 → 低身格擋穩住 → 回復戒備
+  - 建議速度：fps 10~12（約 85~100ms / 格，總鎖定約 340~400ms）
+- Row 4（defeat・戰敗｜4 格｜單次播放，停留在末格 R4:3 不循環）
+  - 索引：R4:0 ~ R4:3（startCol=0, count=4）
+  - 動作說明：單膝跪地拄槍 → 垂頭伏身鬆槍 → 側倒臥地 → 完全平躺陣亡（槍橫於身側）
+  - 建議速度：fps 6~8（約 125~165ms / 格，播放完固定停留 R4:3）
+
+三、去背處理（Offscreen Canvas）
+1. 透明底優先：若該檔匯入時已具備 Alpha 透明通道，chromaKey 設為 'none'，不需再執行白底去背。
+2. 白底備援：若下載/轉存後為純白底，使用閾值去背將高亮度白色（預設 R > 240 && G > 240 && B > 240，對應 tolerance 約 15）轉為 alpha = 0，並對邊緣做輕微羽化減少白邊；UI 保留「去背閾值滑桿（200~252）」供現場微調。
+3. 配色保護提醒：天策主色為黑/紅/金，無大面積白袍，僅眼睛與銀鋼槍尖有亮灰高光；請勿把閾值拉太低以免誤挖槍尖。若改採從四邊緣內縮的洪水填充（Flood Fill）去背更安全。
+
+四、雙向投影切圖 + pushIfValid 雜訊過濾 + 統一影格尺寸
+1. 注意 startX 設為 0：本圖無左側英文標籤區，請勿套用「忽略左側 12% 寬度」的設定，否則會誤切 R0:0。
+2. 水平投影分列：逐列掃描 alpha > 20 的像素，將連續非空白的 Y 軸區間歸為一列（過濾過薄雜訊列），確認分出 5 列（Row 0 ~ Row 4）。
+3. 垂直投影切格與雙重過濾：每列內逐欄統計 colAlpha[x]，並使用以下 pushIfValid 過濾碎屑避免索引順延：
+
+const rows = [];
+// r 為水平投影切出的列區間 { y0, y1 }，startX 本圖設為 0
+const frames = [];
+let inCol = false, x0 = 0;
+const pushIfValid = (start, end) => {
+  const w = end - start + 1;
+  if (w < 12) return; // 寬度 < 12px 碎屑忽略
+  const f = trimFrame(d, iw, start, end, r.y0, r.y1);
+  if (f.w >= 12 && f.h >= 12) {
+    frames.push(f); // 需同時符合寬高 >= 12px
+  }
+};
+for (let x = startX; x < iw; x++) {
+  if (colAlpha[x] > 1 && !inCol) { inCol = true; x0 = x; }
+  else if (colAlpha[x] <= 1 && inCol) {
+    inCol = false;
+    pushIfValid(x0, x - 1);
+  }
+}
+if (inCol) pushIfValid(x0, iw - 1);
+if (frames.length > 0) rows.push(frames);
+
+4. 統一每格畫布尺寸（滿足「同張圖內每格相同大小」）：
+   - 掃描所有 22 個緊縮影格，取出 maxW = max(f.w)、maxH = max(f.h)（可各加 4~8px 透明安全邊距）。
+   - 若要固定輸出正規化 Atlas PNG，或是在記憶體內正規化：將每一格以「水平置中（dx = Math.round((cellW - f.w) / 2)）、底部對齊（dy = cellH - f.h - bottomPad）」貼進尺寸完全相同的 cellW × cellH 透明格位（6×5），再一併輸出/快取對應的 Atlas JSON，避免每次載入重掃像素。
+
+五、Canvas 渲染與 index-v2.html 修改要點
+1. 擴充動畫狀態與切圖結構：
+   - 目前 index-v2.html 的 SPRITE_REGISTRY 僅定義 idle / attack / skill / hurt（預設 4×4），請補上 defeat 狀態（loop: false，播完停末格）。
+   - 目前 autoSliceSpriteSheet 會把切出的影格壓平成一維 entry.customFrames，導致 drawCharacter 無法依動作切換不同列。請改存二維陣列 entry.customRows（rows[rowIdx][colIdx]）或改用統一正規化後的 6×5 等格圖配合 animations.{state}.row / startCol / count / fps / loop。
+2. 底部錨點與等比縮放：
+   - 繪製統一採用底部中心錨點（anchorX = 0.5, anchorY = 1.0），繪製座標為 (-dw / 2, -dh, dw, dh)。
+   - 若直接使用非等距緊縮格，請以目標角色身高統一計算 scale = targetH / frame.h（預設參考 index-v2.html 的 dh = 92 * scale），不可各自拉伸填滿不同寬高；若已正規化為等尺寸 cellW × cellH，則直接使用統一的 scale 縮放即可避免平躺戰敗格被異常放大。
+3. 水平翻轉朝向：
+   - 本圖預設朝右；若套用至敵方或需要朝左時，沿用 ctx.save() -> ctx.translate(x, y) -> ctx.scale(-1, 1) 翻轉。
+4. 狀態機接線（對齊遊戲事件）：
+   - 待機：預設 'idle' 循環。
+   - 普攻 / 戰八方 / 龍牙 / 摩訶等攻擊：觸發 'attack' 或 'skill'，並依總影格時長設定 p.animTimer（普攻約 0.30s、招式約 0.55s），結束回 'idle'。
+   - 受擊：目前 executeEnemyHitSegment 僅設 p.hurtFlash = 1.0，請一併切 p.animState = 'hurt'、p.animTimer = 0.35（前提是未進入 defeat 且非迴避/無敵）。
+   - 戰敗：當 p.hp <= 0 時切換 p.animState = 'defeat'、記錄該動作啟動時間（勿在 loop 中重設回 'idle'），播放 4 格後停留在 R4:3。
+   - 若日後在 HUD 頭像或狀態欄需要天策小圖示，可直接從已切好的 R0:0 透過小 <canvas> 繪製。
+
+六、紅框除錯（Debug Box）檢查 SOP
+1. 在 debugBox 開啟時，請於紅框左上角同步繪製列與格索引文字（如 R0:0、R2:3、R4:3），以便第一時間判定是「索引寫錯」還是「切圖異常」。
+2. 切圖結果確認標準：應精準得到 5 列，每列格數依序為 [4, 4, 6, 4, 4]（共 22 格）。
+3. 常見異常對策：
+   - 多切（格數 > 目標、索引往後移）：影格間有殘留白邊或飛散雜點 → 提高 pushIfValid 最小寬高門檻（如 12 → 16）或微調去背閾值。
+   - 漏切／吃圖（格數 < 目標、索引往前移）：誤設了 startX > 0 裁到第一欄，或去背閾值過猛 → 確認 startX = 0 並調高白底判定值（如 240 → 248）。
+   - 沾黏合併（兩格併成一格）：相鄰槍尖與披風過近 → 提高 colAlpha[x] 分段門檻（例如 > 1 改為 > 3）或微降去背閾值。
+4. 確認 [4, 4, 6, 4, 4] 完全無誤後，建議將正規化後的 Atlas JSON（各格 x, y, w, h）匯出快取，避免遊戲每次啟動重新掃描像素。

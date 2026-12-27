@@ -1,0 +1,96 @@
+【天策門派純技能特效精靈影格圖 — 導入與程式改造方案】
+
+一、素材基本資訊
+- 對應對象：天策（sect_tiance）所有技能 VFX 與 HUD 狀態徽記（純特效圖，不含人物本體）
+- 建議登錄鍵值：於 VFX_REGISTRY 新增整合鍵值 tiance_vfx（原本的 zhanBa 預設 4×1 僅供單招，建議改為共用這張 5×5 Atlas，或讓 zhanBa / longYa / xiaoRuHu / tianceAtk / tianceBuffs 共同引用同一張已處理圖檔，避免重複上傳 5 次）
+- 邏輯網格：5 欄 × 5 列（共 23 個有效影格；第 3、4 列的第 4 欄為留白）
+- 畫布提醒：AI 生圖偶有數像素間距微偏，請勿用固定 cellW/cellH 死切；請走下方「雙向投影切圖 + pushIfValid + 統一畫布正規化」，確保每個影格尺寸一致、播放時不抖動。
+
+二、各列各格索引對照表（row 與 col 皆從 0 起算）
+- Row 0（zhanBa・戰八方｜5 格｜單次播放，播畢銷毀）
+  - 索引：R0:0 ~ R0:4（startCol=0, count=5）
+  - 內容：赤金十字聚焰起爆 → 炎墨月牙橫掃 → 滿圓烈焰水墨旋風環（高潮） → 裂解擴張火弧殘環 → 赤金火煙卷雲消散
+  - 建議速度：fps 10~12（約 85~100ms / 格，總長約 420~500ms）
+  - 錨點與合成：中心錨點 (0.5, 0.5)；主目標 scale 約 1.25~1.35，其餘擴散受擊敵人同步播放 scale 約 0.9~1.0
+- Row 1（longYa・龍牙｜5 格｜單次播放，播畢銷毀｜方向朝右）
+  - 索引：R1:0 ~ R1:4（startCol=0, count=5）
+  - 內容：赤金尖星聚鋒 → 向右赤金長槍氣刃貫穿束 → 怒吼向右赤金水墨火龍首（高潮） → 龍牙爆顎尖焰衝擊 → 向右消散殘焰
+  - 建議速度：fps 11~12（約 85~90ms / 格，總長約 420~460ms）
+  - 錨點與合成：中心錨點 (0.5, 0.5)，疊加於主目標身前至胸口高度（略往左偏移或靠近槍尖落點）；若敵方使用需朝左，以 ctx.scale(-1, 1) 翻轉
+- Row 2（xiaoRuHu・嘯如虎｜5 格｜單次播放，播畢銷毀）
+  - 索引：R2:0 ~ R2:4（startCol=0, count=5）
+  - 內容：貼地金紅震波環 → 水墨金虎首自烈焰升起怒吼 → 火柱頂峰仰天虎嘯（高潮） → 金紅對稱護體氣罩雙弧 → 垂直消散暖金餘燼
+  - 建議速度：fps 8~10（約 100~125ms / 格，總長約 500~620ms）
+  - 錨點與合成：底部中心錨點 (0.5, 1.0)，對齊玩家腳底座標 (px, py) 繪製，讓虎嘯火柱自腳下環繞衝起（可依圖層需要將 R2:0 畫在人物後方、R2:1~R2:3 畫在人物前景微透明或 vfx-canvas 上層）
+- Row 3（normalThrust・普攻槍鋒／火芒｜4 格｜單次播放，播畢銷毀｜方向朝右）
+  - 索引：R3:0 ~ R3:3（startCol=0, count=4）
+  - 內容：金白十字小閃光 → 向右細長赤金平刺銳芒 → 向右展開赤金白芯箭頭爆點（高潮） → 短促赤金弧光收尾
+  - 建議速度：fps 14~16（約 65~75ms / 格，總長約 260~300ms）
+  - 錨點與合成：中心錨點 (0.5, 0.5)，疊加於目標受擊點；用於「普通攻擊」與戰八方以外的小型刺擊回饋，與龍牙大招拉開視覺層次
+- Row 4（tiance_buffs・天策三寶與不死狀態徽記｜4 格｜靜態圖示，不輪播）
+  - R4:0：守如山（琥珀金重山堅盾圓徽）→ 對應 p.shouTurns > 0
+  - R4:1：撼如雷（赤紅金黃閃電裂紋圓徽）→ 對應 p.hanTurns > 0
+  - R4:2：疾如風（翠綠旋風疾雲圓徽）→ 對應 p.jiTurns > 0
+  - R4:3：不死／嘯如虎（赤紅火焰虎首印圓徽）→ 對應 p.undyingTurns > 0
+  - 使用方式：直接從已切好的 Atlas 以小 <canvas>（如 16×16 或 20×20）裁切繪製到 #player-resource-row 或角色頭頂/腳邊狀態列，不需額外拆檔
+
+三、去背處理（Offscreen Canvas）
+1. 透明底優先：若該檔匯入時已含 Alpha 透明通道，chromaKey 設為 'none'，跳過色彩去背。
+2. 白底備援：若轉存後為純白底，使用高亮度白底閾值（預設 R > 240 && G > 240 && B > 240，對應 tolerance 約 10~15）轉為 alpha = 0，並輕微羽化邊緣；保留「去背閾值滑桿（200~252）」供現場微調。
+3. 重要保護提醒：
+   - 嚴禁使用綠幕（green）去背，否則會挖空 R4:2（疾如風）翠綠徽記！
+   - R0:0、R1:0、R3:0、R3:2 爆點中心及 R4:1 閃電芯為極亮白黃色；請勿將白底閾值調太低（建議優先採用「從四邊緣向內洪水填充 Flood Fill」去背），避免爆心與閃電內部破洞。
+
+四、雙向投影切圖 + pushIfValid 雜訊過濾 + 統一影格尺寸
+1. startX 設為 0：本圖左側無英文標籤，切勿忽略左側 12% 寬度，否則會裁掉 R0:0、R1:0 等第一欄。
+2. 水平投影分列：逐列統計 alpha > 20 的像素，將連續非空 Y 軸區間歸為一列，確認切出 5 列（Row 0 ~ Row 4）。
+3. 垂直投影切格與雙重過濾：使用以下 pushIfValid 避免火煙或周邊細芒被誤判為獨立碎格而導致索引順延：
+
+const rows = [];
+// r 為水平投影切出的列區間 { y0, y1 }，startX 本圖設為 0
+const frames = [];
+let inCol = false, x0 = 0;
+const pushIfValid = (start, end) => {
+  const w = end - start + 1;
+  if (w < 12) return; // 寬度 < 12px 的碎屑直接忽略
+  const f = trimFrame(d, iw, start, end, r.y0, r.y1);
+  if (f.w >= 12 && f.h >= 12) {
+    frames.push(f); // 寬高皆 >= 12px 才收入有效影格
+  }
+};
+for (let x = startX; x < iw; x++) {
+  if (colAlpha[x] > 1 && !inCol) { inCol = true; x0 = x; }
+  else if (colAlpha[x] <= 1 && inCol) {
+    inCol = false;
+    pushIfValid(x0, x - 1);
+  }
+}
+if (inCol) pushIfValid(x0, iw - 1);
+if (frames.length > 0) rows.push(frames);
+
+4. 統一每格畫布尺寸（滿足「同張圖內每格相同大小」）：
+   - 掃描全 23 個緊縮影格，取最大寬高 maxW、maxH（可各加 4~8px 透明安全邊距）建立統一 cellW × cellH。
+   - Row 0、1、3、4（爆炸/斬擊/徽記）：將影格水平與垂直置中貼入 cellW × cellH。
+   - Row 2（嘯如虎，貼地升起）：將影格水平置中、底部對齊（dy = cellH - f.h - bottomPad）貼入 cellW × cellH。
+   - 若出現周邊極細火花（如 R1:3 龍牙周圍火星）偶發被誤拆的情況，可支援「鄰近距離閾值合併（Fragment Merge）」把緊鄰本體的小碎塊併回同一影格；驗證無誤後匯出快取 Atlas JSON。
+
+五、對齊 index-v2.html 的程式改造與觸發接線
+1. 擴充 VFX_REGISTRY 與動畫播放結構：
+   - 新增 VFX_REGISTRY.tiance_vfx（cols: 5, rows: 5），並定義 animations：zhanBa (row:0, count:5, fps:11)、longYa (row:1, count:5, fps:12)、xiaoRuHu (row:2, count:5, fps:9)、normalThrust (row:3, count:4, fps:15)、buffIcons (row:4, count:4, fps:0)。
+   - 讓 spawnVfx 擴充支援 spawnSpriteVfx(registryKey, animName, x, y, opt)，opt 含 scale、anchorX/anchorY、flipX、delay；若該圖尚未上傳載入，自動 Fallback 回原本的幾何圓圈＋斜線 VFX（spawnVfx）。
+   - 於 gameLoop 的 vfxCtx 繪製迴圈中，依經過時間 elapsed = v.age 計算影格索引 frameIdx = Math.floor(elapsed * anim.fps)，一旦 frameIdx >= anim.count 即移除銷毀（特效皆不循環）。
+2. 與天策人物圖（sect_tiance）的動作時間軸同步：
+   - 普通攻擊（sect_tiance Row 1，總長約 0.30s）：於 executeTurnCombat 普攻分支觸發 normalThrust（延遲約 130~150ms，對齊槍尖平刺格 R1:2），落點為目標胸口 (w * 0.72, h * 0.58)。
+   - 戰八方（sect_tiance Row 2，總長約 0.55s）：目前 index-v2.html 的戰八方分支未呼叫 spawnVfx，請補上觸發 zhanBa（延遲約 240~280ms，對齊發力釋放格 R2:3~R2:4），對主目標播 scale 1.3，並對其餘存活敵人於其舞台座標同步播 scale 0.9（擴散視覺）。
+   - 龍牙（sect_tiance Row 2）：觸發 longYa（延遲約 240~280ms，對齊 R2:3），落點為目標身前 (w * 0.68~0.72, h * 0.58)；若擊殺額外觸發龍牙，僅播簡短金紅閃光並更新對應三寶徽記即可，避免特效過度重疊。
+   - 嘯如虎（triggerActiveSkill）：立即在玩家腳底 (px, py) 以底部錨點 (0.5, 1.0) 播放 xiaoRuHu（scale 約 1.25~1.4），無需延遲。
+   - 狀態徽記（updateHud）：當 p.shouTurns / p.hanTurns / p.jiTurns / p.undyingTurns > 0 時，分別以小 <canvas> 繪製 Row 4 的 R4:0 ~ R4:3 至玩家資源列；若三寶未載入圖檔則 Fallback 回現有文字膠囊徽章。
+
+六、紅框除錯（Debug Box）檢查 SOP
+1. debugBox 開啟時，同步在紅框左上角印出索引標籤（如 R0:2、R1:2、R2:2、R4:0），方便核對是否「索引錯位」或「切圖異常」。
+2. 切圖驗收標準：必須精準切出 5 列，每列影格數依序為 [5, 5, 5, 4, 4]（共 23 格）。
+3. 常見異常對策：
+   - 多切（如 R0:0 外側短芒或 R1:3 火星獨立成格導致格數 > 目標）：提高 pushIfValid 最小寬高門檻（12 → 18），或啟用鄰近碎塊合併（Fragment Merge，例如間距 <= 16px 合併）。
+   - 漏切／吃圖（格數 < 目標）：檢查 startX 是否誤設 > 0，或白底閾值過低把淡焰吃掉 → 確認 startX = 0、提高白底判定閾值至 245~250。
+   - 沾黏合併（兩格黏成一格）：提高 colAlpha[x] 分段門檻（例如 > 1 改為 > 3），確認每格間都有清晰空隙。
+4. 全部驗收通過後，建議匯出／快取這份 Atlas JSON（記錄 23 格的 x, y, w, h 與統一 cellW/cellH），遊戲啟動直接載入即可。
