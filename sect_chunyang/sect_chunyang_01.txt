@@ -1,0 +1,83 @@
+【任務目標】
+請將本次上傳的「純陽門派（sect_chunyang）純人物水墨武俠像素風精靈影格圖」導入遊戲中，並升級現有的精靈圖切圖與動畫渲染邏輯，確保支援：
+1. 按列（動作狀態）獨立索引影格，不再壓平成單一陣列
+2. 統一每格尺寸並固定底部中心錨點，切換動作時腳底不飄移
+3. 新增 defeat（戰敗）動畫狀態與播放完停在末格
+4. 保留紅框除錯（含 R{row}:{col} 編號）與幾何向量圖備援
+
+一、圖檔與動作規格（5 列 × 6 欄邏輯配置，角色皆朝右、零特效、無文字標籤）
+- 對應登錄鍵值：SPRITE_REGISTRY.sect_chunyang（門派：純陽，屬性：金 metal）
+- 建議格數與動畫索引對照表（row、col 皆自 0 起算）：
+  * Row 0 | idle（戰鬥待機）   | cols: 0,1,2,3（共 4 格；Cols 4~5 空白） | fps: 5~6 (約170~200ms/格) | loop: true
+    ※ 特別注意：目前圖中 R0:1（第 1 列第 2 格）右手缺劍。建議在 frames 清單預設設為 [0, 2, 3] 略過 R0:1 做 3 格呼吸待機循環；若使用者已自行補劍則改回 [0, 1, 2, 3]。
+  * Row 1 | attack（普通攻擊） | cols: 0,1,2,3（共 4 格；Cols 4~5 空白） | fps: 10~12 (總時長約350ms) | loop: false，播畢回 idle
+    說明：0=反手蓄劍、1=提劍前踏、2=水平直刺（命中點建議對齊此格）、3=收劍回勢。
+  * Row 2 | skill（招式動作）  | cols: 0,1,2,3,4,5（共 6 格；全欄排滿）| fps: 10 (總時長約600ms) | loop: false，播畢回 idle
+    說明：純蓄力→釋放無特效。0=立劍捏訣、1=沉膝壓勢、2=提劍過肩蓄勢、3=踏步俯衝、4=大跨步平刺釋放（後期疊加兩儀化形／太極無極特效請對齊第 4 格觸發）、5=垂劍收勢。
+  * Row 3 | hurt（受擊）       | cols: 0,1,2（共 3 格；Cols 3~5 空白）   | fps: 9~10 (總時長約300ms) | loop: false，播畢回 idle
+    說明：0=仰身架劍、1=失衡後仰、2=踏穩重架。
+  * Row 4 | defeat（戰敗）     | cols: 0,1,2,3（共 4 格；Cols 4~5 空白） | fps: 6 (總時長約660ms) | loop: false，播畢停在末格 (index 3)
+    說明：0=單膝跪撐長劍、1=低頭失力伏跪、2=側倒抱劍、3=平躺陣亡（長劍在旁）。
+
+二、去背與防挖空處理規範（重要：純陽衣服為淺白藍色系）
+- 優先檢查上傳 PNG 是否已帶透明 Alpha 通道：若原圖已有透明底，請將 chromaKey 設為 'none'，直接使用原 Alpha。
+- 若存檔或轉檔後變成純白底：切勿直接使用全域亮度閾值（R>240 && G>240 && B>240）去背，否則會把純陽淺白藍道袍挖空！
+  請新增 chromaKey 選項 'white_flood'（從畫布四邊緣像素向內執行 Flood Fill 洪水填充去背，閾值預設 235~245，介面保留 200~252 閾值滑桿微調，並對邊緣像素做輕微羽化降白邊）。
+
+三、雙向投影切圖 + 雜訊過濾 + 同尺寸正規化（雙保險確保每格一樣大）
+AI 產圖各格可能存在數像素微偏，請勿假設固定 col*(w/6), row*(h/5) 硬切，請改用以下流程：
+1. 掃描起點：本圖左側沒有英文標籤文字，startX 請設為 0（勿套用舊規則的 12% 左邊界裁剪）。
+2. 水平投影分列：逐列計算 alpha > 20 的像素數，將連續非空白的 Y 軸區間歸為一列（過濾高度 < 12px 的碎點）。正常應偵測出 5 列（R0~R4）。
+3. 垂直投影切格 + pushIfValid 雙重過濾：
+   const pushIfValid = (start, end) => {
+     const w = end - start + 1;
+     if (w < 12) return;
+     const f = trimFrame(d, iw, start, end, r.y0, r.y1);
+     if (f.w >= 12 && f.h >= 12) frames.push(f);
+   };
+   for (let x = startX; x < iw; x++) {
+     if (colAlpha[x] > 1 && !inCol) { inCol = true; x0 = x; }
+     else if (colAlpha[x] <= 1 && inCol) { inCol = false; pushIfValid(x0, x - 1); }
+   }
+   if (inCol) pushIfValid(x0, iw - 1);
+   正常各列格數應為：R0=4、R1=4、R2=6、R3=3、R4=4（共 21 格）。
+4. 同尺寸影格正規化（滿足每格大小一致、腳底不跳動）：
+   - 切完所有有效影格後，取全部 21 格的最大寬與最大高：
+     cellW = max(f.w), cellH = max(f.h)（可視需求加上 2~4px 安全留白）。
+   - 為每一格計算 offset 或離屏正規化畫布：將 trim 後的單格圖以「水平置中 (dx = (cellW - f.w)/2)、底部貼齊 (dy = cellH - f.h)」放入 cellW × cellH 的統一尺寸畫布中。
+   - 若某列影格（例如 R4:3 躺平）高度顯著較矮，底端貼齊仍會讓角色穩定躺在地面基準線上，不會浮在半空。
+   - 定案驗證無誤後，建議支援匯出並快取 Atlas JSON（記錄各列各格 x,y,w,h 與 cellW,cellH），避免每次載入重複掃描像素。
+
+四、Canvas 渲染與動畫狀態機規則
+1. 統一縮放與底部中心錨點：
+   - 繪製時以 cellH 換算統一縮放比例（scale = targetH / cellH），不可逐格用 frame.h 單獨縮放（否則戰敗躺平的影格會被異常拉大！）。
+   - 錨點固定底部中心（anchorX = 0.5, anchorY = 1.0），對齊地面基準線。
+2. 朝向與水平翻轉：
+   - 原圖全部朝右，玩家在舞台左側面向右側敵人時不需翻轉（flipX = false）。
+   - 若未來需面向左側，使用 ctx.save() -> ctx.translate(x, y) -> ctx.scale(-1, 1) 翻轉繪製。
+3. 狀態觸發與時長對齊（與現有遊戲流程配合）：
+   - idle：預設循環狀態。
+   - attack：普通攻擊與被動技普攻觸發時播放（配合 animTimer 約 0.35s 播完 4 格回 idle）。
+   - skill：兩儀化形／主動技觸發時播放（將目前 animTimer 從 0.5s 拉長至 0.6s，配合 6 格蓄力→釋放節奏；第 4 格對齊後續特效疊加時機）。
+   - hurt：executeEnemyHitSegment 實際扣血時切換至 hurt（約 0.3s 播完 3 格回 idle）。
+   - defeat：state.player.hp <= 0 時切換至 defeat，停在末格（第 4 格），不再切回 idle。
+4. 氣燈號高度檢查：
+   - 目前純陽頭頂 5 格氣燈號固定在 py - 88，導入後請依實際繪製高度（如 py - targetH - 6）動態微調，避免壓到道髻。
+
+五、必須針對 index-v2.html 修改的程式位置
+1. SPRITE_REGISTRY.sect_chunyang：
+   - 預設 cols 由 4 改為 6、rows 由 4 改為 5。
+   - animations 新增 defeat（{ row: 4, startCol: 0, count: 4, fps: 6, loop: false }），並支援各動畫獨立指定 frames 陣列（讓 idle 預設可用 [0, 2, 3] 略過 R0:1）、loop 旗標與播畢停留末格。
+   - 精靈圖管理器彈窗 sp-anim-fields 陣列由 ['idle','attack','skill','hurt'] 擴充為 ['idle','attack','skill','hurt','defeat']，並支援上傳與顯示 'white_flood' 去背選項。
+2. autoSliceSpriteSheet & drawCharacter：
+   - 將一維 entry.customFrames 改為二維陣列 entry.customRows（按列儲存各格），同步記錄統一畫布規格 cellW、cellH。
+   - drawCharacter 改依 anim.row 取對應列的影格陣列，再依經過時間（非全域時間取餘數）計算目前格數，支援 loop: false 的單次動作播畢停末格或切回 idle。
+   - 若啟用 entry.debugBox，除繪製紅框外，請在每格左上角標註 R{row}:{col} 編號文字（與實際畫布錨點十字線）。
+3. 保留原有「上傳 PNG」+「向量圖備援」機制，並可預留自動嘗試載入同資料夾預設檔名（例如 sect_chunyang_01.png）之接口。
+
+六、紅框除錯 SOP（導入後必查）
+1. 開啟 debugBox 紅框除錯，確認畫面顯示 5 列且編號正確（R0:0~R0:3、R1:0~R1:3、R2:0~R2:5、R3:0~R3:2、R4:0~R4:3）。
+2. 若出現「多切（某列格數超過預期，索引後移）」：檢查影格間是否有殘留白邊／飛散像素，略提高 pushIfValid 寬高門檻（12 -> 16）或微調去背閾值。
+3. 若出現「漏切（少一格或切到角色邊緣）」：確認 startX = 0（未誤切左邊），或略降 alpha > 20 判定門檻。
+4. 若出現「沾黏（兩格變一格）」：提高 colAlpha[x] 分段門檻（例如 > 1 改為 > 3），並確認未誤用過低的 Flood Fill 閾值保留過多邊緣像素。
+5. 驗證 R4:3（躺平）與 R0:0（站立）切換時比例一致（未拉大變形），確認全部動作腳底皆落在同一基準線上。
