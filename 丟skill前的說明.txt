@@ -1,0 +1,24 @@
+除了 index.html 與七秀的四個素材說明檔（sect_qixiu_01.png、sect_qixiu_01.md、sect_qixiu_skill_01.png、sect_qixiu_skill_01.md）之外，必附的只有一個：data/sprites-atlas.js。
+
+必附
+data/sprites-atlas.js：拆分後，精靈圖註冊資訊、既有座標與 VFX_REGISTRY 都已抽離到這裡（index.html 只保留 getRegistryEntry(k) 與切圖、渲染、戰鬥邏輯）。新增七秀時必須同步擴充這裡的註冊結構與技能特效鍵值（jianWu、jianZhu、daiXian、jiangHai），才能沿用目前純陽已建立好的格式、避免兩邊定義打架。
+
+不用附（省額度）
+styles.css：除非要改 UI 或精靈圖管理器外觀。
+
+data/dungeons.js：關卡與波次資料，與角色精靈圖無關。
+
+js/audio.js：音效系統，除非要同步加七秀技能音效。
+
+sect-stats.js：基礎素質設定，除非要改 HP／攻擊／防禦或轉珠時限。
+
+純陽等其他門派的原始素材與說明檔：只要 index.html 和 data/sprites-atlas.js 有附上，AI 就能直接照既有架構對照撰寫，不必重複餵舊門派的圖跟文字檔。
+
+設計書試算表（劍網三轉珠版_傷害與門派技能設計書_v2）：一般不用附，技能觸發與結算條件以 index.html 現行實作邏輯為準即可；只有在你想順便修改或重新核對「劍舞疊層／玳弦 2 段／江海追擊」數值規則時才需要帶上。
+
+下次執行時的兩個小提醒
+舊檔名對齊：你雲端 sect_qixiu 資料夾裡的 sect_qixiu_01.md 與 sect_qixiu_skill_01.md 內文仍寫著拆分前的 index-v2.html。下次丟進去時可以順口補一句：「目前已完成拆檔，註冊表與座標改 data/sprites-atlas.js，切圖、渲染與戰鬥觸發改 index.html」。
+
+如果是在 OpenCode 裡跑：在 C:\Users\user\OneDrive\Documents\jx3combo-main\ 專案內直接點名讀取上述檔案（index.html、data/sprites-atlas.js、sect_qixiu 那四個檔）就好，不用讓它掃其他拆分檔，也能大幅省下 input token。
+
+你手邊「這個 .md 檔」如果還有額外提到要順手拆分其他模組（例如獨立的精靈圖切圖器或狀態機 JS 檔），可以把它的清單貼給我，我幫你確認有沒有漏掉的相依檔案。

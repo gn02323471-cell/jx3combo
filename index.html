@@ -279,6 +279,7 @@
             <button onclick="qaSetJianwu(5)" class="btn-ink rounded-lg py-1.5 font-bold">設劍舞 5 層</button>
             <button onclick="qaSetJianwu(10)" class="btn-gold rounded-lg py-1.5 font-bold">設劍舞 10 層</button>
             <button onclick="qaEnemyHeavyHit(350, 3)" class="btn-ink rounded-lg py-1.5 font-bold border-cyan-400/60 text-cyan-200">敵方 3 連擊(測迴避)</button>
+            <button onclick="qaSetupQixiuBoard('no_heart_7')" class="btn-ink rounded-lg py-1.5 font-bold col-span-3">擺盤：首消7顆無心（測劍主天地）</button>
           </div>
         </div>
         <div>
@@ -542,8 +543,8 @@
         primaryColor: '#ec4899', secondaryColor: '#831843', accentColor: '#38bdf8',
         resourceDesc: '劍舞印記（永久保留，0~10層）；每層提供 5% 迴避率（上限50%），每段敵攻獨立檢定。',
         skills: [
-          { name: '劍主天地', type: '被動', cond: '2種以上屬性珠 ≥ 8顆 或 ≥ 4 Combo', desc: '1.1倍傷害（吃Combo），+1層劍舞印記' },
-          { name: '玳弦急曲', type: '被動', cond: '首消(不含天降)單串 ≥ 5顆', desc: '0.8×2段（共1.6倍，吃Combo），不疊劍舞' },
+          { name: '劍主天地', type: '被動', cond: '首消(不含天降)無心珠且總珠數 ≥ 7顆', desc: '1.1倍傷害（吃Combo），+1層劍舞印記' },
+          { name: '玳弦急曲', type: '被動', cond: '首消(不含天降)含心珠且總珠數 ≥ 11顆', desc: '0.8×2段（共1.6倍，吃Combo），不疊劍舞' },
           { name: '江海凝光', type: '主動', cond: '劍舞 ≥ 5層', desc: '耗盡全部劍舞N層：立即回復 N×10% maxHp（50%~100%），並於接下來3T追擊 N次 baseAtk×1.0' }
         ],
         activeName: '江海凝光'
@@ -1000,6 +1001,23 @@
         const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
         off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
         meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
+      } else if (entry === VFX_REGISTRY.qixiuVfx && row === 3) {
+        // 七秀江海凝光（R3）：底部中心對齊地面
+        const sc = entry._normScale || 1;
+        const cw = Math.max(Math.round(432 * sc), fr.w);
+        const ch = Math.max(Math.round(326 * sc), fr.h);
+        off.width = cw; off.height = ch;
+        const dx = (cw - fr.w) / 2, dy = ch - fr.h;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: cw, h: ch, fr, dx, dy, anchorY: 1.0 };
+      } else if (entry === VFX_REGISTRY.qixiuVfx) {
+        // 七秀 R0 劍舞環 / R1 劍主天地 / R2 玳弦急曲（中心對齊）
+        const sc = entry._normScale || 1;
+        const size = Math.max(Math.round(408 * sc), fr.w, fr.h);
+        off.width = size; off.height = size;
+        const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
       } else {
         // Row 0~3 特效統一放入 200×200 中心對齊畫布
         const size = Math.max(200, fr.w, fr.h);
@@ -1025,6 +1043,11 @@
     function hasTianceVfx() {
       const e = VFX_REGISTRY.tianceVfx;
       return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
+    }
+
+    function hasQixiuVfx() {
+      const e = VFX_REGISTRY.qixiuVfx;
+      return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 4) ? e : null;
     }
 
     /* =========================================================================
@@ -1064,6 +1087,7 @@
       whFxList: [],        // 萬花專用序列 VFX（陽明指、點穴、玉石俱焚、通用木系爆閃）
       whChunniFx: null,    // 萬花春泥護花護盾：{ mode:'open'|'sustain'|'fade', age:0 }
       tcFxList: [],        // 天策專用序列 VFX（戰八方、龍牙、嘯如虎、普攻槍芒）
+      qxFxList: [],        // 七秀專用序列 VFX（劍主天地、玳弦急曲、江海凝光）
       screenShake: 0,      // 短暫震屏計時
       enemyHitBoxes: [],
       player: null
@@ -1313,7 +1337,7 @@
       state.baseMoveTimeLimit = sectStats.moveTimeLimit;
       state.moveTimeMods = [];
       state.player = createInitialPlayer(sect, sectStats);
-      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.screenShake = 0;
+      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.qxFxList = []; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0; clearMoveTimeout();
       syncMoveTimeLimit(true);
       combatLog = [];
@@ -1330,7 +1354,7 @@
     function backToMenu() {
       clearMoveTimeout();
       state.screen = 'menu'; state.phase = 'idle'; state.isAnimating = false; state.dragging = null;
-      state.player = null; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.screenShake = 0;
+      state.player = null; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.qxFxList = []; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0;
       state.moveTimeMods = [];
       syncMoveTimeLimit(true);
@@ -1612,7 +1636,8 @@
         p.hp = Math.min(p.maxHp, p.hp + heal);
         p.jianghaiTurns = 3; p.jianghaiStacks = n;
         playSkillSound(); playHealSound();
-        spawnVfx('water', w * 0.25, h * 0.58, 1.25);
+        if (hasQixiuVfx()) spawnQixiuSeqVfx(3, w * 0.25, h * 0.9, 152, 10, { anchorY: 1.0, alpha: 0.96, trackPlayer: true });
+        else spawnVfx('water', w * 0.25, h * 0.58, 1.25);
         spawnFloatText(w * 0.25, h * 0.44, `+${heal} (${n*10}%)`, '#86efac', 20);
         showStageBanner(`江海凝光！回血+${heal} · 追擊${n}次×3T`);
         addLog(`<span class="text-pink-300">[主動] 江海凝光</span>：耗 <b>${n}</b> 層劍舞，立即回血 ${n*10}% = <b>+${heal}</b>，接下來 3T 追擊 ${n} 次`);
@@ -1927,15 +1952,41 @@
         await doHit('韋陀獻杵', 1.0, 'earth', state.targetEnemyIndex, `降攻 ${t?.atkDownStacks}/2`);
       }
       if (p.sect.id === 'qixiu') {
-        if ((tel.totalColorsMatched.size >= 2 && tel.totalNonHeartOrbs >= 8) || tel.comboCount >= 4) {
+        if (!tel.initialHeartCleared && tel.initialTotalOrbs >= 7) {
           p.jianwu = Math.min(10, p.jianwu + 1);
-          await doHit('劍主天地', 1.1, 'water', state.targetEnemyIndex, `劍舞 ${p.jianwu}/10 (迴避${p.jianwu*5}%)`);
+          if (hasQixiuVfx() && ensureAliveTarget()) {
+            didDmg = true;
+            const tid = state.targetEnemyIndex;
+            const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
+            const d = Math.round(curEffAtk * 1.1 * curComboMult);
+            const bf = state.enemies[tid]?.alive;
+            setPlayerAnim(p, 'skill'); p.lunge = 1.0;
+            flash('劍主天地'); ensureJiStrip();
+            spawnQixiuSeqVfx(1, w * 0.73, h * 0.9 - 46, 148, 11);
+            await sleep(240);
+            dealDamageToEnemy(tid, d, 'water', true);
+            if (bf && !state.enemies[tid]?.alive) killed = true;
+            addLog(`<span class="text-[#f5d76e]">[被動] 劍主天地</span>：首消${tel.initialTotalOrbs}顆(無心)｜${Math.round(curEffAtk)}×1.1×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b> ｜劍舞 ${p.jianwu}/10 (迴避${p.jianwu*5}%)`);
+            await sleep(180);
+          } else {
+            await doHit('劍主天地', 1.1, 'water', state.targetEnemyIndex, `首消${tel.initialTotalOrbs}顆(無心)｜劍舞 ${p.jianwu}/10 (迴避${p.jianwu*5}%)`);
+          }
         }
-        if (tel.initialMaxSingleGroup >= 5) {
-          didDmg = true; flash('玳弦急曲');
+        if (tel.initialHeartCleared && tel.initialTotalOrbs >= 11 && ensureAliveTarget()) {
+          didDmg = true; flash('玳弦急曲'); ensureJiStrip();
+          setPlayerAnim(p, 'skill'); p.lunge = 1.0;
+          if (hasQixiuVfx()) await sleep(240); // 對齊 R2:5 雙劍突刺釋放幀
           const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
-          for (let i = 0; i < 2; i++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * 0.8 * curComboMult), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(150); }
-          addLog(`<span class="text-[#f5d76e]">[被動] 玳弦急曲</span>：首消${tel.initialMaxSingleGroup}連 → ${Math.round(curEffAtk*0.8*curComboMult).toLocaleString()} × 2 段`);
+          for (let i = 0; i < 2; i++) {
+            if (!ensureAliveTarget()) break;
+            if (hasQixiuVfx()) spawnQixiuSeqVfx(2, w * 0.72, h * 0.9 - 46, 138, 13);
+            else spawnVfx('water', w * 0.72, h * 0.56);
+            const bf = state.enemies[state.targetEnemyIndex]?.alive;
+            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * 0.8 * curComboMult), 'water', false);
+            if (bf && !state.enemies[state.targetEnemyIndex]?.alive) killed = true;
+            await sleep(150);
+          }
+          addLog(`<span class="text-[#f5d76e]">[被動] 玳弦急曲</span>：首消${tel.initialTotalOrbs}顆(含心) → ${Math.round(curEffAtk*0.8*curComboMult).toLocaleString()} × 2 段`);
         }
       }
 
@@ -1954,7 +2005,13 @@
       if (p.sect.id === 'qixiu' && p.jianghaiTurns > 0 && p.jianghaiStacks > 0) {
         const curEffAtk = getCurEffAtk();
         flash(`江海追擊×${p.jianghaiStacks}`);
-        for (let k = 0; k < p.jianghaiStacks; k++) { if (!ensureAliveTarget()) break; dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk), 'water', false); spawnVfx('water', w * 0.72, h * 0.56); await sleep(100); }
+        for (let k = 0; k < p.jianghaiStacks; k++) {
+          if (!ensureAliveTarget()) break;
+          if (hasQixiuVfx()) spawnQixiuSeqVfx(3, w * 0.73, h * 0.9, 108, 12, { anchorY: 1.0, alpha: 0.9 });
+          else spawnVfx('water', w * 0.72, h * 0.56);
+          dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk), 'water', false);
+          await sleep(100);
+        }
         addLog(`<span class="text-cyan-300">[追擊] 江海凝光</span>：追擊 ${p.jianghaiStacks} 次 × ${Math.round(curEffAtk).toLocaleString()}`);
       }
 
@@ -2435,6 +2492,27 @@
       }
     }
 
+    // 七秀序列 VFX 排程器（支援 delay、anchorY、flipX、trackPlayer）
+    function spawnQixiuSeqVfx(row, x, y, size, fps, opt = {}) {
+      const e = hasQixiuVfx();
+      if (!e || !e.customRows?.[row]?.length) return;
+      const count = e.customRows[row].length;
+      const step = 1 / Math.max(1, fps);
+      const delay = opt.delay || 0;
+      for (let c = 0; c < count; c++) {
+        state.qxFxList.push({
+          row, col: c, x, y, size,
+          age: -(delay + c * step),
+          maxAge: step * 1.15,
+          anchorY: opt.anchorY ?? (row === 3 ? 1.0 : 0.5),
+          scaleX: opt.flipX ? -1 : 1,
+          trackPlayer: !!opt.trackPlayer,
+          alpha: c === count - 1 ? ((opt.alpha ?? 1) * 0.9) : (opt.alpha ?? 1),
+          fadeOut: c === count - 1
+        });
+      }
+    }
+
     /* =========================================================================
      * 12. 盤面 Pointer Events 拖曳
      * ========================================================================= */
@@ -2767,13 +2845,19 @@
             }
           }
           if (p.sect.id === 'qixiu' && p.jianwu > 0) {
-            for (let i = 0; i < p.jianwu; i++) {
-              const ang = t * 2.1 + (i * Math.PI * 2) / p.jianwu;
-              battleCtx.fillStyle = 'rgba(45,212,191,0.85)';
-              battleCtx.beginPath(); battleCtx.arc(px + Math.cos(ang)*32, py - 46 + Math.sin(ang)*22, 3, 0, Math.PI*2); battleCtx.fill();
+            const qxVfxRing = hasQixiuVfx();
+            if (qxVfxRing) {
+              const col = Math.floor(t * 7) % qxVfxRing.customRows[0].length;
+              drawVfxAtlasFrame(battleCtx, qxVfxRing, 0, col, px, py - playerDrawH * 0.45, Math.max(112, playerDrawH * 1.25), { alpha: 0.72 });
+            } else {
+              for (let i = 0; i < p.jianwu; i++) {
+                const ang = t * 2.1 + (i * Math.PI * 2) / p.jianwu;
+                battleCtx.fillStyle = 'rgba(45,212,191,0.85)';
+                battleCtx.beginPath(); battleCtx.arc(px + Math.cos(ang)*32, py - 46 + Math.sin(ang)*22, 3, 0, Math.PI*2); battleCtx.fill();
+              }
             }
             battleCtx.fillStyle = '#2dd4bf'; battleCtx.font = 'bold 10px sans-serif'; battleCtx.textAlign = 'center';
-            battleCtx.fillText(`迴避 ${p.jianwu*5}%`, px, py - 84);
+            battleCtx.fillText(`迴避 ${p.jianwu*5}%`, px, py - playerDrawH - (playerHasSprite ? 8 : 4));
           }
 
           const tg = state.enemies[state.targetEnemyIndex];
@@ -2875,6 +2959,26 @@
             }
           } else if (!tcVfxTop && state.tcFxList.length) {
             state.tcFxList = [];
+          }
+          // 七秀序列 VFX（劍主天地、玳弦急曲、江海凝光）
+          const qxVfxTop = hasQixiuVfx();
+          if (qxVfxTop && state.qxFxList.length) {
+            const qxP = state.player;
+            for (let i = state.qxFxList.length - 1; i >= 0; i--) {
+              const fx = state.qxFxList[i];
+              fx.age += dt;
+              if (fx.age < 0) continue;
+              const pr = Math.min(1, fx.age / fx.maxAge);
+              if (pr >= 1) { state.qxFxList.splice(i, 1); continue; }
+              const drawX = (fx.trackPlayer && qxP) ? (vw * 0.25 + qxP.lunge * 44 - qxP.evadeShift * 26) : fx.x;
+              const drawY = (fx.trackPlayer && qxP) ? (vh * 0.9) : fx.y;
+              const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
+              drawVfxAtlasFrame(vfxCtx, qxVfxTop, fx.row, fx.col, drawX, drawY, fx.size, {
+                alpha: a, anchorY: fx.anchorY, scaleX: fx.scaleX
+              });
+            }
+          } else if (!qxVfxTop && state.qxFxList.length) {
+            state.qxFxList = [];
           }
         }
 
@@ -3093,6 +3197,24 @@
       updateHud();
     }
     function qaSetJianwu(v) { if (!state.player) return; state.player.jianwu = v; updateHud(); showToast(`劍舞 ${v}/10 (迴避 ${v*5}%)`); }
+    function qaSetupQixiuBoard(mode) {
+      if (state.screen !== 'battle') return showToast('請先進入戰鬥');
+      initBoardNoMatches();
+      // 穩定安排七秀首消 7 顆無心珠測試盤面（底三排無互相干擾，水4+火3）
+      const pat = mode === 'no_heart_7'
+        ? [
+            ['water','water','water','water','metal','wood'],
+            ['fire','fire','fire','earth','heart','metal'],
+            ['metal','wood','heart','water','wood','heart'],
+            ['earth','heart','metal','wood','heart','fire'],
+            ['heart','water','earth','fire','metal','wood']
+          ]
+        : null;
+      if (!pat) return;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
+      closeModal('qa-modal');
+      showToast('已擺盤：首消 7 顆無心珠（測劍主天地）');
+    }
     function qaTianceReady() { if (!state.player) return; state.player.hp = Math.floor(state.player.maxHp * 0.4); state.player.activeCd = 0; updateHud(); showToast('已降血40%且嘯如虎CD歸零'); }
     function qaTianceFullReady() { if (!state.player) return; state.player.hp = state.player.maxHp; state.player.activeCd = 0; updateHud(); showToast('已滿血且嘯如虎CD歸零（測無不死）'); }
     function qaSetupTianceBoard(mode) {
@@ -3347,7 +3469,7 @@
         const ri = Math.max(0, Math.min(e.customRows.length - 1, spPreviewRow));
         const rowLen = e.customRows[ri].length;
         const ci = Math.floor(elapsed * 4.5) % rowLen;
-        if ((e === VFX_REGISTRY.wanhuaVfx || e === VFX_REGISTRY.tianceVfx) && ri === 2) {
+        if (((e === VFX_REGISTRY.wanhuaVfx || e === VFX_REGISTRY.tianceVfx) && ri === 2) || (e === VFX_REGISTRY.qixiuVfx && ri === 3)) {
           ctx.strokeStyle = 'rgba(212,175,55,0.35)';
           ctx.beginPath(); ctx.moveTo(16, h * 0.85); ctx.lineTo(w - 16, h * 0.85); ctx.stroke();
           drawVfxAtlasFrame(ctx, e, ri, ci, w / 2, h * 0.85, Math.min(w, h) * 0.72, { anchorY: 1.0 });

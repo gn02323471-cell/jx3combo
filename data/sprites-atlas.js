@@ -55,6 +55,23 @@ const TIANCE_VFX_ATLAS = [
   [{"x":97,"y":1511,"w":254,"h":254},{"x":544,"y":1511,"w":255,"h":254},{"x":993,"y":1511,"w":254,"h":254},{"x":1441,"y":1511,"w":254,"h":254}]
 ];
 
+// 七秀人物實測 Atlas（對應 ./sect_qixiu/sect_qixiu_01.png，2304×1728 RGBA）
+const QIXIU_CHAR_ATLAS = [
+  [{"x":102,"y":59,"w":232,"h":270},{"x":489,"y":74,"w":229,"h":255},{"x":869,"y":90,"w":228,"h":238},{"x":1255,"y":59,"w":231,"h":270}],
+  [{"x":48,"y":410,"w":225,"h":260},{"x":416,"y":412,"w":340,"h":256},{"x":788,"y":412,"w":352,"h":258},{"x":1231,"y":411,"w":299,"h":258},{"x":1627,"y":408,"w":239,"h":263}],
+  [{"x":76,"y":770,"w":209,"h":244},{"x":399,"y":743,"w":298,"h":275},{"x":767,"y":752,"w":383,"h":267},{"x":1155,"y":744,"w":394,"h":275},{"x":1627,"y":713,"w":184,"h":315},{"x":1961,"y":770,"w":321,"h":244}],
+  [{"x":78,"y":1107,"w":217,"h":257},{"x":462,"y":1106,"w":214,"h":258},{"x":853,"y":1116,"w":208,"h":248},{"x":1242,"y":1097,"w":237,"h":267}],
+  [{"x":100,"y":1444,"w":233,"h":257},{"x":460,"y":1472,"w":269,"h":232},{"x":810,"y":1522,"w":331,"h":187},{"x":1182,"y":1556,"w":340,"h":150}]
+];
+
+// 七秀技能特效實測 Atlas（對應 ./sect_qixiu/sect_qixiu_skill_01.png，2304×1728 RGBA；mergeGap=18）
+const QIXIU_VFX_ATLAS = [
+  [{"x":84,"y":84,"w":294,"h":270},{"x":536,"y":73,"w":311,"h":295},{"x":971,"y":42,"w":360,"h":357},{"x":1450,"y":62,"w":326,"h":316}],
+  [{"x":96,"y":520,"w":266,"h":265},{"x":512,"y":512,"w":357,"h":284},{"x":970,"y":472,"w":365,"h":362},{"x":1424,"y":471,"w":376,"h":363},{"x":1893,"y":476,"w":361,"h":353}],
+  [{"x":43,"y":982,"w":369,"h":198},{"x":489,"y":974,"w":388,"h":219},{"x":952,"y":957,"w":399,"h":253},{"x":1412,"y":934,"w":396,"h":298},{"x":1900,"y":944,"w":332,"h":277}],
+  [{"x":77,"y":1387,"w":297,"h":280},{"x":484,"y":1391,"w":412,"h":289},{"x":944,"y":1362,"w":420,"h":318},{"x":1400,"y":1408,"w":426,"h":258},{"x":1877,"y":1404,"w":386,"h":246}]
+];
+
 function cloneAtlasRows(rows) {
   return rows.map(r => r.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })));
 }
@@ -129,7 +146,22 @@ const SPRITE_REGISTRY = {
     }
   }),
   sect_shaolin:  createRegEntry('門派・少林'),
-  sect_qixiu:    createRegEntry('門派・七秀'),
+  sect_qixiu: Object.assign(createRegEntry('門派・七秀', 6, 5), {
+    url: './sect_qixiu/sect_qixiu_01.png',
+    chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背（保護淺象牙內袖與亮銀雙劍）
+    sliceMode: 'char',
+    customRows: cloneAtlasRows(QIXIU_CHAR_ATLAS),
+    cellW: 398, // max(f.w)=394 + 4px 安全留白
+    cellH: 319, // max(f.h)=315 + 4px 安全留白
+    expectedSize: { w: 2304, h: 1728 },
+    animations: {
+      idle:   { row: 0, startCol: 0, count: 4, fps: 5.5, loop: true },
+      attack: { row: 1, startCol: 0, count: 5, fps: 11,  loop: false }, // 約 0.45s
+      skill:  { row: 2, startCol: 0, count: 6, fps: 11,  loop: false }, // 約 0.55s（R2:5 雙劍突刺釋放幀）
+      hurt:   { row: 3, startCol: 0, count: 4, fps: 10,  loop: false }, // 約 0.40s
+      defeat: { row: 4, startCol: 0, count: 4, fps: 7,   loop: false, holdLast: true }
+    }
+  }),
   enemy_guard:   createRegEntry('敵人・護衛/巡衛'),
   enemy_blade:   createRegEntry('敵人・刀客/暗殺者'),
   enemy_boss_sc: createRegEntry('首領・商仲永'),
@@ -172,7 +204,25 @@ const VFX_REGISTRY = {
   }),
   yuShi:      Object.assign(createRegEntry('萬花・玉石俱焚（兼容）',   4, 1), { sliceMode: 'vfx' }),
   yangMing:   Object.assign(createRegEntry('萬花・陽明指（兼容）',     4, 1), { sliceMode: 'vfx' }),
-  jiangHai:   Object.assign(createRegEntry('七秀・江海凝光',   4, 1), { sliceMode: 'vfx' }),
+  qixiuVfx: Object.assign(createRegEntry('七秀・技能特效總圖集', 5, 4), {
+    url: './sect_qixiu/sect_qixiu_skill_01.png',
+    chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背（保護水藍浪花高光）
+    sliceMode: 'vfx',
+    mergeGap: 18, // 合併 R0:0 水珠與 R3:4 右側 12px 星芒（跨格最小間隔 36px，不可 >= 36）
+    customRows: cloneAtlasRows(QIXIU_VFX_ATLAS),
+    expectedSize: { w: 2304, h: 1728 },
+    animations: {
+      idle:   { row: 0, startCol: 0, count: 4, fps: 7,  loop: true },  // 劍舞印記 / 迴避環
+      attack: { row: 1, startCol: 0, count: 5, fps: 11, loop: false }, // 劍主天地（漩渦爆發）
+      skill:  { row: 2, startCol: 0, count: 5, fps: 13, loop: false }, // 玳弦急曲（雙段劍氣）
+      hurt:   { row: 3, startCol: 0, count: 5, fps: 10, loop: false }, // 江海凝光（蓮浪回血＋追擊）
+      defeat: { row: 0, startCol: 0, count: 4, fps: 7,  loop: true }   // 預留（本圖集共 4 列 R0~R3）
+    }
+  }),
+  jianWu:     Object.assign(createRegEntry('七秀・劍舞印記（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  jianZhu:    Object.assign(createRegEntry('七秀・劍主天地（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  daiXian:    Object.assign(createRegEntry('七秀・玳弦急曲（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  jiangHai:   Object.assign(createRegEntry('七秀・江海凝光（兼容）', 4, 1), { sliceMode: 'vfx' }),
   tianceVfx: Object.assign(createRegEntry('天策・技能特效總圖集', 5, 5), {
     url: './sect_tiance/sect_tiance_skill_01.png',
     chromaKey: 'none', // 真透明 RGBA，嚴禁綠幕去背以保護 R4:2 疾如風
