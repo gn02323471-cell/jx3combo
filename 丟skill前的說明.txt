@@ -1,9 +1,11 @@
-除了 index.html 與七秀的四個素材說明檔（sect_qixiu_01.png、sect_qixiu_01.md、sect_qixiu_skill_01.png、sect_qixiu_skill_01.md）之外，必附的只有一個：data/sprites-atlas.js。
+除了 index.html 與七秀的四個素材說明檔（sect_qixiu/sect_qixiu_01.png、sect_qixiu/sect_qixiu_01.md、sect_qixiu/sect_qixiu_skill_01.png、sect_qixiu/sect_qixiu_skill_01.md）之外，要讓 AI 讀懂架構「必附」的只有一個：data/sprites-atlas.js。注意：這是餵給 AI 的上下文清單，不是執行清單（執行期必備見文末）。
 
 必附
-data/sprites-atlas.js：拆分後，精靈圖註冊資訊、既有座標與 VFX_REGISTRY 都已抽離到這裡（index.html 只保留 getRegistryEntry(k) 與切圖、渲染、戰鬥邏輯）。新增七秀時必須同步擴充這裡的註冊結構與技能特效鍵值（jianWu、jianZhu、daiXian、jiangHai），才能沿用目前純陽已建立好的格式、避免兩邊定義打架。
+data/sprites-atlas.js：拆分後，8 組實測 Atlas（純陽、萬花、天策、七秀各人物＋特效）、cloneAtlasRows、createRegEntry、SPRITE_REGISTRY 與 VFX_REGISTRY 都已抽離到這裡（index.html 只保留 getRegistryEntry(k)、精靈圖管理器的讀寫介面、切圖、渲染與戰鬥邏輯）。
+七秀目前已完成：SPRITE_REGISTRY.sect_qixiu（6×5、QIXIU_CHAR_ATLAS 23 格）與 VFX_REGISTRY.qixiuVfx（5×4、QIXIU_VFX_ATLAS 19 格、mergeGap 18）。VFX_REGISTRY 裡的 jianWu、jianZhu、daiXian、jiangHai 只是 url: '' 的 4×1 兼容空鍵，index.html 並未引用；實際特效是走 qixiuVfx 的 R0 劍舞環／R1 劍主天地／R2 玳弦急曲／R3 江海凝光，由 hasQixiuVfx()、getNormalizedVfxFrame()、spawnQixiuSeqVfx() 與 state.qxFxList 驅動。之後擴充新門派或新特效，請照 qixiuVfx 這條完整路徑做，不要只補兼容空鍵。
 
 不用附（省額度）
+※ 只指不用餵給 AI 看；以下檔案仍被 index.html 在執行期載入，不可從專案刪除。
 styles.css：除非要改 UI 或精靈圖管理器外觀。
 
 data/dungeons.js：關卡與波次資料，與角色精靈圖無關。
@@ -12,13 +14,21 @@ js/audio.js：音效系統，除非要同步加七秀技能音效。
 
 sect-stats.js：基礎素質設定，除非要改 HP／攻擊／防禦或轉珠時限。
 
-純陽等其他門派的原始素材與說明檔：只要 index.html 和 data/sprites-atlas.js 有附上，AI 就能直接照既有架構對照撰寫，不必重複餵舊門派的圖跟文字檔。
+純陽等其他門派的原始素材與說明檔：只要 index.html 和 data/sprites-atlas.js 有附上，AI 就能直接照既有架構對照撰寫，不必重複餵舊門派的圖跟文字檔。（同上：不必餵圖與文字檔，但 ./sect_chunyang/、./sect_wanhua/、./sect_tiance/ 的 6 張 PNG 仍被註冊表的 url 引用，執行時必須留在專案裡。）
 
 設計書試算表（劍網三轉珠版_傷害與門派技能設計書_v2）：一般不用附，技能觸發與結算條件以 index.html 現行實作邏輯為準即可；只有在你想順便修改或重新核對「劍舞疊層／玳弦 2 段／江海追擊」數值規則時才需要帶上。
 
-下次執行時的兩個小提醒
-舊檔名對齊：你雲端 sect_qixiu 資料夾裡的 sect_qixiu_01.md 與 sect_qixiu_skill_01.md 內文仍寫著拆分前的 index-v2.html。下次丟進去時可以順口補一句：「目前已完成拆檔，註冊表與座標改 data/sprites-atlas.js，切圖、渲染與戰鬥觸發改 index.html」。
+執行期必備（部署／搬移專案時）
+- index.html 第 11 行載入 ./styles.css；第 414–419 行依序載入 ./sect-stats.js、./data/dungeons.js、./data/sprites-atlas.js、./js/audio.js（另從 CDN 載入 Tailwind 與 Google Fonts）。
+- state 初始化即讀 DUNGEONS_DATA[0]?.id，缺 data/dungeons.js 會整頁白屏；缺 js/audio.js 會在點選單時因 playSwapSound 未定義而報錯。
+- 精靈圖 url 共 8 張 PNG：純陽、萬花、天策、七秀各人物＋技能特效一張，資料夾與檔名見 data/sprites-atlas.js。
 
-如果是在 OpenCode 裡跑：在 C:\Users\user\OneDrive\Documents\jx3combo-main\ 專案內直接點名讀取上述檔案（index.html、data/sprites-atlas.js、sect_qixiu 那四個檔）就好，不用讓它掃其他拆分檔，也能大幅省下 input token。
+下次執行時的提醒
+七秀兩個 .md 已更新對齊現況（2026-12-28）：內文已改為現行 index.html 與 data/sprites-atlas.js，註明兩張七秀 PNG 為真透明 RGBA（chromaKey: 'none'）、特效已註冊為 qixiuVfx（5×4、19 格），可直接附上。
+
+jx3_skill.md 不在必附清單，但已更新為現況
+jx3_skill.md（根目錄，27,319 bytes／204 行）已對齊現況（2026-12-28）：index.html 201,668 bytes／3,499 行、data/sprites-atlas.js 17,291 bytes／242 行／8 組 Atlas、七秀已綁圖（sect_qixiu 6×5、qixiuVfx 5×4）、行號全部重算並補上七秀流程與注意事項。它仍非必附（照舊只需 index.html＋data/sprites-atlas.js＋七秀四檔），但需要快速掌握全專案架構與行號時可附上。
+
+如果是在 OpenCode 裡跑：先切換到本專案根目錄（index.html 所在的資料夾），直接點名讀取上述檔案（index.html、data/sprites-atlas.js、sect_qixiu 那四個檔）就好，不用讓它掃其他拆分檔，也能大幅省下 input token。
 
 你手邊「這個 .md 檔」如果還有額外提到要順手拆分其他模組（例如獨立的精靈圖切圖器或狀態機 JS 檔），可以把它的清單貼給我，我幫你確認有沒有漏掉的相依檔案。

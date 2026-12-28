@@ -1,0 +1,242 @@
+/* =========================================================================
+ * 精靈圖與特效 Atlas 座標與登錄表（圖片 url 相對路徑以 index.html 所在位置為基準）
+ * ========================================================================= */
+// 純陽人物實測 Atlas（對應 ./sect_chunyang/sect_chunyang_01.png，2304×1728 RGBA）
+const CHUNYANG_CHAR_ATLAS = [
+  [{"x":93,"y":43,"w":189,"h":286},{"x":482,"y":35,"w":189,"h":295},{"x":868,"y":34,"w":188,"h":296},{"x":1245,"y":44,"w":190,"h":286}],
+  [{"x":80,"y":398,"w":211,"h":274},{"x":453,"y":395,"w":256,"h":277},{"x":800,"y":402,"w":382,"h":270},{"x":1238,"y":395,"w":208,"h":277}],
+  [{"x":101,"y":724,"w":165,"h":297},{"x":454,"y":762,"w":202,"h":259},{"x":836,"y":719,"w":219,"h":302},{"x":1155,"y":757,"w":308,"h":264},{"x":1561,"y":756,"w":395,"h":264},{"x":1998,"y":736,"w":274,"h":284}],
+  [{"x":90,"y":1098,"w":194,"h":272},{"x":456,"y":1093,"w":239,"h":277},{"x":860,"y":1084,"w":246,"h":286}],
+  [{"x":80,"y":1478,"w":217,"h":223},{"x":459,"y":1497,"w":222,"h":204},{"x":824,"y":1529,"w":274,"h":174},{"x":1180,"y":1621,"w":332,"h":93}]
+];
+
+// 純陽技能特效實測 Atlas（對應 ./sect_chunyang/sect_chunyang_skill_01.png，1152×864 RGBA）
+const CHUNYANG_VFX_ATLAS = [
+  [{"x":26,"y":27,"w":140,"h":140},{"x":219,"y":28,"w":138,"h":138},{"x":411,"y":28,"w":138,"h":138},{"x":593,"y":19,"w":157,"h":157},{"x":777,"y":19,"w":172,"h":158},{"x":977,"y":19,"w":158,"h":158}],
+  [{"x":71,"y":195,"w":50,"h":176},{"x":222,"y":220,"w":132,"h":142},{"x":407,"y":233,"w":150,"h":132},{"x":594,"y":285,"w":156,"h":81},{"x":782,"y":218,"w":164,"h":153},{"x":969,"y":193,"w":174,"h":181}],
+  [{"x":29,"y":412,"w":135,"h":139},{"x":230,"y":423,"w":130,"h":115},{"x":371,"y":438,"w":195,"h":86},{"x":591,"y":402,"w":162,"h":159},{"x":786,"y":405,"w":156,"h":154},{"x":990,"y":411,"w":131,"h":134}],
+  [{"x":34,"y":609,"w":128,"h":128},{"x":217,"y":607,"w":131,"h":137},{"x":392,"y":619,"w":175,"h":110},{"x":623,"y":595,"w":109,"h":154},{"x":773,"y":578,"w":182,"h":191},{"x":976,"y":594,"w":160,"h":160}],
+  [{"x":22,"y":803,"w":148,"h":27},{"x":211,"y":800,"w":151,"h":34},{"x":403,"y":799,"w":151,"h":35},{"x":595,"y":800,"w":151,"h":34},{"x":787,"y":799,"w":151,"h":35},{"x":973,"y":793,"w":166,"h":47}]
+];
+
+// 萬花人物實測 Atlas（對應 ./sect_wanhua/sect_wanhua_01.png，2304×1728 RGBA）
+const WANHUA_CHAR_ATLAS = [
+  [{"x":99,"y":48,"w":230,"h":285},{"x":488,"y":40,"w":225,"h":293},{"x":870,"y":61,"w":229,"h":272},{"x":1252,"y":48,"w":230,"h":285}],
+  [{"x":72,"y":403,"w":230,"h":274},{"x":447,"y":408,"w":294,"h":269},{"x":811,"y":408,"w":332,"h":269},{"x":1241,"y":402,"w":226,"h":275}],
+  [{"x":81,"y":759,"w":205,"h":263},{"x":457,"y":729,"w":219,"h":293},{"x":797,"y":720,"w":258,"h":302},{"x":1205,"y":768,"w":312,"h":254},{"x":1566,"y":765,"w":352,"h":257},{"x":2020,"y":740,"w":230,"h":284}],
+  [{"x":101,"y":1094,"w":189,"h":275},{"x":462,"y":1108,"w":227,"h":261},{"x":850,"y":1112,"w":222,"h":257},{"x":1252,"y":1086,"w":230,"h":284}],
+  [{"x":109,"y":1439,"w":195,"h":266},{"x":462,"y":1501,"w":247,"h":209},{"x":790,"y":1544,"w":337,"h":166},{"x":1178,"y":1592,"w":336,"h":118}]
+];
+
+// 萬花技能特效實測 Atlas（對應 ./sect_wanhua/sect_wanhua_skill_01.png，2304×1728 RGBA）
+const WANHUA_VFX_ATLAS = [
+  [{"x":113,"y":108,"w":172,"h":146},{"x":421,"y":107,"w":300,"h":148},{"x":794,"y":111,"w":333,"h":141},{"x":1189,"y":50,"w":293,"h":262},{"x":1598,"y":63,"w":260,"h":239}],
+  [{"x":120,"y":454,"w":144,"h":144},{"x":471,"y":417,"w":209,"h":206},{"x":817,"y":379,"w":286,"h":285},{"x":1246,"y":424,"w":197,"h":195}],
+  [{"x":92,"y":780,"w":205,"h":230},{"x":460,"y":751,"w":234,"h":259},{"x":818,"y":764,"w":284,"h":248},{"x":1185,"y":745,"w":318,"h":270},{"x":1573,"y":745,"w":311,"h":270},{"x":1965,"y":751,"w":288,"h":258}],
+  [{"x":77,"y":1099,"w":227,"h":230},{"x":416,"y":1058,"w":320,"h":312},{"x":799,"y":1069,"w":325,"h":291},{"x":1191,"y":1074,"w":310,"h":282},{"x":1576,"y":1067,"w":305,"h":297},{"x":1975,"y":1078,"w":274,"h":275}],
+  [{"x":101,"y":1468,"w":179,"h":180},{"x":448,"y":1436,"w":248,"h":257},{"x":821,"y":1426,"w":274,"h":268},{"x":1221,"y":1428,"w":256,"h":265}]
+];
+
+// 天策人物實測 Atlas（對應 ./sect_tiance/sect_tiance_01.png，2688×1512 RGBA）
+const TIANCE_CHAR_ATLAS = [
+  [{"x":83,"y":29,"w":313,"h":265},{"x":537,"y":24,"w":305,"h":270},{"x":967,"y":49,"w":338,"h":245},{"x":1424,"y":29,"w":314,"h":265}],
+  [{"x":70,"y":333,"w":352,"h":262},{"x":504,"y":333,"w":366,"h":261},{"x":932,"y":338,"w":401,"h":255},{"x":1424,"y":332,"w":314,"h":264}],
+  [{"x":65,"y":653,"w":339,"h":243},{"x":508,"y":655,"w":340,"h":241},{"x":974,"y":636,"w":322,"h":260},{"x":1364,"y":652,"w":418,"h":243},{"x":1807,"y":662,"w":434,"h":233},{"x":2321,"y":632,"w":314,"h":265}],
+  [{"x":90,"y":936,"w":283,"h":264},{"x":541,"y":927,"w":271,"h":273},{"x":966,"y":960,"w":348,"h":240},{"x":1424,"y":936,"w":314,"h":264}],
+  [{"x":84,"y":1208,"w":249,"h":284},{"x":525,"y":1292,"w":337,"h":203},{"x":944,"y":1357,"w":375,"h":140},{"x":1386,"y":1400,"w":391,"h":96}]
+];
+
+// 天策技能特效實測 Atlas（對應 ./sect_tiance/sect_tiance_skill_01.png，2240×1790 RGBA；R0:4 含 mergeGap=8 併入 1px 外側火星）
+const TIANCE_VFX_ATLAS = [
+  [{"x":101,"y":96,"w":247,"h":258},{"x":468,"y":104,"w":401,"h":251},{"x":932,"y":39,"w":376,"h":373},{"x":1386,"y":45,"w":364,"h":366},{"x":1872,"y":101,"w":286,"h":243}],
+  [{"x":120,"y":559,"w":274,"h":199},{"x":468,"y":570,"w":411,"h":175},{"x":923,"y":496,"w":399,"h":323},{"x":1376,"y":495,"w":349,"h":325},{"x":1871,"y":566,"w":250,"h":178}],
+  [{"x":65,"y":1080,"w":319,"h":129},{"x":492,"y":914,"w":342,"h":305},{"x":932,"y":868,"w":375,"h":368},{"x":1363,"y":937,"w":410,"h":274},{"x":1945,"y":942,"w":147,"h":265}],
+  [{"x":156,"y":1303,"w":135,"h":139},{"x":483,"y":1333,"w":382,"h":80},{"x":944,"y":1284,"w":351,"h":176},{"x":1442,"y":1328,"w":242,"h":97}],
+  [{"x":97,"y":1511,"w":254,"h":254},{"x":544,"y":1511,"w":255,"h":254},{"x":993,"y":1511,"w":254,"h":254},{"x":1441,"y":1511,"w":254,"h":254}]
+];
+
+// 七秀人物實測 Atlas（對應 ./sect_qixiu/sect_qixiu_01.png，2304×1728 RGBA）
+const QIXIU_CHAR_ATLAS = [
+  [{"x":102,"y":59,"w":232,"h":270},{"x":489,"y":74,"w":229,"h":255},{"x":869,"y":90,"w":228,"h":238},{"x":1255,"y":59,"w":231,"h":270}],
+  [{"x":48,"y":410,"w":225,"h":260},{"x":416,"y":412,"w":340,"h":256},{"x":788,"y":412,"w":352,"h":258},{"x":1231,"y":411,"w":299,"h":258},{"x":1627,"y":408,"w":239,"h":263}],
+  [{"x":76,"y":770,"w":209,"h":244},{"x":399,"y":743,"w":298,"h":275},{"x":767,"y":752,"w":383,"h":267},{"x":1155,"y":744,"w":394,"h":275},{"x":1627,"y":713,"w":184,"h":315},{"x":1961,"y":770,"w":321,"h":244}],
+  [{"x":78,"y":1107,"w":217,"h":257},{"x":462,"y":1106,"w":214,"h":258},{"x":853,"y":1116,"w":208,"h":248},{"x":1242,"y":1097,"w":237,"h":267}],
+  [{"x":100,"y":1444,"w":233,"h":257},{"x":460,"y":1472,"w":269,"h":232},{"x":810,"y":1522,"w":331,"h":187},{"x":1182,"y":1556,"w":340,"h":150}]
+];
+
+// 七秀技能特效實測 Atlas（對應 ./sect_qixiu/sect_qixiu_skill_01.png，2304×1728 RGBA；mergeGap=18）
+const QIXIU_VFX_ATLAS = [
+  [{"x":84,"y":84,"w":294,"h":270},{"x":536,"y":73,"w":311,"h":295},{"x":971,"y":42,"w":360,"h":357},{"x":1450,"y":62,"w":326,"h":316}],
+  [{"x":96,"y":520,"w":266,"h":265},{"x":512,"y":512,"w":357,"h":284},{"x":970,"y":472,"w":365,"h":362},{"x":1424,"y":471,"w":376,"h":363},{"x":1893,"y":476,"w":361,"h":353}],
+  [{"x":43,"y":982,"w":369,"h":198},{"x":489,"y":974,"w":388,"h":219},{"x":952,"y":957,"w":399,"h":253},{"x":1412,"y":934,"w":396,"h":298},{"x":1900,"y":944,"w":332,"h":277}],
+  [{"x":77,"y":1387,"w":297,"h":280},{"x":484,"y":1391,"w":412,"h":289},{"x":944,"y":1362,"w":420,"h":318},{"x":1400,"y":1408,"w":426,"h":258},{"x":1877,"y":1404,"w":386,"h":246}]
+];
+
+function cloneAtlasRows(rows) {
+  return rows.map(r => r.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })));
+}
+
+function createRegEntry(label, cols = 4, rows = 4) {
+  return {
+    label, url: '', chromaKey: 'none', tolerance: 35, floodThreshold: 240,
+    cols, rows, flipX: false, scale: 1.0, debugBox: false,
+    sliceMode: 'char',
+    customFrames: null, customRows: null,
+    cellW: null, cellH: null,
+    expectedSize: null,
+    animations: {
+      idle:   { row: 0, startCol: 0, count: Math.min(4, cols), fps: 6, loop: true },
+      attack: { row: Math.min(1, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 10, loop: false },
+      skill:  { row: Math.min(2, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 10, loop: false },
+      hurt:   { row: Math.min(3, rows - 1), startCol: 0, count: Math.min(2, cols), fps: 8, loop: false },
+      defeat: { row: Math.min(4, rows - 1), startCol: 0, count: Math.min(4, cols), fps: 6, loop: false, holdLast: true }
+    },
+    _img: null, _processedCanvas: null, _processedKey: '', _normCache: {}, _loadFailed: false
+  };
+}
+
+const SPRITE_REGISTRY = {
+  sect_chunyang: Object.assign(createRegEntry('門派・純陽', 6, 5), {
+    url: './sect_chunyang/sect_chunyang_01.png',
+    chromaKey: 'none',
+    sliceMode: 'char',
+    customRows: cloneAtlasRows(CHUNYANG_CHAR_ATLAS),
+    cellW: 399, // max(f.w)=395 + 4px 安全留白
+    cellH: 306, // max(f.h)=302 + 4px 安全留白
+    expectedSize: { w: 2304, h: 1728 },
+    animations: {
+      // 預設略過 R0:1（右手缺劍）改為 3 格呼吸待機；若補劍可改回 [0, 1, 2, 3]
+      idle:   { row: 0, startCol: 0, count: 4, frames: [0, 2, 3], fps: 5.5, loop: true },
+      attack: { row: 1, startCol: 0, count: 4, fps: 11, loop: false },
+      skill:  { row: 2, startCol: 0, count: 6, fps: 10, loop: false },
+      hurt:   { row: 3, startCol: 0, count: 3, fps: 10, loop: false },
+      defeat: { row: 4, startCol: 0, count: 4, fps: 6,  loop: false, holdLast: true }
+    }
+  }),
+  sect_wanhua: Object.assign(createRegEntry('門派・萬花', 6, 5), {
+    url: './sect_wanhua/sect_wanhua_01.png',
+    chromaKey: 'none',
+    sliceMode: 'char',
+    customRows: cloneAtlasRows(WANHUA_CHAR_ATLAS),
+    cellW: 356, // max(f.w)=352 + 4px 留白
+    cellH: 306, // max(f.h)=302 + 4px 留白
+    expectedSize: { w: 2304, h: 1728 },
+    animations: {
+      idle:   { row: 0, startCol: 0, count: 4, fps: 6,  loop: true },
+      attack: { row: 1, startCol: 0, count: 4, fps: 10, loop: false },
+      skill:  { row: 2, startCol: 0, count: 6, fps: 10, loop: false },
+      hurt:   { row: 3, startCol: 0, count: 4, fps: 8,  loop: false },
+      defeat: { row: 4, startCol: 0, count: 4, fps: 6,  loop: false, holdLast: true }
+    }
+  }),
+  sect_tiance: Object.assign(createRegEntry('門派・天策', 6, 5), {
+    url: './sect_tiance/sect_tiance_01.png',
+    chromaKey: 'none',
+    sliceMode: 'char',
+    customRows: cloneAtlasRows(TIANCE_CHAR_ATLAS),
+    cellW: 438, // max(f.w)=434 + 4px 留白
+    cellH: 288, // max(f.h)=284 + 4px 留白
+    expectedSize: { w: 2688, h: 1512 },
+    animations: {
+      idle:   { row: 0, startCol: 0, count: 4, fps: 5.5, loop: true },
+      attack: { row: 1, startCol: 0, count: 4, fps: 13,  loop: false }, // 約 0.31s
+      skill:  { row: 2, startCol: 0, count: 6, fps: 11,  loop: false }, // 約 0.55s
+      hurt:   { row: 3, startCol: 0, count: 4, fps: 11,  loop: false }, // 約 0.36s
+      defeat: { row: 4, startCol: 0, count: 4, fps: 7,   loop: false, holdLast: true }
+    }
+  }),
+  sect_shaolin:  createRegEntry('門派・少林'),
+  sect_qixiu: Object.assign(createRegEntry('門派・七秀', 6, 5), {
+    url: './sect_qixiu/sect_qixiu_01.png',
+    chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背（保護淺象牙內袖與亮銀雙劍）
+    sliceMode: 'char',
+    customRows: cloneAtlasRows(QIXIU_CHAR_ATLAS),
+    cellW: 398, // max(f.w)=394 + 4px 安全留白
+    cellH: 319, // max(f.h)=315 + 4px 安全留白
+    expectedSize: { w: 2304, h: 1728 },
+    animations: {
+      idle:   { row: 0, startCol: 0, count: 4, fps: 5.5, loop: true },
+      attack: { row: 1, startCol: 0, count: 5, fps: 11,  loop: false }, // 約 0.45s
+      skill:  { row: 2, startCol: 0, count: 6, fps: 11,  loop: false }, // 約 0.55s（R2:5 雙劍突刺釋放幀）
+      hurt:   { row: 3, startCol: 0, count: 4, fps: 10,  loop: false }, // 約 0.40s
+      defeat: { row: 4, startCol: 0, count: 4, fps: 7,   loop: false, holdLast: true }
+    }
+  }),
+  enemy_guard:   createRegEntry('敵人・護衛/巡衛'),
+  enemy_blade:   createRegEntry('敵人・刀客/暗殺者'),
+  enemy_boss_sc: createRegEntry('首領・商仲永'),
+  enemy_boss_kw: createRegEntry('首領・王彥直'),
+  enemy_boss_tg: createRegEntry('首領・司徒一一'),
+  enemy_mech:    createRegEntry('敵人・機關傀儡')
+};
+
+const VFX_REGISTRY = {
+  chunyangVfx: Object.assign(createRegEntry('純陽・技能特效總圖集', 6, 5), {
+    url: './sect_chunyang/sect_chunyang_skill_01.png',
+    chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背
+    sliceMode: 'vfx',
+    customRows: cloneAtlasRows(CHUNYANG_VFX_ATLAS),
+    expectedSize: { w: 1152, h: 864 },
+    animations: {
+      idle:   { row: 0, startCol: 0, count: 6, fps: 5,  loop: true },  // 生太極
+      attack: { row: 2, startCol: 0, count: 6, fps: 10, loop: false }, // 太極無極
+      skill:  { row: 3, startCol: 0, count: 6, fps: 10, loop: false }, // 兩儀化形
+      hurt:   { row: 1, startCol: 0, count: 6, fps: 6,  loop: false }, // 鎮山河
+      defeat: { row: 4, startCol: 0, count: 6, fps: 3,  loop: true }   // 氣燈號
+    }
+  }),
+  shengTaiJi: Object.assign(createRegEntry('純陽・生太極氣場（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  liangYi:    Object.assign(createRegEntry('純陽・兩儀化形（兼容）',   4, 1), { sliceMode: 'vfx' }),
+  wanhuaVfx: Object.assign(createRegEntry('萬花・技能特效總圖集', 6, 5), {
+    url: './sect_wanhua/sect_wanhua_skill_01.png',
+    chromaKey: 'none',
+    sliceMode: 'vfx',
+    mergeGap: 12, // 避免 R0:4 (10px 縫隙) 邊緣綠點遺失；跨格最小間隔 >= 62px
+    customRows: cloneAtlasRows(WANHUA_VFX_ATLAS),
+    expectedSize: { w: 2304, h: 1728 },
+    animations: {
+      idle:   { row: 2, startCol: 0, count: 6, fps: 10, loop: false }, // 春泥護花
+      attack: { row: 0, startCol: 0, count: 5, fps: 10, loop: false }, // 陽明指
+      skill:  { row: 3, startCol: 0, count: 6, fps: 12, loop: false }, // 玉石俱焚
+      hurt:   { row: 1, startCol: 0, count: 4, fps: 10, loop: false }, // 點穴印記
+      defeat: { row: 4, startCol: 0, count: 4, fps: 12, loop: false }  // 通用木系命中/扣層爆閃
+    }
+  }),
+  yuShi:      Object.assign(createRegEntry('萬花・玉石俱焚（兼容）',   4, 1), { sliceMode: 'vfx' }),
+  yangMing:   Object.assign(createRegEntry('萬花・陽明指（兼容）',     4, 1), { sliceMode: 'vfx' }),
+  qixiuVfx: Object.assign(createRegEntry('七秀・技能特效總圖集', 5, 4), {
+    url: './sect_qixiu/sect_qixiu_skill_01.png',
+    chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背（保護水藍浪花高光）
+    sliceMode: 'vfx',
+    mergeGap: 18, // 合併 R0:0 水珠與 R3:4 右側 12px 星芒（跨格最小間隔 36px，不可 >= 36）
+    customRows: cloneAtlasRows(QIXIU_VFX_ATLAS),
+    expectedSize: { w: 2304, h: 1728 },
+    animations: {
+      idle:   { row: 0, startCol: 0, count: 4, fps: 7,  loop: true },  // 劍舞印記 / 迴避環
+      attack: { row: 1, startCol: 0, count: 5, fps: 11, loop: false }, // 劍主天地（漩渦爆發）
+      skill:  { row: 2, startCol: 0, count: 5, fps: 13, loop: false }, // 玳弦急曲（雙段劍氣）
+      hurt:   { row: 3, startCol: 0, count: 5, fps: 10, loop: false }, // 江海凝光（蓮浪回血＋追擊）
+      defeat: { row: 0, startCol: 0, count: 4, fps: 7,  loop: true }   // 預留（本圖集共 4 列 R0~R3）
+    }
+  }),
+  jianWu:     Object.assign(createRegEntry('七秀・劍舞印記（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  jianZhu:    Object.assign(createRegEntry('七秀・劍主天地（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  daiXian:    Object.assign(createRegEntry('七秀・玳弦急曲（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  jiangHai:   Object.assign(createRegEntry('七秀・江海凝光（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  tianceVfx: Object.assign(createRegEntry('天策・技能特效總圖集', 5, 5), {
+    url: './sect_tiance/sect_tiance_skill_01.png',
+    chromaKey: 'none', // 真透明 RGBA，嚴禁綠幕去背以保護 R4:2 疾如風
+    sliceMode: 'vfx',
+    customRows: cloneAtlasRows(TIANCE_VFX_ATLAS),
+    expectedSize: { w: 2240, h: 1790 },
+    animations: {
+      idle:   { row: 2, startCol: 0, count: 5, fps: 9,  loop: false }, // 嘯如虎
+      attack: { row: 3, startCol: 0, count: 4, fps: 15, loop: false }, // 普攻槍鋒/火芒
+      skill:  { row: 0, startCol: 0, count: 5, fps: 11, loop: false }, // 戰八方
+      hurt:   { row: 1, startCol: 0, count: 5, fps: 12, loop: false }, // 龍牙
+      defeat: { row: 4, startCol: 0, count: 4, fps: 0,  loop: false }  // 天策三寶與不死徽記
+    }
+  }),
+  zhanBa:     Object.assign(createRegEntry('天策・戰八方（兼容）', 4, 1), { sliceMode: 'vfx' }),
+  moHe:       Object.assign(createRegEntry('少林・摩訶無量',   4, 1), { sliceMode: 'vfx' })
+};
