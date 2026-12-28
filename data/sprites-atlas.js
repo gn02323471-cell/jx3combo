@@ -72,6 +72,24 @@ const QIXIU_VFX_ATLAS = [
   [{"x":77,"y":1387,"w":297,"h":280},{"x":484,"y":1391,"w":412,"h":289},{"x":944,"y":1362,"w":420,"h":318},{"x":1400,"y":1408,"w":426,"h":258},{"x":1877,"y":1404,"w":386,"h":246}]
 ];
 
+// 少林人物實測 Atlas（對應 ./sect_shaolin/sect_shaolin_01.png，2496×1664 RGBA；autoSlice colGate=1 切得 [4,5,6,4,4] 共 23 格）
+const SHAOLIN_CHAR_ATLAS = [
+  [{"x":76,"y":42,"w":289,"h":276},{"x":493,"y":42,"w":289,"h":276},{"x":910,"y":42,"w":290,"h":276},{"x":1324,"y":42,"w":289,"h":276}],
+  [{"x":76,"y":378,"w":289,"h":275},{"x":467,"y":380,"w":293,"h":273},{"x":911,"y":353,"w":280,"h":300},{"x":1306,"y":384,"w":338,"h":269},{"x":1744,"y":380,"w":289,"h":273}],
+  [{"x":67,"y":712,"w":293,"h":273},{"x":457,"y":727,"w":338,"h":259},{"x":885,"y":727,"w":321,"h":259},{"x":1312,"y":700,"w":278,"h":285},{"x":1706,"y":734,"w":362,"h":250},{"x":2154,"y":711,"w":290,"h":274}],
+  [{"x":89,"y":1049,"w":237,"h":271},{"x":501,"y":1033,"w":239,"h":287},{"x":921,"y":1059,"w":233,"h":262},{"x":1322,"y":1044,"w":289,"h":276}],
+  [{"x":112,"y":1364,"w":202,"h":277},{"x":522,"y":1365,"w":208,"h":276},{"x":894,"y":1472,"w":316,"h":179},{"x":1274,"y":1544,"w":368,"h":109}]
+];
+
+// 少林技能特效實測 Atlas（對應 ./sect_shaolin/sect_shaolin_skill_01.png，2496×1664 RGBA；mergeGap=8 切得 [5,6,5,4,4] 共 24 格，mergeGap 安全範圍 1~29：R1 內部碎裂間距 1~3px、相鄰格最小間距 30px）
+const SHAOLIN_VFX_ATLAS = [
+  [{"x":50,"y":64,"w":337,"h":254},{"x":447,"y":46,"w":368,"h":294},{"x":861,"y":44,"w":355,"h":296},{"x":1262,"y":117,"w":388,"h":221},{"x":1695,"y":77,"w":351,"h":248}],
+  [{"x":73,"y":416,"w":270,"h":266},{"x":435,"y":410,"w":350,"h":290},{"x":839,"y":390,"w":397,"h":333},{"x":1268,"y":390,"w":377,"h":328},{"x":1675,"y":525,"w":393,"h":183},{"x":2104,"y":445,"w":351,"h":251}],
+  [{"x":54,"y":891,"w":310,"h":174},{"x":462,"y":780,"w":324,"h":281},{"x":922,"y":775,"w":237,"h":289},{"x":1260,"y":777,"w":391,"h":288},{"x":1744,"y":780,"w":280,"h":281}],
+  [{"x":62,"y":1128,"w":292,"h":240},{"x":467,"y":1128,"w":313,"h":278},{"x":875,"y":1139,"w":328,"h":251},{"x":1294,"y":1160,"w":324,"h":212}],
+  [{"x":64,"y":1477,"w":288,"h":128},{"x":470,"y":1469,"w":307,"h":144},{"x":877,"y":1460,"w":326,"h":165},{"x":1295,"y":1466,"w":319,"h":151}]
+];
+
 function cloneAtlasRows(rows) {
   return rows.map(r => r.map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })));
 }
@@ -145,7 +163,22 @@ const SPRITE_REGISTRY = {
       defeat: { row: 4, startCol: 0, count: 4, fps: 7,   loop: false, holdLast: true }
     }
   }),
-  sect_shaolin:  createRegEntry('門派・少林'),
+  sect_shaolin: Object.assign(createRegEntry('門派・少林', 6, 5), {
+    url: './sect_shaolin/sect_shaolin_01.png',
+    chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背（保護綁腿/布鞋與淡金飾邊）
+    sliceMode: 'char',
+    customRows: cloneAtlasRows(SHAOLIN_CHAR_ATLAS),
+    cellW: 372, // max(f.w)=368 + 4px 安全留白
+    cellH: 304, // max(f.h)=300 + 4px 安全留白
+    expectedSize: { w: 2496, h: 1664 },
+    animations: {
+      idle:   { row: 0, startCol: 0, count: 4, fps: 5,   loop: true },
+      attack: { row: 1, startCol: 0, count: 5, fps: 11,  loop: false }, // 韋陀獻杵揮棍，約 0.45s
+      skill:  { row: 2, startCol: 0, count: 6, fps: 7.7, loop: false }, // 摩訶蓄力釋放，等速近似 0.78s
+      hurt:   { row: 3, startCol: 0, count: 4, fps: 10,  loop: false }, // 約 0.40s
+      defeat: { row: 4, startCol: 0, count: 4, fps: 6,   loop: false, holdLast: true }
+    }
+  }),
   sect_qixiu: Object.assign(createRegEntry('門派・七秀', 6, 5), {
     url: './sect_qixiu/sect_qixiu_01.png',
     chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背（保護淺象牙內袖與亮銀雙劍）
@@ -238,5 +271,20 @@ const VFX_REGISTRY = {
     }
   }),
   zhanBa:     Object.assign(createRegEntry('天策・戰八方（兼容）', 4, 1), { sliceMode: 'vfx' }),
-  moHe:       Object.assign(createRegEntry('少林・摩訶無量',   4, 1), { sliceMode: 'vfx' })
+  shaolinVfx: Object.assign(createRegEntry('少林・技能特效總圖集', 6, 5), {
+    url: './sect_shaolin/sect_shaolin_skill_01.png',
+    chromaKey: 'none', // 真透明 RGBA PNG，嚴禁全域白底去背（保護淡黃梵文光暈與半透明墨煙）
+    sliceMode: 'vfx',
+    mergeGap: 8, // 合併 R1 內部碎裂間距 1~3px（相鄰格最小間距 30px，不可 >= 30）
+    customRows: cloneAtlasRows(SHAOLIN_VFX_ATLAS),
+    expectedSize: { w: 2496, h: 1664 },
+    animations: {
+      idle:   { row: 2, startCol: 0, count: 5, fps: 5,   loop: false }, // 無相訣金鐘（常駐盾，見 drawShaolinWuXiangShield）
+      attack: { row: 0, startCol: 0, count: 5, fps: 11,  loop: false }, // 韋陀獻杵
+      skill:  { row: 1, startCol: 0, count: 6, fps: 8.7, loop: false }, // 摩訶無量（等速近似約 0.69s，實際以分段 sleep 排程）
+      hurt:   { row: 3, startCol: 0, count: 4, fps: 10,  loop: false }, // 降攻 Debuff
+      defeat: { row: 4, startCol: 0, count: 4, fps: 9,   loop: true }   // 擊暈暈星（常駐頭頂，見 gameLoop）
+    }
+  }),
+  moHe:       Object.assign(createRegEntry('少林・摩訶無量（兼容）', 4, 1), { sliceMode: 'vfx' })
 };
