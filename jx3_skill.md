@@ -26,6 +26,7 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 | 天策 | `sect_tiance/sect_tiance_01.png`（5,660,853 bytes / `2688×1512` RGBA） | `sect_tiance_01.txt`（7,905 bytes） | `sect_tiance/sect_tiance_skill_01.png`（5,687,310 bytes / `2240×1790` RGBA） | `sect_tiance_skill_01.txt`（9,480 bytes） |
 | 萬花 | `sect_wanhua/sect_wanhua_01.png`（5,278,031 bytes / `2304×1728` RGBA） | `sect_wanhua_01.txt`（7,564 bytes） | `sect_wanhua/sect_wanhua_skill_01.png`（6,330,277 bytes / `2304×1728` RGBA） | `sect_wanhua_skill_01.txt`（30,873 bytes） |
 | 七秀 | `sect_qixiu/sect_qixiu_01.png`（5,456,793 bytes / `2304×1728` RGBA） | `sect_qixiu_01.md`（6,780 bytes） | `sect_qixiu/sect_qixiu_skill_01.png`（6,158,024 bytes / `2304×1728` RGBA） | `sect_qixiu_skill_01.md`（6,522 bytes） |
+| 少林 | `sect_shaolin/sect_shaolin_01.png`（5,569,477 bytes / `2496×1664` RGBA） | `sect_shaolin_01.txt` | `sect_shaolin/sect_shaolin_skill_01.png`（10,337,338 bytes / `2496×1664` RGBA） | `sect_shaolin_skill_01.txt`（**注意：該 txt 記載的 1248×832／路徑 `./sprites/...` 為舊版圖資訊，實際 PNG 為 2496×1664，座標以 `SHAOLIN_*_ATLAS` 實測為準**） |
 
 ---
 
@@ -91,7 +92,8 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 | `sect_wanhua` | `./sect_wanhua/sect_wanhua_01.png`（`2304×1728`） | `WANHUA_CHAR_ATLAS`：R0:4 / R1:4 / R2:6 / R3:4 / R4:4（22 格） | `356×306`（max `352×302` + 4） | `idle` R0:4 fps6；`attack` R1:4 fps10；`skill` R2:6 fps10；`hurt` R3:4 fps8；`defeat` R4:4 fps6 `holdLast:true` |
 | `sect_tiance` | `./sect_tiance/sect_tiance_01.png`（`2688×1512`） | `TIANCE_CHAR_ATLAS`：R0:4 / R1:4 / R2:6 / R3:4 / R4:4（22 格） | `438×288`（max `434×284` + 4） | `idle` R0:4 fps5.5；`attack` R1:4 fps13（~0.31s）；`skill` R2:6 fps11（~0.55s）；`hurt` R3:4 fps11（~0.36s）；`defeat` R4:4 fps7 `holdLast:true` |
 | `sect_qixiu` | `./sect_qixiu/sect_qixiu_01.png`（`2304×1728`） | `QIXIU_CHAR_ATLAS`：R0:4 / R1:5 / R2:6 / R3:4 / R4:4（23 格） | `398×319`（max `394×315` + 4） | `chromaKey:'none'`（真透明 RGBA，嚴禁全域白底去背，保護淺象牙內袖與亮銀雙劍）；`idle` R0:4 fps5.5；`attack` R1:5 fps11（~0.45s）；`skill` R2:6 fps11（~0.55s，**R2:5 為雙劍突刺釋放幀**）；`hurt` R3:4 fps10（~0.40s）；`defeat` R4:4 fps7 `holdLast:true` |
-| 未綁圖（向量 fallback） | `url: ''` | — | — | `sect_shaolin`、`enemy_guard`、`enemy_blade`、`enemy_boss_sc`、`enemy_boss_kw`、`enemy_boss_tg`、`enemy_mech` |
+| `sect_shaolin` | `./sect_shaolin/sect_shaolin_01.png`（`2496×1664`） | `SHAOLIN_CHAR_ATLAS`：R0:4 / R1:5 / R2:6 / R3:4 / R4:4（23 格） | `372×304`（max `368×300` + 4） | `chromaKey:'none'`（真透明 RGBA）；`idle` R0:4 fps5；`attack` R1:5 fps11（~0.45s，韋陀）；`skill` R2:6 fps7.7（~0.78s 摩訶蓄力，等速近似）；`hurt` R3:4 fps10（~0.40s）；`defeat` R4:4 fps6 `holdLast:true` |
+| 未綁圖（向量 fallback） | `url: ''` | — | — | `enemy_guard`、`enemy_blade`、`enemy_boss_sc`、`enemy_boss_kw`、`enemy_boss_tg`、`enemy_mech` |
 
 #### C. `VFX_REGISTRY`（技能特效）
 
@@ -101,7 +103,8 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 | `wanhuaVfx` | `./sect_wanhua/sect_wanhua_skill_01.png`（`2304×1728`） | `WANHUA_VFX_ATLAS`：R0:5 / R1:4 / R2:6 / R3:6 / R4:4（25 格） | `'none'` / 覆寫 `12`（保護 R0:4 10px 縫隙綠點；跨格最小間隔 `>= 62px`） | R0 陽明指（`attack`）、R1 點穴印記（`hurt`）、R2 春泥護花（`idle`）、R3 玉石俱焚（`skill`）、R4 通用木系命中／扣層爆閃（`defeat`） |
 | `qixiuVfx` | `./sect_qixiu/sect_qixiu_skill_01.png`（`2304×1728`） | `QIXIU_VFX_ATLAS`：R0:4 / R1:5 / R2:5 / R3:5（19 格） | `'none'` / 覆寫 `18`（合併 R0:0 水珠與 R3:4 右側 12px 星芒；跨格最小間隔 `36px`，**不可 `>= 36`**）；嚴禁全域白底去背（保護水藍浪花高光） | R0 劍舞印記／迴避環（`idle`, 4 格 fps7 loop）；R1 劍主天地（`attack`, 5 格 fps11）；R2 玳弦急曲（`skill`, 5 格 fps13）；R3 江海凝光（`hurt`, 5 格 fps10，底部錨點 `1.0`）；`defeat` 重用 R0 4 格 fps7 loop（圖集僅 4 列 R0–R3，為預留設定） |
 | `tianceVfx` | `./sect_tiance/sect_tiance_skill_01.png`（`2240×1790`） | `TIANCE_VFX_ATLAS`：R0:5 / R1:5 / R2:5 / R3:4 / R4:4（23 格） | `'none'` / 預設 `8`（R0:4 含併入 1px 外側火星；**嚴禁綠幕去背**以保護 R4:2 疾如風） | R0 戰八方（`skill`）、R1 龍牙（`hurt`）、R2 嘯如虎（`idle`）、R3 普攻槍鋒／火芒（`attack`）、R4 天策三寶與不死徽記（`defeat`, fps 0） |
-| 兼容空鍵 | `url: ''`（`cols:4, rows:1, sliceMode:'vfx'`） | — | — | `shengTaiJi`、`liangYi`、`yuShi`、`yangMing`、`jianWu`、`jianZhu`、`daiXian`、`jiangHai`、`zhanBa`、`moHe`。其中 `jianWu`／`jianZhu`／`daiXian`／`jiangHai` 只是七秀四列的 4×1 兼容空殼，**`index.html` 未引用**；七秀實際特效走 `qixiuVfx` 的 R0–R3 |
+| `shaolinVfx` | `./sect_shaolin/sect_shaolin_skill_01.png`（`2496×1664`） | `SHAOLIN_VFX_ATLAS`：R0:5 / R1:6 / R2:5 / R3:4 / R4:4（24 格） | `'none'` / 覆寫 `mergeGap: 8`（安全範圍 **1~29**：合併 R1 內部碎裂 1~3px；相鄰格最小間距 30px，**不可 `>= 30`**） | R0 韋陀獻杵（`attack`，`playShaolinWeiTuoVfx` 分段 sleep、衝擊幀結算，命中後 50% +1 禪那，觸發限首消非心珠 ≥8）；R1 摩訶無量（`skill`，`playShaolinMoHeVfx`：R1:0 玩家法輪→R1:1 佛掌 `proj` 飛行→R1:2~5 目標腳底底部錨點 `anchorY:1.0`）；R2 無相訣金鐘（`idle`，`drawShaolinWuXiangShield` 常駐盾：open R2:0~2→sustain R2:2↔3→fade R2:4，仿春泥，效果為防禦 +300/2T，觸發限首消消心珠且首消 ≥3 Combo；禪那另於每回合開始回血 5% maxHp/層）；R3 降攻（`hurt`，`spawnShaolinSeqVfx`）；R4 擊暈暈星（`defeat`，`gameLoop` 常駐敵人頭頂：R4:0→R4:1↔2→解除 R4:3） |
+| 兼容空鍵 | `url: ''`（`cols:4, rows:1, sliceMode:'vfx'`） | — | — | `shengTaiJi`、`liangYi`、`yuShi`、`yangMing`、`jianWu`、`jianZhu`、`daiXian`、`jiangHai`、`zhanBa`、`moHe`。其中 `jianWu`／`jianZhu`／`daiXian`／`jiangHai` 只是七秀四列的 4×1 兼容空殼，**`index.html` 未引用**；七秀實際特效走 `qixiuVfx` 的 R0–R3；`moHe` 同為兼容空鍵，少林實際特效走 `shaolinVfx` 的 R0–R4 |
 
 ---
 
@@ -190,7 +193,7 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 3. **純陽 `idle` 預設略過 R0:1**：目前 `frames: [0, 2, 3]` 是為了避開右手缺劍格；若補畫完成才改回 `[0, 1, 2, 3]`。
 4. **切圖或調閾值後務必清快取**：透過 `invalidateEntryCaches(entry)` 同步清除 `_processedCanvas`、`_processedKey`、`_normCache`。
 5. **物件參考強耦合**：`getNormalizedVfxFrame`、`loadSpriteImage`、`renderSpritePreview` 直接比對 `VFX_REGISTRY.*` 物件參考（含 `VFX_REGISTRY.qixiuVfx`），修改登錄表時不可隨意整包重建替換參考。
-6. **以七秀為範本新增門派（少林仍為未綁圖向量 fallback）或敵人圖集 SOP**：
+6. **以七秀／少林為範本新增門派（少林已綁圖：`sect_shaolin` + `shaolinVfx`，走法同七秀模式）或敵人圖集 SOP**：
    - 圖檔輸出 RGBA 放入獨立資料夾（例如 `sect_xxx/`）
    - 在 `data/sprites-atlas.js` 補 `*_CHAR_ATLAS` 與 `SPRITE_REGISTRY` 欄位（`url`, `customRows`, `cellW`, `cellH`, `expectedSize`, `animations`，`chromaKey: 'none'`）
    - 若含特效圖集：在 `data/sprites-atlas.js` 新增 `VFX_REGISTRY` 條目（`sliceMode: 'vfx'`、必要時 `mergeGap`），完整範本為 `qixiuVfx`：`index.html` 補 `hasXxxVfx()`（門檻依列數，七秀為 `>= 4`）→ `getNormalizedVfxFrame()` 正規化尺寸與錨點分支（七秀 R3 底部 `anchorY 1.0`、其餘列中心 `408`）→ `state.*FxList`（七秀為 `qxFxList`）→ `spawnXxxSeqVfx()`（七秀為 `spawnQixiuSeqVfx`）→ `updateHud()` / `triggerActiveSkill()` / `executeTurnCombat()` 呼叫點 → `gameLoop` 頂層繪製（`vfxCanvas`）與玩家身上的常駐環（`battleCtx`，七秀劍舞環行 2847–2861）

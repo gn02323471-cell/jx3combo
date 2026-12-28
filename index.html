@@ -529,11 +529,11 @@
         id: 'shaolin', name: '少林', element: 'earth', spriteKey: 'sect_shaolin',
         tag: '疊乘鐵壁',
         primaryColor: '#d97706', secondaryColor: '#78350f', accentColor: '#fef08a',
-        resourceDesc: '禪那（0~3層，受擊+1）；無相訣(減傷30%/2T)；降攻(每層-20%/2T，上限2層)；滿層疊乘承傷42%。',
+        resourceDesc: '禪那（0~3層，韋陀獻杵命中後50%機率+1（每施放最多一次）；每層於回合開始回復5%最大生命）；無相訣(防禦+300/2T)；降攻(每層-20%/2T，上限2層)；基礎防禦200（每段傷害先扣防禦、保底1點）。',
         skills: [
-          { name: '韋陀獻杵', type: '被動', cond: '屬性珠 ≥ 8顆', desc: '1.0倍傷害（吃Combo），目標降攻1層（上限2層/2T）' },
-          { name: '無相訣',   type: '被動', cond: '消心珠 + 其他珠合計 ≥ 3 Combo', desc: '獲得無相訣（減傷30%，2T）' },
-          { name: '摩訶無量', type: '主動', cond: 'CD 5 回合', desc: '1.5倍直傷 + 擊暈主目標（回合數 = 當前禪那 0~3）' }
+          { name: '韋陀獻杵', type: '被動', cond: '首消(不含天降)非心珠 ≥ 8顆', desc: '1.0倍傷害（吃Combo），命中後50%機率+1禪那（每施放最多一次，上限3層），目標存活時降攻1層（上限2層/2T）' },
+          { name: '無相訣',   type: '被動', cond: '首消(不含天降)消心珠且首消 ≥ 3 Combo', desc: '獲得無相訣（防禦+300，2T）' },
+          { name: '摩訶無量', type: '主動', cond: 'CD 5 回合（不限制禪那，0層亦可施放）', desc: '1.5倍直傷 + 擊暈主目標（回合數 = 當前禪那 0~3T），施放後清空禪那' }
         ],
         activeName: '摩訶無量', maxCd: 5
       },
@@ -1018,6 +1018,23 @@
         const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
         off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
         meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
+      } else if (entry === VFX_REGISTRY.shaolinVfx && (row === 1 || row === 2)) {
+        // 少林 R1 摩訶光柱/金蓮、R2 無相金鐘：底部中心對齊地面（實測最大 397×333）
+        const sc = entry._normScale || 1;
+        const cw = Math.max(Math.round(404 * sc), fr.w);
+        const ch = Math.max(Math.round(340 * sc), fr.h);
+        off.width = cw; off.height = ch;
+        const dx = (cw - fr.w) / 2, dy = ch - fr.h;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: cw, h: ch, fr, dx, dy, anchorY: 1.0 };
+      } else if (entry === VFX_REGISTRY.shaolinVfx) {
+        // 少林 R0 韋陀斬擊 / R3 降攻 / R4 暈星（中心對齊）
+        const sc = entry._normScale || 1;
+        const size = Math.max(Math.round(408 * sc), fr.w, fr.h);
+        off.width = size; off.height = size;
+        const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
+        off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+        meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
       } else {
         // Row 0~3 特效統一放入 200×200 中心對齊畫布
         const size = Math.max(200, fr.w, fr.h);
@@ -1048,6 +1065,11 @@
     function hasQixiuVfx() {
       const e = VFX_REGISTRY.qixiuVfx;
       return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 4) ? e : null;
+    }
+
+    function hasShaolinVfx() {
+      const e = VFX_REGISTRY.shaolinVfx;
+      return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
     }
 
     /* =========================================================================
@@ -1088,6 +1110,8 @@
       whChunniFx: null,    // 萬花春泥護花護盾：{ mode:'open'|'sustain'|'fade', age:0 }
       tcFxList: [],        // 天策專用序列 VFX（戰八方、龍牙、嘯如虎、普攻槍芒）
       qxFxList: [],        // 七秀專用序列 VFX（劍主天地、玳弦急曲、江海凝光）
+      slFxList: [],        // 少林專用序列 VFX（韋陀獻杵、摩訶無量、降攻）
+      slWuxiangFx: null,   // 少林無相訣金鐘：{ mode:'open'|'sustain'|'fade', age:0 }
       screenShake: 0,      // 短暫震屏計時
       enemyHitBoxes: [],
       player: null
@@ -1454,8 +1478,8 @@
         if (p.undyingTurns > 0) res.push(tcPill(3, `不死 ${p.undyingTurns}T`, 'bg-rose-900/90 border-rose-300 text-white'));
         if (!res.length) res.push(pill('天策三寶：無', 'bg-black/40 border-white/15 text-[#cbbfa6]'));
       } else if (p.sect.id === 'shaolin') {
-        res.push(pill(`禪那 ${p.channa}/3`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
-        if (p.wuxiangTurns > 0) res.push(pill(`無相訣 ${p.wuxiangTurns}T`, 'bg-yellow-900/80 border-yellow-300 text-yellow-100'));
+        res.push(pill(`禪那 ${p.channa}/3（回合回血${Math.min(3, p.channa) * 5}%）`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
+        if (p.wuxiangTurns > 0) res.push(pill(`無相訣 ${p.wuxiangTurns}T（防禦+300）`, 'bg-yellow-900/80 border-yellow-300 text-yellow-100'));
       } else if (p.sect.id === 'qixiu') {
         res.push(pill(`劍舞 ${p.jianwu}/10 · 迴避${p.jianwu*5}%`, 'bg-pink-950/80 border-pink-400/60 text-pink-200'));
         if (p.jianghaiTurns > 0) res.push(pill(`江海追擊 ${p.jianghaiStacks}次·${p.jianghaiTurns}T`, 'bg-cyan-950/90 border-cyan-300 text-cyan-100'));
@@ -1530,7 +1554,7 @@
       const p = state.player;
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
       const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
-      state.isAnimating = true; setPlayerAnim(p, 'skill', 0.6); p.lunge = 1.0;
+      state.isAnimating = true; setPlayerAnim(p, 'skill', p.sect.id === 'shaolin' ? 0.78 : 0.6); p.lunge = 1.0;
 
       const activeComboMult = ruleOptions.activeUsesCombo ? (1 + getEffectiveCombo(state.lastTurnCombo) * getComboStep()) : 1.0;
       const effAtk = getEffAtk();
@@ -1624,11 +1648,14 @@
         const dmg = Math.round(effAtk * 1.5 * activeComboMult);
         playSkillSound();
         const t = state.enemies[state.targetEnemyIndex];
-        if (t && t.alive && stunT > 0) t.stunTurns = stunT;
-        spawnVfx('earth', w * 0.72, h * 0.58, 1.2);
         showStageBanner(`摩訶無量！擊暈 ${stunT} 回合`);
-        addLog(`<span class="text-amber-300">[主動] 摩訶無量</span>：${Math.round(effAtk)}×1.5 = <b>${dmg.toLocaleString()}</b>，擊暈 ${t?.name} ${stunT}T`);
-        dealDamageToEnemy(state.targetEnemyIndex, dmg, 'earth', false);
+        addLog(`<span class="text-amber-300">[主動] 摩訶無量</span>：${Math.round(effAtk)}×1.5 = <b>${dmg.toLocaleString()}</b>，擊暈 ${t?.name} ${stunT}T${stunT === 0 ? '（0層空放·暈0T）' : ''}`);
+        const applyMoHeHit = () => {
+          if (t && t.alive && stunT > 0) { t.stunTurns = stunT; t._stunAge = 0; t._stunFadeAge = -1; }
+          dealDamageToEnemy(state.targetEnemyIndex, dmg, 'earth', false);
+        };
+        if (hasShaolinVfx()) await playShaolinMoHeVfx(w, h, applyMoHeHit);
+        else { spawnVfx('earth', w * 0.72, h * 0.58, 1.2); applyMoHeHit(); }
 
       } else if (p.sect.id === 'qixiu') {
         const n = p.jianwu; p.jianwu = 0;
@@ -1711,10 +1738,25 @@
       clearMoveTimeout();
       state.isAnimating = true; state.phase = 'resolving'; state.dragging = null;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0;
-      const tel = { initialNonHeartOrbs: 0, initialMaxSingleGroup: 0, initialHeartCleared: false, initialTotalOrbs: 0, initialOrbTypes: new Set(), clearedAll30InTurn: false, totalColorsMatched: new Set(), totalNonHeartOrbs: 0, totalHeartOrbs: 0, heartCleared: false, comboCount: 0 };
+      const tel = { initialNonHeartOrbs: 0, initialMaxSingleGroup: 0, initialHeartCleared: false, initialTotalOrbs: 0, initialComboCount: 0, initialOrbTypes: new Set(), clearedAll30InTurn: false, totalColorsMatched: new Set(), totalNonHeartOrbs: 0, totalHeartOrbs: 0, heartCleared: false, comboCount: 0 };
       let step = 0;
       const cOv = document.getElementById('combo-overlay'), cTx = document.getElementById('combo-text');
       document.getElementById('live-trigger-strip').innerHTML = '';
+
+      // 少林【禪那】回合開始回血：應回復量 = 本身最大生命 × 5% × 禪那層數（上限 3 層），實際回復仍不得超過 maxHp
+      if (state.player?.sect.id === 'shaolin' && state.player.hp > 0 && state.player.channa > 0) {
+        const sp = state.player;
+        const sw = document.getElementById('battle-stage-wrap').clientWidth || 420;
+        const sh = document.getElementById('battle-stage-wrap').clientHeight || 240;
+        const chanLayers = Math.min(3, sp.channa);
+        const healPerLayer = Math.round(sp.maxHp * 0.05);
+        const theoreticalHeal = Math.round(sp.maxHp * 0.05 * chanLayers);
+        const beforeHp = Math.round(sp.hp);
+        sp.hp = Math.min(sp.maxHp, sp.hp + theoreticalHeal);
+        const actualHeal = Math.max(0, Math.round(sp.hp - beforeHp));
+        if (actualHeal > 0) { playHealSound(); spawnFloatText(sw * 0.25, sh * 0.52, `+${actualHeal}`, '#86efac', 20); }
+        addLog(`<span class="text-amber-300">[禪那回血]</span>：禪那 ${chanLayers} 層 × 5% maxHp (${healPerLayer}/層) = 應回復 <b>${theoreticalHeal}</b>，實際 +<b>${actualHeal} HP</b>（${beforeHp} → ${Math.round(sp.hp)}/${sp.maxHp}）${actualHeal < theoreticalHeal ? '（已達上限）' : ''}`);
+      }
 
       while (true) {
         const groups = findMatchGroups();
@@ -1732,6 +1774,7 @@
             }
           });
           tel.initialTotalOrbs = tot;
+          tel.initialComboCount = groups.length; // 首消（step 0）連通群組數，供少林無相訣判定（不含天降）
           if (tot >= 30) tel.clearedAll30InTurn = true;
         }
         for (const g of groups) {
@@ -1795,7 +1838,7 @@
         addLog(`<span class="text-amber-300">[被動] 鎮山河</span>：30/30 全消，無敵 1T`);
       }
       if (p.sect.id === 'wanhua' && tel.heartCleared && tel.comboCount >= 5) { p.chunniStacks = Math.min(5, p.chunniStacks + 1); if (hasWanhuaVfx()) state.whChunniFx = { mode: 'open', age: 0 }; flash(`春泥 ${p.chunniStacks}/5`); addLog(`<span class="text-purple-300">[被動] 春泥護花</span>：春泥 <b>${p.chunniStacks}/5</b>`); }
-      if (p.sect.id === 'shaolin' && tel.heartCleared && tel.comboCount >= 3) { p.wuxiangTurns = 2; flash('無相訣 2T'); addLog(`<span class="text-amber-300">[被動] 無相訣</span>：減傷 30% (2T)`); }
+      if (p.sect.id === 'shaolin' && tel.initialHeartCleared && tel.initialComboCount >= 3) { p.wuxiangTurns = 2; if (hasShaolinVfx()) state.slWuxiangFx = { mode: 'open', age: 0 }; flash('無相訣 2T'); addLog(`<span class="text-amber-300">[被動] 無相訣</span>：首消消心珠且首消 ${tel.initialComboCount} Combo，防禦 +300 (2T)`); }
 
       const doHit = async (lbl, mult, elem, tid = state.targetEnemyIndex, note = '', skipDefaultVfx = false) => {
         if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'attack', (p.sect.id === 'wanhua' || p.sect.id === 'tiance') ? null : 0.36); p.lunge = 1.0;
@@ -1947,9 +1990,43 @@
           }
         }
       }
-      if (p.sect.id === 'shaolin' && tel.totalNonHeartOrbs >= 8) {
-        const t = state.enemies[state.targetEnemyIndex]; if (t && t.alive) { t.atkDownStacks = Math.min(2, t.atkDownStacks + 1); t.atkDownTurns = 2; }
-        await doHit('韋陀獻杵', 1.0, 'earth', state.targetEnemyIndex, `降攻 ${t?.atkDownStacks}/2`);
+      if (p.sect.id === 'shaolin' && tel.initialNonHeartOrbs >= 8) {
+        // 禪那唯一來源：韋陀成功命中後 50% 機率 +1（每施放最多擲骰一次，禪那上限 3）
+        let channaRolled = false, channaNote = '';
+        const rollWeiTuoChannaOnce = () => {
+          if (channaRolled) return false;
+          channaRolled = true;
+          if (p.channa < 3 && Math.random() < 0.5) { p.channa = Math.min(3, p.channa + 1); channaNote = `｜禪那+1 (${p.channa}/3)`; flash('禪那+1'); return true; }
+          channaNote = p.channa >= 3 ? '｜禪那已滿' : '｜禪那未觸發';
+          return false;
+        };
+        if (hasShaolinVfx() && ensureAliveTarget()) {
+          didDmg = true;
+          const tid = state.targetEnemyIndex;
+          const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
+          const d = Math.round(curEffAtk * 1.0 * curComboMult);
+          const bf = state.enemies[tid]?.alive;
+          setPlayerAnim(p, 'attack', 0.45); p.lunge = 1.0;
+          flash('韋陀獻杵'); ensureJiStrip();
+          let appliedDown = false, downNote = '';
+          await playShaolinWeiTuoVfx(w, h, () => {
+            dealDamageToEnemy(tid, d, 'earth', true);
+            if (bf && !state.enemies[tid]?.alive) killed = true;
+            const t2 = state.enemies[tid];
+            if (t2 && t2.alive) { t2.atkDownStacks = Math.min(2, t2.atkDownStacks + 1); t2.atkDownTurns = 2; appliedDown = true; downNote = `降攻 ${t2.atkDownStacks}/2`; }
+            else downNote = '目標死亡·未上降攻';
+            rollWeiTuoChannaOnce(); // 施放成功（已命中）才擲骰，且每次施放最多一次
+            return appliedDown;
+          });
+          addLog(`<span class="text-[#f5d76e]">[被動] 韋陀獻杵</span>：首消非心${tel.initialNonHeartOrbs}顆｜${Math.round(curEffAtk)}×1.0×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${getJiNote()}｜${downNote}${channaNote}`);
+          await sleep(120);
+        } else {
+          const t = state.enemies[state.targetEnemyIndex]; if (t && t.alive) { t.atkDownStacks = Math.min(2, t.atkDownStacks + 1); t.atkDownTurns = 2; }
+          const didDmgBefore = didDmg;
+          await doHit('韋陀獻杵', 1.0, 'earth', state.targetEnemyIndex, `首消非心${tel.initialNonHeartOrbs}顆｜降攻 ${t?.atkDownStacks}/2`);
+          // 僅在本次施放確實命中（doHit 有造成傷害）時才擲骰一次
+          if (!didDmgBefore && didDmg && rollWeiTuoChannaOnce()) addLog(`<span class="text-amber-300">[禪那]</span>：韋陀命中 50% 觸發，禪那 +1 (${p.channa}/3)`);
+        }
       }
       if (p.sect.id === 'qixiu') {
         if (!tel.initialHeartCleared && tel.initialTotalOrbs >= 7) {
@@ -2075,17 +2152,18 @@
         }
       }
 
-      // 3. 減傷疊乘
+      // 3. 減傷疊乘（少林無相訣改为防禦+300，於下方防禦結算一併扣除，不再套用 0.7 倍率）
       let dmg = rawAtk * Math.max(0.6, 1 - atkDownStacks * 0.2);
-      if (p.wuxiangTurns > 0) dmg *= 0.7;
       if (p.shouTurns > 0) dmg *= 0.8;
       const hadChunni = p.chunniStacks > 0;
       if (hadChunni) dmg *= (1 - p.chunniStacks * 0.15);
       const notes = [];
-      const defVal = Math.max(0, Number(p.baseDef) || 0);
+      const baseDefVal = Math.max(0, Number(p.baseDef) || 0);
+      const wuxiangDef = (p.sect.id === 'shaolin' && p.wuxiangTurns > 0) ? 300 : 0;
+      const defVal = baseDefVal + wuxiangDef;
       if (defVal > 0) {
         dmg -= defVal;
-        notes.push(`防禦-${defVal}`);
+        notes.push(wuxiangDef > 0 ? `防禦-${defVal}(含無相+300)` : `防禦-${defVal}`);
       }
       let hpDmg = Math.max(1, Math.round(dmg));
 
@@ -2127,12 +2205,11 @@
         p.hp = Math.max(0, p.hp);
         p.hurtFlash = 1.0; playHitSound(true);
         if (p.hp <= 0) setPlayerAnim(p, 'defeat');
-        else setPlayerAnim(p, 'hurt', (p.sect.id === 'wanhua' || p.sect.id === 'tiance') ? null : 0.30);
+        else setPlayerAnim(p, 'hurt', (p.sect.id === 'wanhua' || p.sect.id === 'tiance') ? null : (p.sect.id === 'shaolin' ? 0.40 : 0.30));
         spawnFloatText(w * 0.25, h * 0.50 + (hitIdx-1)*14, `-${hpDmg}`, '#fca5a5', 19);
       }
 
-      // 7. 少林禪那 +1
-      if (p.sect.id === 'shaolin' && p.channa < 3) p.channa++;
+      // 禪那不再於受擊時獲得（唯一來源：韋陀獻杵命中後 50% 機率 +1，上限 3）
 
       addLog(`<span class="text-red-300">敵襲</span>：${attackerName} 第${hitIdx}/${hitTotal}段 → 扣血<b>${hpDmg}</b>${notes.length?' ｜'+notes.join('、'):''}`);
       updateHud();
@@ -2513,6 +2590,92 @@
       }
     }
 
+    // 少林序列 VFX 排程器（支援 delay、anchorY、flipX、trackPlayer、cols 指定影格）
+    function spawnShaolinSeqVfx(row, x, y, size, fps, opt = {}) {
+      const e = hasShaolinVfx();
+      if (!e || !e.customRows?.[row]?.length) return;
+      const cols = Array.isArray(opt.cols) && opt.cols.length ? opt.cols : e.customRows[row].map((_, i) => i);
+      const step = 1 / Math.max(1, fps);
+      const delay = opt.delay || 0;
+      cols.forEach((c, i) => {
+        state.slFxList.push({
+          row, col: c, x, y, size,
+          age: -(delay + i * step),
+          maxAge: step * 1.15,
+          anchorY: opt.anchorY ?? ((row === 1 || row === 2) ? 1.0 : 0.5),
+          scaleX: opt.flipX ? -1 : 1,
+          trackPlayer: !!opt.trackPlayer,
+          alpha: i === cols.length - 1 ? ((opt.alpha ?? 1) * 0.9) : (opt.alpha ?? 1),
+          fadeOut: i === cols.length - 1
+        });
+      });
+    }
+
+    // 少林【韋陀獻杵】（Row 0）：金墨斜弧斬 → 大弧斬（衝擊幀結算傷害）→ 星爆 → 地面氣浪環 → 餘煙；命中後仍存活才播降攻（Row 3）
+    async function playShaolinWeiTuoVfx(w, h, onImpact) {
+      const tx = w * 0.73, ty = h * 0.9 - 42;
+      state.slFxList.push({ type: 'frame', row: 0, col: 0, x: tx, y: ty, size: 118, age: 0, maxAge: 0.10, alpha: 0.98, anchorY: 0.5 });
+      await sleep(80);
+      state.slFxList.push({ type: 'frame', row: 0, col: 1, x: tx, y: ty, size: 128, age: 0, maxAge: 0.11, alpha: 1, anchorY: 0.5 });
+      await sleep(100); // 約 180ms：揮棍前刺（人物 R1:3）衝擊幀
+      let appliedDown = false;
+      if (typeof onImpact === 'function') appliedDown = !!onImpact();
+      state.slFxList.push({ type: 'frame', row: 0, col: 2, x: tx, y: ty, size: 132, age: 0, maxAge: 0.10, alpha: 1, anchorY: 0.5 });
+      await sleep(80);
+      if (appliedDown) spawnShaolinSeqVfx(3, tx, ty - 28, 98, 10, { delay: 0.02 });
+      state.slFxList.push({ type: 'frame', row: 0, col: 3, x: tx, y: ty + 18, size: 124, age: 0, maxAge: 0.11, alpha: 0.95, anchorY: 0.5 });
+      await sleep(90);
+      state.slFxList.push({ type: 'frame', row: 0, col: 4, x: tx, y: ty, size: 118, age: 0, maxAge: 0.13, alpha: 0.9, fadeOut: true, anchorY: 0.5 });
+      await sleep(110);
+    }
+
+    // 少林【摩訶無量】（Row 1）：t=0 玩家法輪 R1:0 → 380~510ms 佛掌 R1:1 飛行（衝擊時結算）→ 目標腳底 R1:2→3→4→5 光柱/金蓮（底部錨點）
+    async function playShaolinMoHeVfx(w, h, onImpact) {
+      const px = w * 0.25, py = h * 0.9;
+      const tx = w * 0.73, ty = h * 0.9;
+      state.slFxList.push({ type: 'frame', row: 1, col: 0, x: px, y: py - 45, size: 112, age: 0, maxAge: 0.40, alpha: 0.95, anchorY: 0.5 });
+      await sleep(380);
+      state.slFxList.push({ type: 'proj', row: 1, col: 1, x0: px + 25, y0: py - 48, x1: tx - 15, y1: ty - 48, size: 122, age: 0, maxAge: 0.13, anchorY: 0.5 });
+      await sleep(130); // 約 510ms：人物重踏前刺（R2:4）落地爆發
+      state.screenShake = 0.22;
+      if (typeof onImpact === 'function') onImpact();
+      state.slFxList.push({ type: 'frame', row: 1, col: 2, x: tx, y: ty, size: 152, age: 0, maxAge: 0.14, alpha: 1, anchorY: 1.0 });
+      await sleep(110);
+      state.slFxList.push({ type: 'frame', row: 1, col: 3, x: tx, y: ty, size: 148, age: 0, maxAge: 0.12, alpha: 1, anchorY: 1.0 });
+      await sleep(110);
+      state.slFxList.push({ type: 'frame', row: 1, col: 4, x: tx, y: ty, size: 138, age: 0, maxAge: 0.12, alpha: 0.96, anchorY: 1.0 });
+      await sleep(110);
+      state.slFxList.push({ type: 'frame', row: 1, col: 5, x: tx, y: ty, size: 132, age: 0, maxAge: 0.13, alpha: 0.9, fadeOut: true, anchorY: 1.0 });
+      await sleep(110);
+    }
+
+    // 少林【無相訣】金鐘常駐盾（open: R2:0→1→2 → sustain: R2:2↔3 慢速呼吸 → fade: R2:4 消散），底部錨點貼地，仿萬花春泥
+    function drawShaolinWuXiangShield(ctx, vfxEntry, px, py, playerDrawH, t, dt, hasBell) {
+      const baseSize = Math.max(164, playerDrawH * 1.85); // 放大至人物本體可完整覆蓋（R2:2 金鐘實體約 67% 畫布寬）
+      let fx = state.slWuxiangFx;
+      if (hasBell && (!fx || fx.mode === 'fade')) fx = state.slWuxiangFx = { mode: 'sustain', age: 0 };
+      if (!fx) return;
+      fx.age += dt;
+
+      if (fx.mode === 'open') {
+        const idx = Math.floor(fx.age / 0.12);
+        if (idx <= 2) {
+          drawVfxAtlasFrame(ctx, vfxEntry, 2, idx, px, py, baseSize, { alpha: 0.88, anchorY: 1.0 });
+          return;
+        }
+        fx.mode = 'sustain'; fx.age = 0;
+      }
+      if (fx.mode === 'sustain') {
+        if (!hasBell) { state.slWuxiangFx = { mode: 'fade', age: 0 }; return; }
+        const col = (Math.floor(fx.age / 0.42) % 2 === 0) ? 2 : 3; // R2:2↔R2:3 約 420ms/格呼吸循環
+        const breath = 1 + 0.025 * Math.sin(t * 3.0);
+        drawVfxAtlasFrame(ctx, vfxEntry, 2, col, px, py, baseSize * breath, { alpha: 0.68, anchorY: 1.0 });
+      } else if (fx.mode === 'fade') {
+        if (fx.age >= 0.25) { state.slWuxiangFx = null; return; }
+        drawVfxAtlasFrame(ctx, vfxEntry, 2, 4, px, py, baseSize * 1.04, { alpha: 0.8 * (1 - fx.age / 0.25), anchorY: 1.0 });
+      }
+    }
+
     /* =========================================================================
      * 12. 盤面 Pointer Events 拖曳
      * ========================================================================= */
@@ -2827,6 +2990,11 @@
           if (whVfx && (p.chunniStacks > 0 || state.whChunniFx)) {
             drawWanhuaChunniShield(battleCtx, whVfx, px, py, playerDrawH, t, dt, p.chunniStacks);
           }
+          // 【人物上層】少林無相訣金鐘（R2:0~4，底部錨點貼地，仿春泥開罩/呼吸/消散）
+          const slVfxBell = (p.sect.id === 'shaolin') ? hasShaolinVfx() : null;
+          if (slVfxBell && (p.wuxiangTurns > 0 || state.slWuxiangFx)) {
+            drawShaolinWuXiangShield(battleCtx, slVfxBell, px, py, playerDrawH, t, dt, p.wuxiangTurns > 0);
+          }
 
           // 【純陽頭頂氣燈號】動態依角色繪製高度定位，避免壓到道髻
           if (p.sect.id === 'chunyang') {
@@ -2879,6 +3047,21 @@
               }
               battleCtx.fillStyle = '#f5d76e'; battleCtx.font = 'bold 9px sans-serif'; battleCtx.textAlign = 'center';
               battleCtx.fillText(`${tg.acupointTurns}T`, tx, baseY - 8);
+            }
+            // 【少林專屬】擊暈暈星常駐（R4:0 首次閃現 → R4:1↔R4:2 循環 → 解除 R4:3 消散），位於敵人頭頂
+            const slVfxHead = (p.sect.id === 'shaolin') ? hasShaolinVfx() : null;
+            if (slVfxHead) {
+              const stunY = ty - (tg.isBoss ? 112 : 98);
+              const stunSize = tg.isBoss ? 58 : 52;
+              if (tg.stunTurns > 0) {
+                tg._stunAge = (tg._stunAge || 0) + dt; tg._stunFadeAge = -1;
+                const scol = tg._stunAge < 0.18 ? 0 : ((Math.floor(tg._stunAge / 0.19) % 2 === 0) ? 1 : 2);
+                drawVfxAtlasFrame(battleCtx, slVfxHead, 4, scol, tx, stunY, stunSize, { alpha: 0.95 });
+              } else if (tg._stunAge > 0) {
+                tg._stunFadeAge = (tg._stunFadeAge || 0) + dt; tg._stunAge = 0;
+                if (tg._stunFadeAge < 0.18) drawVfxAtlasFrame(battleCtx, slVfxHead, 4, 3, tx, stunY, stunSize, { alpha: 0.85 * (1 - tg._stunFadeAge / 0.18) });
+                else tg._stunFadeAge = -1;
+              }
             }
           }
           battleCtx.restore();
@@ -2979,6 +3162,33 @@
             }
           } else if (!qxVfxTop && state.qxFxList.length) {
             state.qxFxList = [];
+          }
+          // 少林序列 VFX（韋陀獻杵、摩訶無量佛掌飛行/光柱、降攻；全程 source-over 保留水墨黑煙）
+          const slVfxTop = hasShaolinVfx();
+          if (slVfxTop && state.slFxList.length) {
+            const slP = state.player;
+            for (let i = state.slFxList.length - 1; i >= 0; i--) {
+              const fx = state.slFxList[i];
+              fx.age += dt;
+              if (fx.age < 0) continue; // 延遲排程格尚未開始播放
+              const pr = Math.min(1, fx.age / fx.maxAge);
+              if (pr >= 1) { state.slFxList.splice(i, 1); continue; }
+              if (fx.type === 'proj') {
+                const x = fx.x0 + (fx.x1 - fx.x0) * pr;
+                const y = fx.y0 + (fx.y1 - fx.y0) * pr;
+                drawVfxAtlasFrame(vfxCtx, slVfxTop, fx.row, fx.col, x, y, fx.size, { alpha: 0.98, anchorY: fx.anchorY ?? 0.5 });
+              } else {
+                const drawX = (fx.trackPlayer && slP) ? (vw * 0.25 + slP.lunge * 44 - slP.evadeShift * 26) : fx.x;
+                const drawY = (fx.trackPlayer && slP) ? (vh * 0.9) : fx.y;
+                const s = (fx.scaleFrom ?? 1) + ((fx.scaleTo ?? 1) - (fx.scaleFrom ?? 1)) * pr;
+                const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
+                drawVfxAtlasFrame(vfxCtx, slVfxTop, fx.row, fx.col, drawX, drawY, fx.size * s, {
+                  alpha: a, anchorY: fx.anchorY, scaleX: fx.scaleX
+                });
+              }
+            }
+          } else if (!slVfxTop && state.slFxList.length) {
+            state.slFxList = [];
           }
         }
 
@@ -3083,8 +3293,9 @@
           <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px]">
             <div class="bg-[#0d1117] p-1 rounded">韋陀:<b>${fmt(baseAtk)}</b></div>
             <div class="bg-[#0d1117] p-1 rounded">摩訶:<b>${fmt(baseAtk * 1.5)}</b></div>
-            <div class="bg-[#0d1117] p-1 rounded">滿層承傷:<b>42%</b></div>
-          </div>`;
+            <div class="bg-[#0d1117] p-1 rounded">無相防禦:<b>+300</b></div>
+          </div>
+          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mt-1">禪那：每層回合開始回血 5% maxHp（${fmt(maxHp * 0.05)}/層，上限3層）｜韋陀命中 50% +1 禪那｜無相訣防禦結算於降攻換算之後扣除</div>`;
       }
       if (s.id === 'qixiu') {
         return `
@@ -3469,7 +3680,7 @@
         const ri = Math.max(0, Math.min(e.customRows.length - 1, spPreviewRow));
         const rowLen = e.customRows[ri].length;
         const ci = Math.floor(elapsed * 4.5) % rowLen;
-        if (((e === VFX_REGISTRY.wanhuaVfx || e === VFX_REGISTRY.tianceVfx) && ri === 2) || (e === VFX_REGISTRY.qixiuVfx && ri === 3)) {
+        if (((e === VFX_REGISTRY.wanhuaVfx || e === VFX_REGISTRY.tianceVfx) && ri === 2) || (e === VFX_REGISTRY.qixiuVfx && ri === 3) || (e === VFX_REGISTRY.shaolinVfx && (ri === 1 || ri === 2))) {
           ctx.strokeStyle = 'rgba(212,175,55,0.35)';
           ctx.beginPath(); ctx.moveTo(16, h * 0.85); ctx.lineTo(w - 16, h * 0.85); ctx.stroke();
           drawVfxAtlasFrame(ctx, e, ri, ci, w / 2, h * 0.85, Math.min(w, h) * 0.72, { anchorY: 1.0 });
