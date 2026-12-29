@@ -5,24 +5,36 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 
 # 《劍網三・五行轉珠錄》架構與拆分地圖（以 `index.html` 為入口）
 
-## 1. 專案檔案現況總覽（共 25 個檔案，總計 42,329,154 bytes）
+## 1. 專案檔案現況總覽（2026-12-29 重新盤點：51 個檔案，總計 68,559,823 bytes，不含 `.opencode/`）
 
-### 1.1 程式與樣式檔（第一批已完成拆分＋主入口）
+> 本節的檔案清單、大小、行數與 `index.html` 行號已於 2026-12-29 逐檔實測重寫；第 3 節之後的函式級索引（行號、行區間）仍屬舊版拆分時的記載，**改動前請先回讀原檔**（見第 7 節）。
+> 總 bytes 含本檔與各門派 `CHANGELOG.md`，**本檔一編輯這個數字就過期**，只能當量級參考，不別當驗收依據。
+
+### 1.1 程式與樣式檔（拆分已完成，`index.html` 只留 UI 與主迴圈）
 
 | 檔案路徑 | 大小 / 行數 | 狀態 | 職責摘要 |
 | --- | --- | --- | --- |
-| `index.html` | 201,668 bytes / 3,499 行 | 主入口（仍含內聯 JS） | 畫面 DOM、5 個彈窗、載入順序控制，以及第 1–3（邏輯）、6–14 節內聯 `<script>`（行 421–3497） |
-| `styles.css` | 4,528 bytes / 117 行 | 已拆分 | CSS 變數、舞台容器（`max-width: 500px`, `100dvh`）、按鈕／捲軸／浮動傷害／彈窗／Toast 樣式 |
+| `index.html` | 113,319 bytes / 1,831 行 | 主入口 | 畫面 DOM、彈窗、載入順序（行 352–373 依序引入 14 個本機腳本）；內聯 `<script>` 只剩行 375–1866（UI 流程與主迴圈） |
+| `styles.css` | 9,627 bytes / 237 行 | 已拆分 | CSS 變數、舞台容器（`max-width: 500px`, `100dvh`）、按鈕／捲軸／浮動傷害／彈窗／Toast 樣式 |
 | `sect-stats.js` | 1,570 bytes / 31 行 | 已拆分 | `window.SECT_BASE_STATS`（避開 GitHub Pages／本機 `fetch` JSON 的 CORS 問題） |
-| `data/dungeons.js` | 4,278 bytes / 62 行 | 已拆分 | `DEFAULT_DUNGEONS`、`STORAGE_KEY`、`DUNGEONS_DATA`、`saveDungeons()` |
-| `data/sprites-atlas.js` | 17,291 bytes / 242 行 | 已拆分 | 8 組實測 Atlas 座標（純陽、萬花、天策、七秀各人物＋特效）、`cloneAtlasRows`、`createRegEntry`、`SPRITE_REGISTRY`、`VFX_REGISTRY` |
-| `js/audio.js` | 2,800 bytes / 33 行 | 已拆分 | Web Audio API 五聲音階音效系統（11 個播放函式與開關） |
+| `data/elements-sects.js` | 14,151 bytes / 253 行 | 已拆分 | 五行相生相剋、門派屬性與珠色定義（原建議模組 A） |
+| `data/dungeons/index.js` ＋ `sancai.js`／`kongwufeng.js`／`tiangongfang.js` | 427＋1,510＋1,348＋1,526 bytes / 8＋31＋30＋31 行 | 已拆分 | `window.JX3_DUNGEON_FILES` 註冊表（檔名清單）＋一檔一副本，由 `js/dungeon-catalog.js` 以 `JX3Dungeons.register(...)` 載入 |
+| `data/dungeons.js` | 4,278 bytes / 62 行 | ⚠️ 遺留、未被載入 | 舊單檔版副本資料（`DEFAULT_DUNGEONS`／`DUNGEONS_DATA`）。`index.html` 已改載 `data/dungeons/index.js`，`REFACTORING.md` 標記為「已刪除」但檔案仍在。**不得與新註冊表混用**；要刪檔需另行確認 |
+| `data/sprites-atlas.js` | 24,355 bytes / 337 行 | 已拆分 | 10 組實測 Atlas 座標（純陽、萬花、天策、七秀、少林各人物＋特效）、`cloneAtlasRows`、`createRegEntry`、`SPRITE_REGISTRY`、`VFX_REGISTRY` |
+| `js/sprite-engine.js` | 19,362 bytes / 403 行 | 已拆分 | 登錄查詢、圖片載入與去背、`autoSliceSpriteSheet`、`getNormalizedVfxFrame` 正規化快取 |
+| `js/sprite-preview.js` | 9,101 bytes / 167 行 | 已拆分 | 遊戲內精靈圖預覽（走 `customRows` 分支） |
+| `js/vfx-renderer.js` | 21,023 bytes / 413 行 | 已拆分 | `drawVfxAtlasFrame`、各門派特效序列與狀態盾層 |
+| `js/stage-renderer.js` | 20,602 bytes / 353 行 | 已拆分 | 畫布尺寸、角色繪製與 `gameLoop` 主迴圈 |
+| `js/dungeon-schema.js`／`js/dungeon-catalog.js`／`js/dungeon-engine.js` | 10,393／6,781／1,764 bytes / 310／203／28 行 | 已拆分 | 副本資料驗證、載入註冊表、副本執行介面 |
+| `js/profile-store.js`／`js/app-flow.js` | 4,505／18,172 bytes / 129／450 行 | 已拆分 | 存檔與設定持久化、選單／戰鬥流程串接 |
+| `js/audio.js` | 2,898 bytes / 36 行 | 已拆分 | Web Audio API 五聲音階音效系統（11 個播放函式與開關） |
+| `tools/sprite-manager.html`＋`.js`／`tools/level-designer.html`＋`.js`／`tools/tools.css` | 6,502／10,075／5,676／22,243／10,796 bytes | 工具頁 | 精靈圖管理器（`spAutoSlice()` 手動觸發自動切圖）與關卡編輯器，非遊戲執行鏈 |
 
-### 1.2 美術圖集與對應規格檔（8 張 PNG 實測皆為真透明 RGBA）
+### 1.2 美術圖集與對應規格檔（10 張 PNG 實測皆為真透明 RGBA）
 
 | 門派 | 角色精靈圖（大小 / 尺寸 / mode） | 對應規格檔 | 特效精靈圖（大小 / 尺寸 / mode） | 對應規格檔 |
 | --- | --- | --- | --- | --- |
-| 純陽 | `sect_chunyang/sect_chunyang_01.png`（5,225,787 bytes / `2304×1728` RGBA） | `sect_chunyang_01.txt`（8,323 bytes） | `sect_chunyang/sect_chunyang_skill_01.png`（2,156,325 bytes / `1152×864` RGBA） | `sect_chunyang_skill_01.txt`（6,630 bytes） |
+| 純陽 | `sect_chunyang/sect_chunyang_01.png`（5,225,787 bytes / `2304×1728` RGBA） | `sect_chunyang_01.txt`（8,323 bytes） | `sect_chunyang/sect_chunyang_skill_01.png`（6,387,713 bytes / **`2048×1920`** RGBA，6 列）；舊 `1152×864` 版保留為 `sect_chunyang_skill_01@20261229.png`（2,156,325 bytes） | `sect_chunyang_skill_01.txt`（6,630 bytes，**記載的是舊 1152×864 圖，座標以 `CHUNYANG_VFX_ATLAS` 實測為準**） |
 | 天策 | `sect_tiance/sect_tiance_01.png`（5,660,853 bytes / `2688×1512` RGBA） | `sect_tiance_01.txt`（7,905 bytes） | `sect_tiance/sect_tiance_skill_01.png`（5,687,310 bytes / `2240×1790` RGBA） | `sect_tiance_skill_01.txt`（9,480 bytes） |
 | 萬花 | `sect_wanhua/sect_wanhua_01.png`（5,278,031 bytes / `2304×1728` RGBA） | `sect_wanhua_01.txt`（7,564 bytes） | `sect_wanhua/sect_wanhua_skill_01.png`（6,330,277 bytes / `2304×1728` RGBA） | `sect_wanhua_skill_01.txt`（30,873 bytes） |
 | 七秀 | `sect_qixiu/sect_qixiu_01.png`（5,456,793 bytes / `2304×1728` RGBA） | `sect_qixiu_01.md`（6,780 bytes） | `sect_qixiu/sect_qixiu_skill_01.png`（6,158,024 bytes / `2304×1728` RGBA） | `sect_qixiu_skill_01.md`（6,522 bytes） |
@@ -34,16 +46,19 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 
 1. 行 7–10：Tailwind CSS CDN 與 Google Fonts（`Noto Sans TC`、`Noto Serif TC`）
 2. 行 11：`./styles.css`
-3. 行 414：`./sect-stats.js`（失敗時設 `window.__SECT_STATS_LOAD_FAILED = true`）
-4. 行 417：`./data/dungeons.js`
-5. 行 418：`./data/sprites-atlas.js`
-6. 行 419：`./js/audio.js`
-7. 行 421–3497：內聯 `<script>`
-8. 行 3496：`window.onload` → `autoLoadDefaultSprites()` → `renderMenu()` → `resizeAllCanvases()` → `requestAnimationFrame(gameLoop)`
+3. 行 352：`./sect-stats.js`（失敗時設 `window.__SECT_STATS_LOAD_FAILED = true`）
+4. 行 355：`./data/elements-sects.js`
+5. 行 358–363：`./data/dungeons/index.js` → `./js/dungeon-schema.js` → `./js/dungeon-catalog.js` → `./js/dungeon-engine.js`（註冊表 → schema → 載入器 → 執行介面）
+6. 行 364–368：`./data/sprites-atlas.js` → `./js/sprite-engine.js` → `./js/sprite-preview.js` → `./js/vfx-renderer.js` → `./js/stage-renderer.js`
+7. 行 369：`./js/audio.js`
+8. 行 372–373：`./js/profile-store.js` → `./js/app-flow.js`
+9. 行 375–1866：內聯 `<script>`（UI 流程與主迴圈）
+10. 行 1859–1865：`window.onload` → `applyQaEntryVisibility()` → `autoLoadDefaultSprites()` → `resizeAllCanvases()` → `requestAnimationFrame(gameLoop)` → `AppFlow.init()`
 
 **硬性依賴順序（拆分後不可對調）：**
 - `sect-stats.js` → 先於 `getSectBaseStats()`（否則誤判為 fallback）
-- `data/dungeons.js` → 先於 `state.selectedDungeonId = DUNGEONS_DATA[0]?.id`（行 1063，`state` 初始化即讀取）
+- `data/dungeons/index.js` → 先於 `js/dungeon-catalog.js`（讀 `window.JX3_DUNGEON_FILES`）→ 先於任何讀 `DUNGEONS_DATA` 的程式（`js/dungeon-engine.js`、`index.html` 行 1652 的 fallback、`js/app-flow.js` 選關）
+- ⚠️ 已遺留的 `data/dungeons.js` 也自定義全域 `DUNGEONS_DATA`／`STORAGE_KEY`／`saveDungeons()`，**若被誤加回載入鏈會覆寫新註冊表的結果**；新增副本只放 `data/dungeons/<id>.js` 並把檔名加入 `index.js`
 - `data/sprites-atlas.js` → 先於所有使用 `SPRITE_REGISTRY` / `VFX_REGISTRY` 物件參考比對的函式（`getNormalizedVfxFrame`、`loadSpriteImage`、`renderSpritePreview`）；其中 `getNormalizedVfxFrame`、`loadSpriteImage`、`renderSpritePreview` 直接以 `VFX_REGISTRY.chunyangVfx`／`wanhuaVfx`／`tianceVfx`／`qixiuVfx` 物件參考分支
 - `js/audio.js` → 先於戰鬥與 UI 事件呼叫音效函式
 
@@ -51,7 +66,7 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 
 ## 3. 已拆分檔案的資料定義規格
 
-### 3.1 `styles.css`（117 行）
+### 3.1 `styles.css`（237 行）
 - 色彩變數：`--ink-deep: #0d0f14`、`--gold: #d4af37`、`--gold-bright: #f5d76e`、`--gold-dim: rgba(212,175,55,0.36)`、`--parchment: #f5ebd6`
 - 版面核心：`#app-stage`（置中 `max-width: 500px`）、`.parchment-panel`、`.wuxia-scroll`、`#orb-board-container`（`touch-action: none`）
 - 狀態／動態效果：`.skill-ready`（`skillGlow`）、`.hp-glow-invincible`、`.hp-glow-undying`、`.hp-glow-shield`、`.dmg-float`（`floatUp`）、`.combo-badge`（`comboPop`）
@@ -66,19 +81,20 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
   - `shaolin`：`maxHp 4000`, `baseDef 200`, `baseAtk 900`, `moveTimeLimit 6.0`
   - `qixiu`：`maxHp 2500`, `baseDef 0`, `baseAtk 1300`, `moveTimeLimit 6.0`
 
-### 3.3 `data/dungeons.js`（62 行）
-- `STORAGE_KEY = 'jx3_orb_rpg_dungeons'`（`localStorage` 持久化）
-- 三個內建副本（皆為 3 波）：
+### 3.3 副本資料：`data/dungeons/`（新）與 `data/dungeons.js`（⚠️ 遺留）
+- 現行載入鏈：`data/dungeons/index.js`（`window.JX3_DUNGEON_FILES = ['sancai.js','kongwufeng.js','tiangongfang.js']`，順序即顯示順序）→ `js/dungeon-schema.js`（欄位驗證）→ `js/dungeon-catalog.js`（以 `basePath: 'data/dungeons/'` 載入並 `JX3Dungeons.register(...)`，把結果寫入全域 `DUNGEONS_DATA`）→ `js/dungeon-engine.js`
+- 新增關卡只放 `data/dungeons/<id>.js` 並把檔名加進 `index.js`（`tools/level-designer.html` 可下載產出）
+- `data/dungeons.js`（62 行）**不在載入鏈內**，內容仍是舊單檔版：`STORAGE_KEY = 'jx3_orb_rpg_dungeons'`、`DEFAULT_DUNGEONS`、`DUNGEONS_DATA`、`saveDungeons()`。三個內建副本的對照（新檔內容相同）：
   - `sancai`（三才陣，`bgTheme: 'courtyard'`）：使用 `enemy_guard`、`enemy_blade`、`enemy_boss_sc`
   - `kongwufeng`（空霧峰，`bgTheme: 'bamboo'`）：使用 `enemy_guard`、`enemy_blade`、`enemy_boss_kw`
   - `tiangongfang`（天工坊，`bgTheme: 'forge'`）：使用 `enemy_mech`、`enemy_blade`、`enemy_boss_tg`
 - 敵人欄位結構：`{ id, name, element, hp, atk, cd, initCd, hitCount, isBoss, spriteId }`
 
-### 3.4 `js/audio.js`（33 行）
+### 3.4 `js/audio.js`（36 行）
 - 狀態與底層：`audioCtx`、`soundEnabled`、`ensureAudio()`、`toggleSound()`（同步 `#menu-sound-btn`、`#battle-sound-btn`）、`playTone(freq, dur, type, vol, slideTo)`
 - 音效清單：`playSwapSound`、`playComboSound(c)`、`playHealSound`、`playSkillSound`、`playJadeBlastSound`、`playShieldOpenSound`、`playShieldBreakSound`、`playEvadeSound`、`playHitSound(e)`、`playVictorySound`、`playDefeatSound`
 
-### 3.5 `data/sprites-atlas.js`（242 行）
+### 3.5 `data/sprites-atlas.js`（337 行）
 
 #### A. 通用登錄結構 `createRegEntry(label, cols = 4, rows = 4)`
 - 欄位：`label`、`url`、`chromaKey`（預設 `'none'`）、`tolerance`（`35`）、`floodThreshold`（`240`）、`cols`、`rows`、`flipX`、`scale`（`1.0`）、`debugBox`、`sliceMode`（`'char'` 或 `'vfx'`）、`customFrames`、`customRows`、`cellW`、`cellH`、`expectedSize`、`animations`（`idle`/`attack`/`skill`/`hurt`/`defeat`）
@@ -99,7 +115,7 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 
 | 鍵名 | 圖檔 / 尺寸 | Atlas 列數（總格數） | `chromaKey` / `mergeGap` | 列（Row）用途對照 |
 | --- | --- | --- | --- | --- |
-| `chunyangVfx` | `./sect_chunyang/sect_chunyang_skill_01.png`（`1152×864`） | `CHUNYANG_VFX_ATLAS`：R0:6 / R1:6 / R2:6 / R3:6 / R4:6（30 格） | `'none'` / 預設 `8`（**嚴禁 `>= 11`**，免 R2:1 與 R2:2 沾黏） | R0 生太極（`idle`）、R1 鎮山河（`hurt`）、R2 太極無極（`attack`）、R3 兩儀化形（`skill`）、R4 氣燈號（`defeat`） |
+| `chunyangVfx` | `./sect_chunyang/sect_chunyang_skill_01.png`（`2048×1920`；舊 `1152×864` 高解析重製，**寬 ×1.7778、高 ×2.2222 非等比**，並新增第 6 列） | `CHUNYANG_VFX_ATLAS`：R0:6 / R1:6 / R2:6 / R3:6 / R4:6 / R5:4（34 格有效＋R5 兩空格）；登錄 `rows: 6`；R0~R4 rect 已於 2026-12-29 逐格像素實測重建（alpha≥17 內容框外溢側留 2px），R5 僅 1px 貼圖邊不處理 | `'none'` / 預設 `8`（**嚴禁 `>= 11`**，免 R2:1 與 R2:2 沾黏） | R0 生太極（`idle`）、R1 鎮山河（`hurt`；R1:3/4/5 同構強度三檔）、R2 太極無極（`attack`）、R3 兩儀化形（`skill`）、R4 氣燈號（`defeat`）、R5 鎮山河雲霧循環（常駐直繪 `drawVfxAtlasFrame(ctx, e, 5, mi, px, py+6, 100, ...)`，`mi = floor(t×2.2) % 4`；**未登錄在 `animations` 表**，故預覽面板選不到） |
 | `wanhuaVfx` | `./sect_wanhua/sect_wanhua_skill_01.png`（`2304×1728`） | `WANHUA_VFX_ATLAS`：R0:5 / R1:4 / R2:6 / R3:6 / R4:4（25 格） | `'none'` / 覆寫 `12`（保護 R0:4 10px 縫隙綠點；跨格最小間隔 `>= 62px`） | R0 陽明指（`attack`）、R1 點穴印記（`hurt`）、R2 春泥護花（`idle`）、R3 玉石俱焚（`skill`）、R4 通用木系命中／扣層爆閃（`defeat`） |
 | `qixiuVfx` | `./sect_qixiu/sect_qixiu_skill_01.png`（`2304×1728`） | `QIXIU_VFX_ATLAS`：R0:4 / R1:5 / R2:5 / R3:5（19 格） | `'none'` / 覆寫 `18`（合併 R0:0 水珠與 R3:4 右側 12px 星芒；跨格最小間隔 `36px`，**不可 `>= 36`**）；嚴禁全域白底去背（保護水藍浪花高光） | R0 劍舞印記／迴避環（`idle`, 4 格 fps7 loop）；R1 劍主天地（`attack`, 5 格 fps11）；R2 玳弦急曲（`skill`, 5 格 fps13）；R3 江海凝光（`hurt`, 5 格 fps10，底部錨點 `1.0`）；`defeat` 重用 R0 4 格 fps7 loop（圖集僅 4 列 R0–R3，為預留設定） |
 | `tianceVfx` | `./sect_tiance/sect_tiance_skill_01.png`（`2240×1790`） | `TIANCE_VFX_ATLAS`：R0:5 / R1:5 / R2:5 / R3:4 / R4:4（23 格） | `'none'` / 預設 `8`（R0:4 含併入 1px 外側火星；**嚴禁綠幕去背**以保護 R4:2 疾如風） | R0 戰八方（`skill`）、R1 龍牙（`hurt`）、R2 嘯如虎（`idle`）、R3 普攻槍鋒／火芒（`attack`）、R4 天策三寶與不死徽記（`defeat`, fps 0） |
@@ -127,8 +143,9 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 - `trimFrame(d, iw, xStart, xEnd, yStart, yEnd, alphaThresh = 20)`（行 826）
 - `autoSliceSpriteSheet(entry)`（行 845）：水平投影分列 → 垂直投影切格（角色 `colGate=1`、VFX `colGate=0`）→ VFX 模式 `mergeGap` 水平合併（預設 `8`，行 860：`Number.isFinite(entry.mergeGap) ? entry.mergeGap : (isVfx ? 8 : 0)`）→ `pushIfValid`（`minSize=12`，行 911）→ 寫入 `customRows`、`cellW = maxW+4`、`cellH = maxH+4`、清 `_normCache`
 - `getNormalizedVfxFrame(entry, row, col)`（行 942）：快取鍵 `url|chromaKey|param|row|col|x,y,w,h`；特例尺寸與錨點如下：
-  - `chunyangVfx` R1:3：原 `156×81` 透視圓還原為 `156×156` 正圓（才可平滑旋轉）
-  - `chunyangVfx` R4：置中於 `168×48` 氣燈號條
+  - `chunyangVfx` R1:3~5：壓扁透視陣面拉伸還原為正方形畫布（由 `drawChunyangZhenShanHeGround` 的 `scale(1,0.52)` 統一壓回貼地，三格同構互換）
+  - `chunyangVfx` R5：原尺寸擷取、底部中心錨點（`anchorY: 1.0`）貼腳底地面
+  - `chunyangVfx` R4：氣燈號條置中畫布 `max(168, fr.w) × max(48, fr.h)`（新版 2048 系六格**統一幾何** `302×93`、僅 x 依格平移 → `dh` 恆定、換氣零跳位；舊圖自動退回 168×48）
   - `wanhuaVfx` R2：`max(336*sc, fr.w) × max(280*sc, fr.h)`，底部對齊 `anchorY: 1.0`
   - `wanhuaVfx` 其他列：`max(340*sc, fr.w, fr.h)` 正方形置中，`anchorY: 0.5`
   - `tianceVfx` R2（嘯如虎）：`max(416*sc, fr.w) × max(376*sc, fr.h)`，底部對齊 `anchorY: 1.0`
@@ -189,11 +206,12 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 ## 6. 修改與擴充時必守的踩坑清單（Gotchas）
 
 1. **禁止對現有四門派（含七秀人物與特效）共 8 張 PNG 開啟白底／綠幕去背**：8 張 PNG 皆為真透明 RGBA，必須保持 `chromaKey: 'none'`（尤其 `tianceVfx` 開綠幕會毀損 R4:2 疾如風徽記；七秀兩張 PNG 實測角落 alpha = 0，`sect_qixiu_skill_01.md` 舊版的白底洪泛說法已不適用，該檔已更新對齊現況）。
-2. **`mergeGap` 不可亂改**：`chunyangVfx` 維持預設 `8`（`>= 11` 會使 R2:1 與 R2:2 沾黏）；`wanhuaVfx` 需保持 `12`（保護 R0:4 內 10px 縫隙綠點）；`qixiuVfx` 需保持 `18`（跨格最小間隔 `36`，**不可 `>= 36`**；用來合併 R0:0 水珠與 R3:4 右側 12px 星芒）。
-3. **純陽 `idle` 預設略過 R0:1**：目前 `frames: [0, 2, 3]` 是為了避開右手缺劍格；若補畫完成才改回 `[0, 1, 2, 3]`。
-4. **切圖或調閾值後務必清快取**：透過 `invalidateEntryCaches(entry)` 同步清除 `_processedCanvas`、`_processedKey`、`_normCache`。
-5. **物件參考強耦合**：`getNormalizedVfxFrame`、`loadSpriteImage`、`renderSpritePreview` 直接比對 `VFX_REGISTRY.*` 物件參考（含 `VFX_REGISTRY.qixiuVfx`），修改登錄表時不可隨意整包重建替換參考。
-6. **以七秀／少林為範本新增門派（少林已綁圖：`sect_shaolin` + `shaolinVfx`，走法同七秀模式）或敵人圖集 SOP**：
+2. **atlas rect 嚴禁等比換算，必須逐格像素實測**：素材重繪或解析度變更後（純陽特效 1152×864 → 2048×1920，x×1.7778、y×2.2222 且網格 5 列 → 6 列），`data/sprites-atlas.js` 的切圖矩形要**用像素量測重建**，不能用「舊 rect × 比例」推。用舊 rect × 16/9 換算出的 R4 氣格 rect 使頭頂氣珠上下各缺一截、正圓變半圓（詳見 `sect_chunyang/CHANGELOG.md` 第 6 版）。驗收必須查「**rect 罩得住該格 alpha bounding box**」這一層——`dx/dy >= 0`、正規化畫布不小於 rect、內容佔比隨影格單調上升，**都不是**充分條件。體檢與建議工具：`.opencode/skills/sprite-atlas-audit/scripts/atlas-audit.ps1`（唯讀，改檔需另行核准）。建議 rect 採**grow-only**語意——只把「墨跡真的越出去」的那一側推到墨跡邊＋`Margin`，已乾淨的四邊絕不外擴（圖集格線帶低 alpha 噪點，外擴會無警示地吞掉鄰格邊緣）。量測需 `-NeighborClamp` 把視窗限縮到與鄰格 rect 的中點，必要時以 `-WinMinY`／`-WinMaxY`（只放寬**量測視窗**）越過中點；`-MinY`／`-MaxY` 則只約束**建議 rect**，兩套不要混用。驗收要跑**雙閾值**：`-AlphaGate 17` 定出 rect 後，再用 `-AlphaGate 40` 覆核一次——若 CLIPPED 只剩 1px 且 40 閾值下消失，那是格線噪點／發光暈，不是真裁圖。改 rect 後務必同步核對登錄條目的 `rows`／`cols` 是否仍等於 atlas 實際列數與最大格數（工具會印 `WARN registry rows != atlas rows`）。
+3. **`mergeGap` 不可亂改**：`chunyangVfx` 維持預設 `8`（`>= 11` 會使 R2:1 與 R2:2 沾黏）；`wanhuaVfx` 需保持 `12`（保護 R0:4 內 10px 縫隙綠點）；`qixiuVfx` 需保持 `18`（跨格最小間隔 `36`，**不可 `>= 36`**；用來合併 R0:0 水珠與 R3:4 右側 12px 星芒）。
+4. **純陽 `idle` 預設略過 R0:1**：目前 `frames: [0, 2, 3]` 是為了避開右手缺劍格；若補畫完成才改回 `[0, 1, 2, 3]`。
+5. **切圖或調閾值後務必清快取**：透過 `invalidateEntryCaches(entry)` 同步清除 `_processedCanvas`、`_processedKey`、`_normCache`。
+6. **物件參考強耦合**：`getNormalizedVfxFrame`、`loadSpriteImage`、`renderSpritePreview` 直接比對 `VFX_REGISTRY.*` 物件參考（含 `VFX_REGISTRY.qixiuVfx`），修改登錄表時不可隨意整包重建替換參考。
+7. **以七秀／少林為範本新增門派（少林已綁圖：`sect_shaolin` + `shaolinVfx`，走法同七秀模式）或敵人圖集 SOP**：
    - 圖檔輸出 RGBA 放入獨立資料夾（例如 `sect_xxx/`）
    - 在 `data/sprites-atlas.js` 補 `*_CHAR_ATLAS` 與 `SPRITE_REGISTRY` 欄位（`url`, `customRows`, `cellW`, `cellH`, `expectedSize`, `animations`，`chromaKey: 'none'`）
    - 若含特效圖集：在 `data/sprites-atlas.js` 新增 `VFX_REGISTRY` 條目（`sliceMode: 'vfx'`、必要時 `mergeGap`），完整範本為 `qixiuVfx`：`index.html` 補 `hasXxxVfx()`（門檻依列數，七秀為 `>= 4`）→ `getNormalizedVfxFrame()` 正規化尺寸與錨點分支（七秀 R3 底部 `anchorY 1.0`、其餘列中心 `408`）→ `state.*FxList`（七秀為 `qxFxList`）→ `spawnXxxSeqVfx()`（七秀為 `spawnQixiuSeqVfx`）→ `updateHud()` / `triggerActiveSkill()` / `executeTurnCombat()` 呼叫點 → `gameLoop` 頂層繪製（`vfxCanvas`）與玩家身上的常駐環（`battleCtx`，七秀劍舞環行 2847–2861）
@@ -203,5 +221,8 @@ description: 《劍網三・五行轉珠錄》（jx3combo-main）專案架構與
 
 ## 7. 本版 Skill 尚未逐行展開的區段（修改前需回讀原檔）
 
+> ⚠️ 本節與第 4、5 節的 `index.html` **行號與行區間是拆分前 3,499 行版本的記載，早已過期**（現檔 1,831 行）。僅「哪些函式／區段還沒展開」的清單可用，行號一律以現在檔案為準。
+
+- **Atlas rect 體檢進度（2026-12-29）**：`chunyangVfx` R0~R4 共 30 格已逐格像素實測重建並通過（含 `-Preview` 視覺覆核），R5 雲霧列 4 格的 `botCut 1` 是圖片自身邊界所致（該列由 `vfx-renderer` 寫死列索引 5 直繪、未登錄 `animations`），不處理。`qixiuVfx` 只做抽樣檢查，未全數重建：R0:2 四邊各溢出 1px、R3:0 上溢 4px／下溢 3px／右溢 1px、R3:3 上溢 1px 在 `alphaGate 17` 下判 CLIPPED，但同批像素的 alpha 僅 17~20（≈8% 不透明度）且 `alphaGate 40` 下全部消失，屬特效自身的軟光暈；改與否都屬低視覺影響，若要改則建議 `R0:2 = {x:968,y:39,w:366,h:363}`、`R3:0 = {x:77,y:1381,w:300,h:291}`、`R3:3 = {x:1400,y:1405,w:426,h:261}`（grow-only，墨跡邊＋2px；三者與鄰格 rect 最近距離仍 ≥ 55px，`mergeGap = 18` 紅線不受 rect 變動影響，因為 rect 不參與水平投影切圖）。**其餘 8 張 atlas（五張人物圖與萬花／天策／少林特效）尚未體檢**，本輪明確暫緩，不得由本次結果推論其座標正確。
 - `index.html`：行 1–412（HTML 舞台與五個彈窗 DOM，含 173–348 彈窗 0–3、350–409 彈窗 4）、行 446–672（`SECTS` 完整技能公式與敘述）、行 1096–1405（計時器、`createInitialPlayer`、`setPlayerAnim`、`renderMenu`、`startBattleWith`）、行 1529–2221（`triggerActiveSkill` 各門派分支、`resolveTurn`、`executeTurnCombat` 完整時序、`executeEnemyHitSegment`、`executeEnemyTurn`）、行 2223–3015（各特效詳細影格時間軸、`drawCharacter`、`gameLoop` 完整繪製順序、七秀劍舞環與 `qxFxList` 軌跡）、行 3017–3333（規則/QA/關卡設計器細節）
 - 8 個素材說明檔：`sect_chunyang/sect_chunyang_01.txt`、`sect_chunyang/sect_chunyang_skill_01.txt`、`sect_tiance/sect_tiance_01.txt`、`sect_tiance/sect_tiance_skill_01.txt`、`sect_wanhua/sect_wanhua_01.txt`、`sect_wanhua/sect_wanhua_skill_01.txt`、`sect_qixiu/sect_qixiu_01.md`、`sect_qixiu/sect_qixiu_skill_01.md`（前六個舊門派 `.txt` 仍以拆分前 `index-v2.html` 為背景撰寫，僅供素材規格參考；七秀兩個 `.md` 已對齊現況）
