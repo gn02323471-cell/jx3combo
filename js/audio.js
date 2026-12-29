@@ -8,7 +8,10 @@ function ensureAudio() {
 }
 function toggleSound() {
   soundEnabled = !soundEnabled;
-  ['menu-sound-btn', 'battle-sound-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = soundEnabled ? '🔊' : '🔇'; });
+  ['lobby-sound-btn', 'battle-sound-btn'].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.textContent = id === 'lobby-sound-btn' ? (soundEnabled ? '🔊 音效' : '🔇 音效') : (soundEnabled ? '🔊' : '🔇');
+  });
   if (soundEnabled) { ensureAudio(); playTone(523.25, 0.08, 'triangle', 0.07); }
 }
 function playTone(freq, dur = 0.12, type = 'triangle', vol = 0.08, slideTo = null) {
