@@ -23,8 +23,9 @@
         <h1 class="font-serif-tc landing-h1">劍網三・五行轉珠錄</h1>
       </div>
       <div class="landing-actions">
-        <button type="button" onclick="AppFlow.startNewGame()" class="btn-gold landing-btn">初入江湖</button>
-        <button type="button" onclick="AppFlow.continueGame()" class="btn-ink landing-btn">繼續闖蕩</button>
+        <!-- 無有效紀錄時只顯示「初入江湖」；有紀錄時由 js/app-flow.js 的 renderLandingActions() 顯示「繼續闖蕩」（在前、金色主按鈕）並把「初入江湖」排在後面 -->
+        <button id="landing-continue-btn" type="button" onclick="AppFlow.continueGame()" class="btn-ink landing-btn hidden">繼續闖蕩</button>
+        <button id="landing-new-btn" type="button" onclick="AppFlow.startNewGame()" class="btn-gold landing-btn">初入江湖</button>
         <p class="landing-note">角色紀錄僅保存在本機瀏覽器</p>
       </div>
     </section>
