@@ -271,7 +271,7 @@ function autoSliceSpriteSheet(entry) {
   }
 }
 
-// 離屏正規化單格快取（VFX R0~3 -> 200×200 置中；R1:3 -> 156×156 正圓；R4 -> 168×48 置中）
+// 離屏單格快取（VFX R0~3 -> 200×200 置中；R1:3~5 透視陣面 -> 正方形還原；R4 -> 氣燈號條隨格尺寸自動適應（168×48 為下限）；R5 雲霧 -> 底部錨點）
 function getNormalizedVfxFrame(entry, row, col) {
   const src = getProcessedSpriteSource(entry);
   if (!src || !entry?.customRows?.[row]?.[col]) return null;
@@ -283,17 +283,27 @@ function getNormalizedVfxFrame(entry, row, col) {
 
   const off = document.createElement('canvas');
   let meta = null;
-  if (entry === VFX_REGISTRY.chunyangVfx && row === 1 && col === 3) {
-    // R1:3 原圖為 156×81 壓扁透視圓，先等比還原至 156×156 正圓畫布，才能平滑旋轉
-    off.width = 156; off.height = 156;
-    off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, 0, 0, 156, 156);
-    meta = { canvas: off, w: 156, h: 156, fr };
+  if (entry === VFX_REGISTRY.chunyangVfx && row === 1 && col >= 3 && col <= 5) {
+    // R1:3~5 皆為壓扁透視陣面（基線／中／峰值強度），先拉伸還原至正方形畫布，
+    // 再由 drawChunyangZhenShanHeGround 的 scale(1,0.52) 統一壓回貼地橢圓，三格同構互換零跳位
+    const sq = Math.max(fr.w, fr.h);
+    off.width = sq; off.height = sq;
+    off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, 0, 0, sq, sq);
+    meta = { canvas: off, w: sq, h: sq, fr };
+  } else if (entry === VFX_REGISTRY.chunyangVfx && row === 5) {
+    // 鎮山河雲霧列（第 6 列）：原尺寸擷取、底部中心錨點，直繪不經透視壓扁
+    off.width = fr.w; off.height = fr.h;
+    off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w, fr.h);
+    meta = { canvas: off, w: fr.w, h: fr.h, fr, anchorY: 1.0 };
   } else if (entry === VFX_REGISTRY.chunyangVfx && row === 4) {
-    // Row 4 氣燈號條統一置中於 168×48 畫布（各格垂直中心皆對齊）
-    off.width = 168; off.height = 48;
-    const dx = (168 - fr.w) / 2, dy = (48 - fr.h) / 2;
+    // Row 4 氣燈號條置中畫布：以舊 168×48 為下限、隨實際格尺寸放大
+    // （2048×1920 新版六格為統一幾何 302×93、僅 x 平移 → dx/dy 恆 0 且 dh 恆定，換氣零跳位；
+    //   畫布尺寸必須大於等於格尺寸否則源矩形外內容被硬裁——真正罩住內容由 atlas rect 負責）
+    const cw = Math.max(168, fr.w), ch = Math.max(48, fr.h);
+    off.width = cw; off.height = ch;
+    const dx = (cw - fr.w) / 2, dy = (ch - fr.h) / 2;
     off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
-    meta = { canvas: off, w: 168, h: 48, fr, dx, dy };
+    meta = { canvas: off, w: cw, h: ch, fr, dx, dy };
   } else if (entry === VFX_REGISTRY.wanhuaVfx && row === 2) {
     const sc = entry._normScale || 1;
     const cw = Math.max(Math.round(336 * sc), fr.w);

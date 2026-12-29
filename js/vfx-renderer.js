@@ -18,6 +18,24 @@ function spawnVfx(element, x, y, scale = 1) {
   state.vfxList.push({ x, y, color: info.color, light: info.light, age: 0, maxAge: 0.42, scale });
 }
 
+/* 通用特效序列排程器（資料驅動）：script 為時間軸清單 [{ at, dur, row, col, ...影格選項 }]
+ * at = 相對序列起點的延遲毫秒，dur = 該影格顯示毫秒。
+ * 全部影格一次推入（age 為負值＝尚未開始，由各門派 FxList 主迴圈遞增觸發），
+ * 播放節奏由 RAF 畫面時間驅動、不受 setTimeout 漂移影響；函式內只剩少量 await 等 impact／收尾。
+ * ★ 之後為特效圖集增減影格或改速率，只需調整各 play*Vfx 頂部的 SEQ 表。 */
+function pushFxScript(fxList, script) {
+  for (const s of script) {
+    fxList.push({
+      type: s.type || 'frame', row: s.row, col: s.col,
+      x: s.x, y: s.y, size: s.size,
+      x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1,
+      age: -(s.at || 0) / 1000, maxAge: s.dur / 1000,
+      alpha: s.alpha, scaleFrom: s.scaleFrom, scaleTo: s.scaleTo,
+      fadeOut: !!s.fadeOut, anchorY: s.anchorY, scaleX: s.scaleX
+    });
+  }
+}
+
 /* 純陽專用特效繪製助手（支援 debugBox 紅框與 R{row}:{col} 標籤） */
 function drawVfxAtlasFrame(ctx, entry, row, col, cx, cy, drawSize, opts = {}) {
   const meta = getNormalizedVfxFrame(entry, row, col);
@@ -57,75 +75,86 @@ function drawVfxAtlasFrame(ctx, entry, row, col, cx, cy, drawSize, opts = {}) {
 }
 
 // 太極無極（Row 2）：聚氣環 R2:0 → 起飛弧 R2:1 → 飛馳劍氣 R2:2 → 星芒 R2:3 → 刺爆 R2:4 → 碎光 R2:5
+// 時間軸（毫秒）：impact（傷害落地）＝proj 抵達瞬間 390ms
 async function playChunyangTaijiWujiVfx(w, h, onImpact) {
   const px = w * 0.25 + 28, py = h * 0.9 - 44;
   const tx = w * 0.73, ty = h * 0.9 - 44;
 
-  state.cyFxList.push({ type: 'frame', row: 2, col: 0, x: px, y: py, size: 84, age: 0, maxAge: 0.11, alpha: 0.95 });
-  await sleep(80);
-  state.cyFxList.push({ type: 'frame', row: 2, col: 1, x: px + 8, y: py, size: 92, age: 0, maxAge: 0.10, alpha: 0.95 });
-  await sleep(70);
-
-  // 發射 R2:2（橫向朝右，不翻轉），240ms 線性補間飛至目標敵人
-  state.cyFxList.push({ type: 'proj', row: 2, col: 2, x0: px, y0: py, x1: tx, y1: ty, size: 118, age: 0, maxAge: 0.24 });
-  await sleep(240);
+  pushFxScript(state.cyFxList, [
+    { at: 0,   dur: 110, row: 2, col: 0, x: px, y: py, size: 84, alpha: 0.95 },
+    { at: 80,  dur: 100, row: 2, col: 1, x: px + 8, y: py, size: 92, alpha: 0.95 },
+    // 發射 R2:2（橫向朝右，不翻轉），240ms 線性補間飛至目標敵人
+    { at: 150, dur: 240, type: 'proj', row: 2, col: 2, x0: px, y0: py, x1: tx, y1: ty, size: 118 }
+  ]);
 
   // 抵達敵人瞬間觸發傷害與命中三段爆光
+  await sleep(390);
   if (typeof onImpact === 'function') onImpact();
-  state.cyFxList.push({ type: 'frame', row: 2, col: 3, x: tx, y: ty, size: 116, age: 0, maxAge: 0.09, alpha: 1 });
-  await sleep(70);
-  state.cyFxList.push({ type: 'frame', row: 2, col: 4, x: tx, y: ty, size: 126, age: 0, maxAge: 0.11, alpha: 1 });
-  await sleep(80);
-  state.cyFxList.push({ type: 'frame', row: 2, col: 5, x: tx, y: ty, size: 132, age: 0, maxAge: 0.14, alpha: 0.95, scaleFrom: 0.95, scaleTo: 1.18, fadeOut: true });
-  await sleep(100);
+  pushFxScript(state.cyFxList, [
+    { at: 0,   dur: 90,  row: 2, col: 3, x: tx, y: ty, size: 116, alpha: 1 },
+    { at: 70,  dur: 110, row: 2, col: 4, x: tx, y: ty, size: 126, alpha: 1 },
+    { at: 150, dur: 140, row: 2, col: 5, x: tx, y: ty, size: 132, alpha: 0.95, scaleFrom: 0.95, scaleTo: 1.18, fadeOut: true }
+  ]);
+  await sleep(250);
 }
 
-// 兩儀化形（Row 3）：依消耗氣量 N（3~5）連斬 + 誇張終結 R3:4（配合震屏）+ 煙塵 R3:5
-// 數值維持單次 dealDamageToEnemy 不變（於終結命中瞬間執行）
+// 兩儀化形（Row 3）：依消耗氣量 N（3~5）連續斬擊 R3:0~3 + 誇張終結 R3:4（震屏＋傷害）+ 煙塵 R3:5
+// 連續斬擊手感：每刀間隔 170ms、顯示 150ms（相鄰不重疊、一刀一刀交代清楚）；
+// 固定四方位走位（左上→右中→左下→右上）取代隨機飄移，尺寸逐刀遞增營造越斬越重；
+// 每刀同步打擊音效與目標敵人 hurtFlash，終結格落地才結算單次傷害（數值公式不變）。
+const LIANGYI = {
+  gap: 170, dur: 150,          // 連斬間隔／單刀顯示（ms）
+  finDur: 200,                 // 終結 R3:4 顯示（ms）
+  dustAt: 190, dustDur: 200,   // 煙塵 R3:5 起點／顯示（ms，相對終結）
+  slots: [                     // 連斬固定走位（固定落點才看得出「連段」而不是噪點）
+    { ox: -20, oy: -26, size: 106 },  // 第1刀 左上
+    { ox:  22, oy:  -8, size: 118 },  // 第2刀 右中
+    { ox: -14, oy:  16, size: 126 },  // 第3刀 左下
+    { ox:  20, oy: -30, size: 134 }   // 第4刀 右上（蓄勢）
+  ]
+};
+function liangYiPreCount(n) { return Math.max(0, Math.min(4, Math.max(1, Math.min(5, Number(n) || 3)) - 1)); }
+// 整段連斬總長（ms）：供呼叫端把人物 skill 動畫凍結覆蓋連斬、終結落地才收式
+function liangYiChainMs(n) { return liangYiPreCount(n) * LIANGYI.gap + Math.max(LIANGYI.finDur, LIANGYI.dustAt + LIANGYI.dustDur); }
+function liangYiFlashTarget(power) {
+  const e = state.enemies[state.targetEnemyIndex];
+  if (e && e.alive) e.hurtFlash = power;
+}
 async function playChunyangLiangYiVfx(n, w, h, onFinisherHit) {
   const tx = w * 0.73, ty = h * 0.9 - 46;
   const clampedN = Math.max(1, Math.min(5, Number(n) || 3));
-  const preCols = [];
   // 3氣: R3:0,1 -> 4 -> 5 | 4氣: R3:0,1,2 -> 4 -> 5 | 5氣: R3:0,1,2,3 -> 4 -> 5 | 1~2氣: R3:0..(n-2) -> 4 -> 5
-  const preCount = Math.max(0, Math.min(4, clampedN - 1));
-  for (let i = 0; i < preCount; i++) preCols.push(i);
+  const preCount = liangYiPreCount(clampedN);
 
-  for (let i = 0; i < preCols.length; i++) {
-    const ox = (Math.random() - 0.5) * 24;
-    const oy = (Math.random() - 0.5) * 24;
-    state.cyFxList.push({
-      type: 'frame', row: 3, col: preCols[i],
-      x: tx + ox, y: ty + oy, size: 118,
-      age: 0, maxAge: 0.13, alpha: 1,
-      scaleFrom: 0.92, scaleTo: 1.08, fadeOut: true
+  // 連斬影格一次排程（時間軸驅動），音效＋敵人受擊閃跟隨各刀起點
+  const preSeq = [];
+  for (let i = 0; i < preCount; i++) {
+    const slot = LIANGYI.slots[i];
+    preSeq.push({
+      at: i * LIANGYI.gap, dur: LIANGYI.dur, row: 3, col: i,
+      x: tx + slot.ox, y: ty + slot.oy, size: slot.size, alpha: 1,
+      scaleFrom: 0.9, scaleTo: 1.06, fadeOut: true
     });
-    playHitSound(false);
-    await sleep(100);
+    setTimeout(() => { playHitSound(false); liangYiFlashTarget(0.55); }, i * LIANGYI.gap);
   }
+  pushFxScript(state.cyFxList, preSeq);
 
   // 誇張終結技 R3:4 + 短暫震屏 + 實際單次結算傷害
+  const finAt = preCount * LIANGYI.gap;
+  await sleep(finAt);
   const finScale = clampedN >= 5 ? 1.35 : 1.28;
-  state.screenShake = 0.22;
+  state.screenShake = 0.26;
+  liangYiFlashTarget(1.0);
   if (typeof onFinisherHit === 'function') onFinisherHit();
-  state.cyFxList.push({
-    type: 'frame', row: 3, col: 4,
-    x: tx, y: ty, size: 132 * finScale,
-    age: 0, maxAge: 0.20, alpha: 1,
-    scaleFrom: 0.85, scaleTo: 1.06, fadeOut: false
-  });
-  await sleep(190);
-
-  // 煙塵消散 R3:5
-  state.cyFxList.push({
-    type: 'frame', row: 3, col: 5,
-    x: tx, y: ty, size: 146,
-    age: 0, maxAge: 0.18, alpha: 0.92,
-    scaleFrom: 0.95, scaleTo: 1.22, fadeOut: true
-  });
-  await sleep(150);
+  pushFxScript(state.cyFxList, [
+    { at: 0, dur: LIANGYI.finDur, row: 3, col: 4, x: tx, y: ty, size: 132 * finScale, alpha: 1, scaleFrom: 0.85, scaleTo: 1.06 },
+    // 煙塵消散 R3:5
+    { at: LIANGYI.dustAt, dur: LIANGYI.dustDur, row: 3, col: 5, x: tx, y: ty, size: 146, alpha: 0.92, scaleFrom: 0.95, scaleTo: 1.22, fadeOut: true }
+  ]);
+  await sleep(Math.max(LIANGYI.finDur, LIANGYI.dustAt + LIANGYI.dustDur));
 }
 
-// 繪製純陽【鎮山河】（腳下圖層：落劍 R1:0 -> 插地 R1:1 -> 漣漪 R1:2 -> 旋轉正圓太極 R1:3 + 呼吸雲氣 R1:4/5）
+// 繪製純陽【鎮山河】（腳下圖層：落劍 R1:0 -> 插地 R1:1 -> 漣漪 R1:2 -> 雲霧循環 R5:0~3 -> 三檔強度靜置太極陣 R1:3/4/5）
 function drawChunyangZhenShanHeGround(ctx, vfxEntry, px, py, t, dt, invincibleActive) {
   let fx = state.cyZhenShanHe;
   if (!fx && invincibleActive) { fx = state.cyZhenShanHe = { age: 1.0, active: true }; }
@@ -144,20 +173,37 @@ function drawChunyangZhenShanHeGround(ctx, vfxEntry, px, py, t, dt, invincibleAc
     drawVfxAtlasFrame(ctx, vfxEntry, 1, 2, px, py - 38, 118, { alpha: 0.92 });
   }
 
-  // 2. 腳下持續旋轉透視太極陣（R1:3 已還原至 156×156 正圓，必須先 scale 再 rotate！）
+  // 2. 腳下靜置透視太極陣＋雲霧環繞
   if (invincibleActive || fx.age >= 0.26) {
     const fade = invincibleActive ? 1.0 : Math.max(0, 1 - (fx.age - 0.5) / 0.25);
+    // 存在第 6 列（雲霧）＝新版素材：R1:4/5 為與 R1:3 格心對齊的同構陣面（中／峰值強度）
+    const newArt = (vfxEntry.customRows?.length || 0) >= 6;
+
+    // 雲霧循環（R5:0~3 底部錨點貼腳底，~2.2fps 慢速上升；直繪不經透視壓扁，繪於陣面之下）
+    if (newArt) {
+      const mi = Math.floor(t * 2.2) % 4;
+      drawVfxAtlasFrame(ctx, vfxEntry, 5, mi, px, py + 6, 100, { alpha: (0.30 + 0.06 * Math.sin(t * 1.7)) * fade });
+    }
+
     ctx.save();
     ctx.translate(px, py - 4);
     ctx.scale(1, 0.52);
-    ctx.rotate(t * 0.6);
-    drawVfxAtlasFrame(ctx, vfxEntry, 1, 3, 0, 0, 114, { alpha: 0.88 * fade });
+    const breath = (0.84 + 0.08 * Math.sin(t * 2.2)) * fade;
+    if (!newArt) {
+      // 舊版素材：R1:4/5 內嵌直視八卦陣圓會造成跳動，僅 R1:3 單格透明度呼吸
+      drawVfxAtlasFrame(ctx, vfxEntry, 1, 3, 0, 0, 114, { alpha: breath });
+    } else {
+      // 觸發強度脈衝（三格格心對齊、交叉淡入，零跳位）：
+      // R1:3 基線 →0.16s 起淡入 R1:5 爆發 →0.52s 起淡至 R1:4 常駐；尺寸依各格光暈範圍補償，橢圓核心恆等大
+      const a = fx.age;
+      const draw = (col, size, mul) => drawVfxAtlasFrame(ctx, vfxEntry, 1, col, 0, 0, size, { alpha: breath * mul });
+      if (a < 0.16) draw(3, 114, 1);
+      else if (a < 0.30) { const p = (a - 0.16) / 0.14; draw(3, 114, 1 - p); draw(5, 129, p); }
+      else if (a < 0.52) draw(5, 129, 1);
+      else if (a < 0.68) { const p = (a - 0.52) / 0.16; draw(5, 129, 1 - p); draw(4, 122, p); }
+      else draw(4, 122, 1);
+    }
     ctx.restore();
-
-    // 低透明度不旋轉水墨雲氣呼吸（R1:4 / R1:5 交替微閃）
-    const cloudCol = (Math.sin(t * 2.4) > 0) ? 4 : 5;
-    const cloudAlpha = (0.28 + 0.14 * Math.sin(t * 3.8)) * fade;
-    drawVfxAtlasFrame(ctx, vfxEntry, 1, cloudCol, px, py - 24, 126, { alpha: cloudAlpha });
   }
 }
 
@@ -198,27 +244,29 @@ function drawChunyangShengTaiJiShield(ctx, vfxEntry, px, py, playerDrawH, t, dt,
 }
 
 // 萬花【陽明指】（Row 0）：筆尖聚針 R0:0 → 飛行 R0:1/2 → 爆閃 R0:3 → 墨圈消散 R0:4（＋可選點穴脈衝 Row 1）
+// 時間軸（毫秒）：impact（傷害落地）＝第二段飛行抵達 310ms
 async function playWanhuaYangMingVfx(w, h, showAcupoint, onImpact) {
   const px = w * 0.25 + 42, py = h * 0.9 - 48;
   const tx = w * 0.73, ty = h * 0.9 - 45;
+  const mx = px + (tx - px) * 0.45, my = py + (ty - py) * 0.45;
 
-  state.whFxList.push({ type: 'frame', row: 0, col: 0, x: px, y: py, size: 102, age: 0, maxAge: 0.11, alpha: 0.98 });
-  await sleep(80);
-  state.whFxList.push({ type: 'proj', row: 0, col: 1, x0: px, y0: py, x1: px + (tx - px) * 0.45, y1: py + (ty - py) * 0.45, size: 112, age: 0, maxAge: 0.10 });
-  await sleep(90);
-  state.whFxList.push({ type: 'proj', row: 0, col: 2, x0: px + (tx - px) * 0.45, y0: py + (ty - py) * 0.45, x1: tx, y1: ty, size: 118, age: 0, maxAge: 0.14 });
-  await sleep(140);
+  pushFxScript(state.whFxList, [
+    { at: 0,   dur: 110, row: 0, col: 0, x: px, y: py, size: 102, alpha: 0.98 },
+    { at: 80,  dur: 100, type: 'proj', row: 0, col: 1, x0: px, y0: py, x1: mx, y1: my, size: 112 },
+    { at: 170, dur: 140, type: 'proj', row: 0, col: 2, x0: mx, y0: my, x1: tx, y1: ty, size: 118 }
+  ]);
 
+  await sleep(310);
   if (typeof onImpact === 'function') onImpact();
-  state.whFxList.push({ type: 'frame', row: 0, col: 3, x: tx, y: ty, size: 122, age: 0, maxAge: 0.10, alpha: 1 });
+  const tail = [{ at: 0, dur: 100, row: 0, col: 3, x: tx, y: ty, size: 122, alpha: 1 }];
   if (showAcupoint) {
-    [0, 1, 2, 3].forEach((c, i) => {
-      state.whFxList.push({ type: 'frame', row: 1, col: c, x: tx, y: ty, size: 110, age: -i * 0.09, maxAge: 0.10, alpha: c === 3 ? 0.85 : 0.96, fadeOut: c === 3 });
-    });
+    for (let c = 0; c < 4; c++) {
+      tail.push({ at: c * 90, dur: 100, row: 1, col: c, x: tx, y: ty, size: 110, alpha: c === 3 ? 0.85 : 0.96, fadeOut: c === 3 });
+    }
   }
-  await sleep(95);
-  state.whFxList.push({ type: 'frame', row: 0, col: 4, x: tx, y: ty, size: 126, age: 0, maxAge: 0.14, alpha: 0.9, scaleFrom: 0.98, scaleTo: 1.12, fadeOut: true });
-  await sleep(110);
+  tail.push({ at: 95, dur: 140, row: 0, col: 4, x: tx, y: ty, size: 126, alpha: 0.9, scaleFrom: 0.98, scaleTo: 1.12, fadeOut: true });
+  pushFxScript(state.whFxList, tail);
+  await sleep(205);
 }
 
 // 萬花【通用木系命中 / 春泥扣層爆閃】（Row 4，12fps）
@@ -322,41 +370,45 @@ function spawnShaolinSeqVfx(row, x, y, size, fps, opt = {}) {
 }
 
 // 少林【韋陀獻杵】（Row 0）：金墨斜弧斬 → 大弧斬（衝擊幀結算傷害）→ 星爆 → 地面氣浪環 → 餘煙；命中後仍存活才播降攻（Row 3）
+// 時間軸（毫秒）：impact（揮棍前刺 R1:3 衝擊幀）＝ 180ms
 async function playShaolinWeiTuoVfx(w, h, onImpact) {
   const tx = w * 0.73, ty = h * 0.9 - 42;
-  state.slFxList.push({ type: 'frame', row: 0, col: 0, x: tx, y: ty, size: 118, age: 0, maxAge: 0.10, alpha: 0.98, anchorY: 0.5 });
-  await sleep(80);
-  state.slFxList.push({ type: 'frame', row: 0, col: 1, x: tx, y: ty, size: 128, age: 0, maxAge: 0.11, alpha: 1, anchorY: 0.5 });
-  await sleep(100); // 約 180ms：揮棍前刺（人物 R1:3）衝擊幀
+  pushFxScript(state.slFxList, [
+    { at: 0,  dur: 100, row: 0, col: 0, x: tx, y: ty, size: 118, alpha: 0.98, anchorY: 0.5 },
+    { at: 80, dur: 110, row: 0, col: 1, x: tx, y: ty, size: 128, alpha: 1, anchorY: 0.5 }
+  ]);
+  await sleep(180);
   let appliedDown = false;
   if (typeof onImpact === 'function') appliedDown = !!onImpact();
-  state.slFxList.push({ type: 'frame', row: 0, col: 2, x: tx, y: ty, size: 132, age: 0, maxAge: 0.10, alpha: 1, anchorY: 0.5 });
-  await sleep(80);
-  if (appliedDown) spawnShaolinSeqVfx(3, tx, ty - 28, 98, 10, { delay: 0.02 });
-  state.slFxList.push({ type: 'frame', row: 0, col: 3, x: tx, y: ty + 18, size: 124, age: 0, maxAge: 0.11, alpha: 0.95, anchorY: 0.5 });
-  await sleep(90);
-  state.slFxList.push({ type: 'frame', row: 0, col: 4, x: tx, y: ty, size: 118, age: 0, maxAge: 0.13, alpha: 0.9, fadeOut: true, anchorY: 0.5 });
-  await sleep(110);
+  pushFxScript(state.slFxList, [
+    { at: 0,   dur: 100, row: 0, col: 2, x: tx, y: ty, size: 132, alpha: 1, anchorY: 0.5 },
+    { at: 80,  dur: 110, row: 0, col: 3, x: tx, y: ty + 18, size: 124, alpha: 0.95, anchorY: 0.5 },
+    { at: 170, dur: 130, row: 0, col: 4, x: tx, y: ty, size: 118, alpha: 0.9, fadeOut: true, anchorY: 0.5 }
+  ]);
+  // 降攻 Row 3：原於衝擊後 80ms 觸發再延遲 0.02s 起畫（≈262ms），此處一次排程 delay 補足 0.08+0.02
+  if (appliedDown) spawnShaolinSeqVfx(3, tx, ty - 28, 98, 10, { delay: 0.1 });
+  await sleep(300);
 }
 
 // 少林【摩訶無量】（Row 1）：t=0 玩家法輪 R1:0 → 380~510ms 佛掌 R1:1 飛行（衝擊時結算）→ 目標腳底 R1:2→3→4→5 光柱/金蓮（底部錨點）
+// 時間軸（毫秒）：impact（人物重踏前刺 R2:4 落地爆發）＝ 510ms
 async function playShaolinMoHeVfx(w, h, onImpact) {
   const px = w * 0.25, py = h * 0.9;
   const tx = w * 0.73, ty = h * 0.9;
-  state.slFxList.push({ type: 'frame', row: 1, col: 0, x: px, y: py - 45, size: 112, age: 0, maxAge: 0.40, alpha: 0.95, anchorY: 0.5 });
-  await sleep(380);
-  state.slFxList.push({ type: 'proj', row: 1, col: 1, x0: px + 25, y0: py - 48, x1: tx - 15, y1: ty - 48, size: 122, age: 0, maxAge: 0.13, anchorY: 0.5 });
-  await sleep(130); // 約 510ms：人物重踏前刺（R2:4）落地爆發
+  pushFxScript(state.slFxList, [
+    { at: 0,   dur: 400, row: 1, col: 0, x: px, y: py - 45, size: 112, alpha: 0.95, anchorY: 0.5 },
+    { at: 380, dur: 130, type: 'proj', row: 1, col: 1, x0: px + 25, y0: py - 48, x1: tx - 15, y1: ty - 48, size: 122, anchorY: 0.5 }
+  ]);
+  await sleep(510);
   state.screenShake = 0.22;
   if (typeof onImpact === 'function') onImpact();
-  state.slFxList.push({ type: 'frame', row: 1, col: 2, x: tx, y: ty, size: 152, age: 0, maxAge: 0.14, alpha: 1, anchorY: 1.0 });
-  await sleep(110);
-  state.slFxList.push({ type: 'frame', row: 1, col: 3, x: tx, y: ty, size: 148, age: 0, maxAge: 0.12, alpha: 1, anchorY: 1.0 });
-  await sleep(110);
-  state.slFxList.push({ type: 'frame', row: 1, col: 4, x: tx, y: ty, size: 138, age: 0, maxAge: 0.12, alpha: 0.96, anchorY: 1.0 });
-  await sleep(110);
-  state.slFxList.push({ type: 'frame', row: 1, col: 5, x: tx, y: ty, size: 132, age: 0, maxAge: 0.13, alpha: 0.9, fadeOut: true, anchorY: 1.0 });
-  await sleep(110);
+  pushFxScript(state.slFxList, [
+    { at: 0,   dur: 140, row: 1, col: 2, x: tx, y: ty, size: 152, alpha: 1, anchorY: 1.0 },
+    { at: 110, dur: 120, row: 1, col: 3, x: tx, y: ty, size: 148, alpha: 1, anchorY: 1.0 },
+    { at: 220, dur: 120, row: 1, col: 4, x: tx, y: ty, size: 138, alpha: 0.96, anchorY: 1.0 },
+    { at: 330, dur: 130, row: 1, col: 5, x: tx, y: ty, size: 132, alpha: 0.9, fadeOut: true, anchorY: 1.0 }
+  ]);
+  await sleep(440);
 }
 
 // 少林【無相訣】金鐘常駐盾（open: R2:0→1→2 → sustain: R2:2↔3 慢速呼吸 → fade: R2:4 消散），底部錨點貼地，仿萬花春泥

@@ -60,7 +60,7 @@ function drawCharacter(ctx, x, y, scale, opt) {
 
     ctx.save();
     if (flipSign === -1) ctx.scale(-1, 1);
-    if (opt.hurtFlash > 0) ctx.filter = 'brightness(2.2)';
+    if (opt.hurtFlash > 0) ctx.filter = `brightness(${(1 + 1.2 * Math.min(1, opt.hurtFlash)).toFixed(3)})`; // 白閃 2.2→1.0 隨衰減漸退，不硬切
 
     if (entry.customRows?.length) {
       const rowIdx = Math.max(0, Math.min(entry.customRows.length - 1, anim.row || 0));

@@ -76,8 +76,9 @@ function gameLoop(now) {
       drawBg(battleCtx, w, h, state.currentDungeon?.bgTheme || 'courtyard');
       const p = state.player;
       p.hurtFlash = Math.max(0, p.hurtFlash - dt * 3.5);
-      p.lunge = Math.max(0, p.lunge - dt * 4.5);
-      p.evadeShift = Math.max(0, p.evadeShift - dt * 4.0);
+      // 位移衰減由線性改指數＋門檻吸附：衝出速度快、落地速度趨近 0，不再硬停拖尾
+      p.lunge = p.lunge > 0.05 ? p.lunge * Math.exp(-13 * dt) : 0;
+      p.evadeShift = p.evadeShift > 0.05 ? p.evadeShift * Math.exp(-11 * dt) : 0;
       p.animElapsed = (p.animElapsed || 0) + dt;
 
       if (p.animState !== 'defeat' && p.animTimer > 0) {
@@ -112,7 +113,7 @@ function gameLoop(now) {
       const playerHasSprite = !!getProcessedSpriteSource(playerEntry);
       const playerDrawH = playerHasSprite ? (92 * 0.98 * (playerEntry.scale || 1)) : 80;
 
-      // 【腳下圖層】鎮山河落劍＋透視正圓旋轉太極陣；無圖集時維持原 drawTaijiAura fallback
+      // 【腳下圖層】鎮山河落劍＋透視正圓靜置太極陣；無圖集時維持原 drawTaijiAura fallback
       if (cyVfx && (p.invincibleTurns > 0 || state.cyZhenShanHe)) {
         drawChunyangZhenShanHeGround(battleCtx, cyVfx, px, py, t, dt, p.invincibleTurns > 0);
       } else if (!cyVfx && p.shengTaiJi && p.shengTaiJi.shield > 0) {
@@ -175,7 +176,7 @@ function gameLoop(now) {
 
       const tg = state.enemies[state.targetEnemyIndex];
       if (tg && tg.alive) {
-        tg.hurtFlash = Math.max(0, tg.hurtFlash - dt * 3.5); tg.lunge = Math.max(0, tg.lunge - dt * 4.5);
+        tg.hurtFlash = Math.max(0, tg.hurtFlash - dt * 3.5); tg.lunge = tg.lunge > 0.05 ? tg.lunge * Math.exp(-13 * dt) : 0;
         const tx = w * 0.73 - tg.lunge * 44, ty = h * 0.9;
         drawCharacter(battleCtx, tx, ty, tg.isBoss ? 1.12 : 0.96, {
           spriteKey: tg.spriteId, primary: ELEMENTS[tg.element]?.color || '#ef4444', secondary: '#1c2028',
