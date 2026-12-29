@@ -134,10 +134,45 @@ const SPRITE_REGISTRY = {
   sect_wanhua: Object.assign(createRegEntry('門派・萬花', 6, 5), {
     url: './sect_wanhua/sect_wanhua_01.png',
     chromaKey: 'none',
+    tolerance: 35,
+    floodThreshold: 240,
     sliceMode: 'char',
-    customRows: cloneAtlasRows(WANHUA_CHAR_ATLAS),
-    cellW: 356, // max(f.w)=352 + 4px 留白
-    cellH: 306, // max(f.h)=302 + 4px 留白
+    customRows: [
+      [
+        { x: 87, y: 18, w: 230, h: 320 },
+        { x: 459, y: 18, w: 239, h: 319 },
+        { x: 846, y: 19, w: 238, h: 318 },
+        { x: 1231, y: 18, w: 239, h: 320 }
+      ],
+      [
+        { x: 60, y: 376, w: 245, h: 306 },
+        { x: 435, y: 382, w: 305, h: 298 },
+        { x: 798, y: 394, w: 358, h: 286 },
+        { x: 1240, y: 366, w: 231, h: 320 }
+      ],
+      [
+        { x: 70, y: 724, w: 230, h: 302 },
+        { x: 456, y: 721, w: 243, h: 305 },
+        { x: 825, y: 719, w: 273, h: 307 },
+        { x: 1198, y: 720, w: 275, h: 306 },
+        { x: 1546, y: 742, w: 374, h: 284 },
+        { x: 1939, y: 747, w: 343, h: 277 }
+      ],
+      [
+        { x: 80, y: 1064, w: 231, h: 311 },
+        { x: 436, y: 1059, w: 266, h: 317 },
+        { x: 821, y: 1123, w: 262, h: 251 },
+        { x: 1240, y: 1057, w: 230, h: 319 }
+      ],
+      [
+        { x: 93, y: 1412, w: 173, h: 304 },
+        { x: 443, y: 1468, w: 255, h: 240 },
+        { x: 796, y: 1533, w: 301, h: 176 },
+        { x: 1161, y: 1592, w: 374, h: 114 }
+      ]
+    ],
+    cellW: 378,
+    cellH: 324,
     expectedSize: { w: 2304, h: 1728 },
     animations: {
       idle:   { row: 0, startCol: 0, count: 4, fps: 6,  loop: true },
@@ -223,16 +258,56 @@ const VFX_REGISTRY = {
   wanhuaVfx: Object.assign(createRegEntry('萬花・技能特效總圖集', 6, 5), {
     url: './sect_wanhua/sect_wanhua_skill_01.png',
     chromaKey: 'none',
+    tolerance: 35,
+    floodThreshold: 240,
     sliceMode: 'vfx',
     mergeGap: 12, // 避免 R0:4 (10px 縫隙) 邊緣綠點遺失；跨格最小間隔 >= 62px
-    customRows: cloneAtlasRows(WANHUA_VFX_ATLAS),
+    customRows: [
+      [
+        { x: 113, y: 108, w: 172, h: 146 },
+        { x: 421, y: 107, w: 300, h: 148 },
+        { x: 794, y: 111, w: 333, h: 141 },
+        { x: 1189, y: 50, w: 293, h: 262 },
+        { x: 1598, y: 63, w: 260, h: 239 }
+      ],
+      [
+        { x: 120, y: 454, w: 144, h: 144 },
+        { x: 471, y: 417, w: 209, h: 206 },
+        { x: 817, y: 379, w: 286, h: 285 },
+        { x: 1246, y: 424, w: 197, h: 195 }
+      ],
+      [
+        { x: 92, y: 780, w: 205, h: 230 },
+        { x: 460, y: 751, w: 234, h: 259 },
+        { x: 818, y: 764, w: 284, h: 248 },
+        { x: 1185, y: 745, w: 318, h: 270 },
+        { x: 1573, y: 745, w: 311, h: 270 },
+        { x: 1965, y: 751, w: 288, h: 258 }
+      ],
+      [
+        { x: 77, y: 1099, w: 227, h: 230 },
+        { x: 416, y: 1058, w: 320, h: 312 },
+        { x: 799, y: 1069, w: 325, h: 291 },
+        { x: 1191, y: 1074, w: 310, h: 282 },
+        { x: 1576, y: 1067, w: 305, h: 297 },
+        { x: 1975, y: 1078, w: 274, h: 275 }
+      ],
+      [
+        { x: 101, y: 1468, w: 179, h: 180 },
+        { x: 448, y: 1436, w: 248, h: 257 },
+        { x: 821, y: 1426, w: 274, h: 268 },
+        { x: 1221, y: 1428, w: 256, h: 265 }
+      ]
+    ],
+    cellW: null,
+    cellH: null,
     expectedSize: { w: 2304, h: 1728 },
     animations: {
-      idle:   { row: 2, startCol: 0, count: 6, fps: 10, loop: false }, // 春泥護花
-      attack: { row: 0, startCol: 0, count: 5, fps: 10, loop: false }, // 陽明指
-      skill:  { row: 3, startCol: 0, count: 6, fps: 12, loop: false }, // 玉石俱焚
-      hurt:   { row: 1, startCol: 0, count: 4, fps: 10, loop: false }, // 點穴印記
-      defeat: { row: 4, startCol: 0, count: 4, fps: 12, loop: false }  // 通用木系命中/扣層爆閃
+      idle:   { row: 2, startCol: 0, count: 6, fps: 10, loop: false },
+      attack: { row: 0, startCol: 0, count: 5, fps: 10, loop: false },
+      skill:  { row: 3, startCol: 0, count: 6, fps: 12, loop: false },
+      hurt:   { row: 1, startCol: 0, count: 4, fps: 10, loop: false },
+      defeat: { row: 4, startCol: 0, count: 4, fps: 12, loop: false }
     }
   }),
   yuShi:      Object.assign(createRegEntry('萬花・玉石俱焚（兼容）',   4, 1), { sliceMode: 'vfx' }),
