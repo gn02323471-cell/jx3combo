@@ -48,6 +48,7 @@
 
   function showLanding() {
     state.screen = 'landing';
+    renderLandingActions();
     showAppScreen('landing');
   }
 
@@ -65,6 +66,28 @@
       return { profile: activeProfile, status: 'ok', memoryOnly: true };
     }
     return { profile: null, status: result.status, memoryOnly: false };
+  }
+
+  /* 首頁按鈕依紀錄調整：無有效紀錄時只顯示「初入江湖」；有紀錄時「繼續闖蕩」在前（金色主按鈕）、「初入江湖」在後 */
+  function renderLandingActions() {
+    const newBtn = $('landing-new-btn');
+    const continueBtn = $('landing-continue-btn');
+    if (!newBtn || !continueBtn) return;
+    let hasRecord = false;
+    try {
+      hasRecord = !!resolveExistingProfile().profile;
+    } catch (e) {
+      hasRecord = false;
+    }
+    continueBtn.classList.toggle('hidden', !hasRecord);
+    continueBtn.classList.toggle('btn-gold', hasRecord);
+    continueBtn.classList.toggle('btn-ink', !hasRecord);
+    newBtn.classList.toggle('btn-gold', !hasRecord);
+    newBtn.classList.toggle('btn-ink', hasRecord);
+    const actions = newBtn.parentElement;
+    if (actions) {
+      actions.insertBefore(hasRecord ? continueBtn : newBtn, hasRecord ? newBtn : continueBtn);
+    }
   }
 
   /* ---------------------------------------------------------------------
@@ -450,7 +473,11 @@
     startSelectedBattle,
     returnToLobby,
     showAppScreen,
+    renderLandingActions,
     renderLobby,
     getActiveProfile
   };
+
+  /* 本腳本位於 body 末端且依賴（SECTS、ProfileStore）已先載入，先依紀錄調整首頁按鈕，避免等 window.onload 的 AppFlow.init() 才修正而閃爍 */
+  renderLandingActions();
 })(typeof window !== 'undefined' ? window : globalThis);
