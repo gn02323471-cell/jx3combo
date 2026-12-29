@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>關卡設計器（開發工具）｜劍網三・五行轉珠錄</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="./tools.css" />
+</head>
+<body class="tool-body">
+  <div class="tool-shell">
+    <header class="tool-topbar">
+      <div>
+        <div class="tool-kicker">開發工具・僅供本機使用・noindex</div>
+        <h1 class="tool-title">關卡設計器</h1>
+        <p class="tool-desc">
+          單一關卡編輯器。完成後下載 <code>&lt;id&gt;.js</code>，放入 <code>data/dungeons/</code>，再把檔名加入 <code>data/dungeons/index.js</code> 的 <code>JX3_DUNGEON_FILES</code>，重新整理主遊戲即可。<br />
+          草稿只存在本工具自己的 localStorage（主遊戲不讀取）；本工具沒有「立即開戰」，也不會自動寫回專案。
+        </p>
+      </div>
+      <div class="tool-top-actions">
+        <span id="ld-draft-state" class="tool-hint">草稿尚未儲存</span>
+      </div>
+    </header>
+
+    <div class="ld-layout">
+      <main class="ld-main">
+        <section class="tool-panel">
+          <div class="tool-panel-head">
+            <h2 class="tool-panel-title">關卡基本資料</h2>
+            <div class="tool-row">
+              <button id="ld-new-btn" type="button" class="tool-btn tool-btn-sm">＋ 新增關卡</button>
+              <button id="ld-dup-btn" type="button" class="tool-btn tool-btn-sm">複製為新關卡</button>
+            </div>
+          </div>
+          <div class="ld-meta-grid">
+            <div>
+              <label class="tool-label" for="ld-id">關卡 ID（檔名）</label>
+              <div class="ld-id-wrap">
+                <input id="ld-id" type="text" class="tool-input" autocomplete="off" spellcheck="false" placeholder="aaa" />
+                <span class="ld-id-suffix">.js</span>
+              </div>
+            </div>
+            <div>
+              <label class="tool-label" for="ld-name">關卡名稱</label>
+              <input id="ld-name" type="text" class="tool-input" autocomplete="off" placeholder="例如：三才陣" />
+            </div>
+            <div>
+              <label class="tool-label" for="ld-subtitle">副標</label>
+              <input id="ld-subtitle" type="text" class="tool-input" autocomplete="off" placeholder="選填，一句話簡介" />
+            </div>
+            <div>
+              <label class="tool-label" for="ld-bgTheme">背景主題</label>
+              <select id="ld-bgTheme" class="tool-select"></select>
+            </div>
+          </div>
+          <div id="ld-id-help" class="tool-help" style="margin-top:8px;"></div>
+        </section>
+
+        <section class="tool-panel">
+          <div class="tool-panel-head">
+            <div>
+              <h2 class="tool-panel-title">波次與敵人配置</h2>
+              <div class="tool-subtitle">波次順序即出場順序（不需要 waveNo）；敵人 ID 在整份關卡內不可重複。</div>
+            </div>
+            <button id="ld-add-wave-btn" type="button" class="tool-btn tool-btn-sm">＋ 新增波次</button>
+          </div>
+          <div id="ld-waves"></div>
+        </section>
+      </main>
+
+      <aside class="ld-side">
+        <section class="tool-panel">
+          <div class="tool-panel-head">
+            <h2 class="tool-panel-title">資料夾既有關卡</h2>
+            <span id="ld-existing-state" class="tool-subtitle">載入中…</span>
+          </div>
+          <div id="ld-existing-list"></div>
+          <div class="tool-help" style="margin-top:8px;">
+            從 <code>data/dungeons/index.js</code> 註冊表動態載入。載入既有關卡後 ID 會鎖定；要改用新 ID 請按「複製為新關卡」。
+          </div>
+        </section>
+
+        <section class="tool-panel">
+          <div class="tool-panel-head">
+            <h2 class="tool-panel-title">驗證與輸出</h2>
+            <span id="ld-file-name" class="tool-subtitle"></span>
+          </div>
+          <div id="ld-errors" style="margin-bottom:10px;"></div>
+          <div class="tool-row" style="margin-bottom:10px;">
+            <button id="ld-download-btn" type="button" class="tool-btn tool-btn-primary">下載 .js 檔</button>
+            <button id="ld-copy-btn" type="button" class="tool-btn">複製 JS</button>
+          </div>
+          <label class="tool-label" for="ld-output">輸出預覽（JX3Dungeons.register 格式）</label>
+          <textarea id="ld-output" class="tool-textarea" readonly spellcheck="false"></textarea>
+          <div class="tool-help" style="margin-top:8px;">
+            放檔三步驟：① 下載 <code>&lt;id&gt;.js</code> 放進 <code>data/dungeons/</code> ② 把檔名加進 <code>data/dungeons/index.js</code> ③ 重新整理主遊戲，在大廳確認清單。
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast">已儲存</div>
+
+  <script src="../js/dungeon-schema.js"></script>
+  <script src="../data/dungeons/index.js"></script>
+  <script src="../js/dungeon-catalog.js"></script>
+  <script src="./level-designer.js"></script>
+</body>
+</html>

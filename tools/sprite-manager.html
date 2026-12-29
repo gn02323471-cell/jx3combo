@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>精靈圖與特效管理器（開發工具）｜劍網三・五行轉珠錄</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="./tools.css" />
+</head>
+<body class="tool-body">
+  <div class="tool-shell">
+    <header class="tool-topbar">
+      <div>
+        <div class="tool-kicker">開發工具・僅供本機使用・noindex</div>
+        <h1 class="tool-title">精靈圖與特效管理器</h1>
+        <p class="tool-desc">
+          支援 PNG 上傳、去背、雙向投影自動切圖、預覽、動畫設定與完整 JSON 複製。修改只存在這個頁面的記憶體中，<b>不會自動寫回專案</b>；請自行按「複製完整 JSON」更新 <code>data/sprites-atlas.js</code>。圖片素材維持既有路徑，請勿透過本工具覆寫原始 PNG。
+        </p>
+      </div>
+      <div class="tool-top-actions">
+        <span class="tool-hint">主遊戲未載入整場戰鬥，只載入精靈圖與預覽繪製模組</span>
+      </div>
+    </header>
+
+    <div class="sp-layout">
+      <section class="tool-panel">
+        <div class="tool-panel-head">
+          <h2 class="tool-panel-title">圖集與即時預覽</h2>
+        </div>
+        <div class="flex flex-col gap-2">
+          <select id="sp-key-select" onchange="spSelectKey(this.value)" class="tool-select"></select>
+          <div class="sp-preview-wrap">
+            <canvas id="sp-preview-canvas"></canvas>
+          </div>
+          <div id="sp-preview-controls" class="flex flex-wrap gap-1 justify-center"></div>
+          <div class="flex flex-wrap gap-1.5">
+            <label class="tool-btn tool-btn-primary flex-1 text-center cursor-pointer">
+              上傳 PNG
+              <input type="file" accept="image/png,image/webp,image/gif,image/jpeg" class="hidden" onchange="spUploadFile(event)" />
+            </label>
+            <button type="button" onclick="spAutoSlice()" class="tool-btn">自動切圖</button>
+            <button type="button" onclick="spClearImage()" class="tool-btn">還原</button>
+          </div>
+          <button type="button" onclick="spCopyJson()" class="tool-btn w-full">複製完整 JSON</button>
+          <p class="tool-help">上傳的圖片僅以 blob URL 暫存在此頁；重新整理即還原為 <code>data/sprites-atlas.js</code> 的設定。8 張既有 PNG 皆為真透明 RGBA，<code>chromaKey</code> 應保持 <code>none</code>。</p>
+        </div>
+      </section>
+
+      <section class="tool-panel">
+        <div class="tool-panel-head">
+          <h2 class="tool-panel-title">圖集設定</h2>
+          <span class="tool-subtitle">修改後即時反映在左側預覽</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="md:col-span-2">
+            <label class="tool-label" for="sp-url">圖片網址（url，相對 index.html 或 tools/ 頁面）</label>
+            <input id="sp-url" type="text" oninput="spUpdateField('url', this.value)" class="tool-input" spellcheck="false" autocomplete="off" />
+          </div>
+          <div>
+            <label class="tool-label" for="sp-chroma">去背模式</label>
+            <select id="sp-chroma" onchange="spUpdateField('chromaKey', this.value)" class="tool-select">
+              <option value="none">無（原生透明）</option>
+              <option value="white_flood">白底（邊緣洪水填充）</option>
+              <option value="white">白底（全域閾值）</option>
+              <option value="green">綠幕</option>
+              <option value="magenta">洋紅底</option>
+            </select>
+          </div>
+          <div>
+            <label id="sp-tol-label" class="tool-label" for="sp-tol">容忍度 (<span id="sp-tol-val">35</span>)</label>
+            <input id="sp-tol" type="range" min="0" max="120" oninput="spUpdateTolerance(Number(this.value))" class="w-full accent-[#d4af37]" />
+          </div>
+          <div>
+            <label class="tool-label" for="sp-cols">cols（欄數）</label>
+            <input id="sp-cols" type="number" min="1" max="16" oninput="spUpdateField('cols', Number(this.value))" class="tool-input" />
+          </div>
+          <div>
+            <label class="tool-label" for="sp-rows">rows（列數）</label>
+            <input id="sp-rows" type="number" min="1" max="16" oninput="spUpdateField('rows', Number(this.value))" class="tool-input" />
+          </div>
+          <div>
+            <label class="tool-label" for="sp-scale">scale（縮放）</label>
+            <input id="sp-scale" type="number" step="0.1" min="0.3" max="3" oninput="spUpdateField('scale', Number(this.value))" class="tool-input" />
+          </div>
+          <div class="flex items-end gap-4 pb-1.5">
+            <label class="ld-check"><input id="sp-flip" type="checkbox" onchange="spUpdateField('flipX', this.checked)" />翻轉</label>
+            <label class="ld-check"><input id="sp-debug" type="checkbox" onchange="spUpdateField('debugBox', this.checked)" />紅框</label>
+          </div>
+        </div>
+        <hr class="tool-hr" />
+        <div class="tool-panel-head" style="margin-bottom:8px;">
+          <h3 class="tool-panel-title" style="font-size:13px;">動畫設定（角色：idle／attack／skill／hurt／defeat）</h3>
+          <span class="tool-subtitle">row / startCol / count / fps／frames</span>
+        </div>
+        <div id="sp-anim-fields" class="sp-anim-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast">已儲存</div>
+
+  <!-- 只載入資料、精靈圖引擎、特效序列與共用預覽繪製；不載入戰鬥舞台、關卡引擎與音效 -->
+  <script src="../data/elements-sects.js"></script>
+  <script src="../data/sprites-atlas.js"></script>
+  <script src="../js/sprite-engine.js"></script>
+  <script src="../js/vfx-renderer.js"></script>
+  <script src="../js/sprite-preview.js"></script>
+  <script src="./sprite-manager.js"></script>
+</body>
+</html>
