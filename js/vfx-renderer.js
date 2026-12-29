@@ -154,54 +154,77 @@ async function playChunyangLiangYiVfx(n, w, h, onFinisherHit) {
   await sleep(Math.max(LIANGYI.finDur, LIANGYI.dustAt + LIANGYI.dustDur));
 }
 
-// 繪製純陽【鎮山河】（腳下圖層：落劍 R1:0 -> 插地 R1:1 -> 漣漪 R1:2 -> 雲霧循環 R5:0~3 -> 三檔強度靜置太極陣 R1:3/4/5）
+// 繪製純陽【鎮山河】（腳下圖層：落劍 R1:0 -> 插地 R1:1 -> 漣漪 R1:2 -> 雲霧循環 R5:0~3 -> 三檔強度太極陣 R1:3/4/5）
+// 對齊與播放規格（CHANGELOG 第 9 版）：全函式唯一地面錨點 (px, py-4)，除 R1:0 下落外零位移；
+// 陣面三格 rect 已統一 315×248、共用 CHUNYANG_ARRAY_ALIGN 統一倍率（size 130.6 全同），零呼吸；
+// 常駐以 fx.age 相位連續補間 R1:4->5->4->3->4（每段 SEG 秒全程交叉淡化，不再持格硬切、消除 PPT 感）；
+// 交叉淡入以 'lighter' 疊加（source-over 會在重疊處造成亮度凹陷與脹縮感）。
 function drawChunyangZhenShanHeGround(ctx, vfxEntry, px, py, t, dt, invincibleActive) {
+  const A_IN = 0.82, SEG = 0.9, AF = 0.80;   // 陣面固定亮度（零呼吸）/ 常駐每段強度補間秒數（循環 4×SEG=3.6s）/ 觸發脈衝總長
+  const sstep = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   let fx = state.cyZhenShanHe;
-  if (!fx && invincibleActive) { fx = state.cyZhenShanHe = { age: 1.0, active: true }; }
+  if (!fx && invincibleActive) { fx = state.cyZhenShanHe = { age: AF, active: true }; }
   if (!fx) return;
-  if (!invincibleActive && fx.age > 0.65) { state.cyZhenShanHe = null; return; }
+  // 無敵結束後淡出 0.20s 再清除；淡出與清除對齊同一時間軸（fade 歸零當刻清除；age 遠大於此值時仍立即清除）
+  if (!invincibleActive && fx.age > AF + 0.20) { state.cyZhenShanHe = null; return; }
   fx.age += dt;
+  const a = fx.age;
 
-  // 1. 落劍進場階段（0 ~ 0.44s）
-  if (fx.age < 0.18) {
-    const pr = fx.age / 0.18;
-    const dropY = (py - 148) + pr * 102;
-    drawVfxAtlasFrame(ctx, vfxEntry, 1, 0, px, dropY, 96, { alpha: 0.96 });
-  } else if (fx.age < 0.30) {
-    drawVfxAtlasFrame(ctx, vfxEntry, 1, 1, px, py - 42, 108, { alpha: 0.96 });
-  } else if (fx.age < 0.44) {
-    drawVfxAtlasFrame(ctx, vfxEntry, 1, 2, px, py - 38, 118, { alpha: 0.92 });
+  // 1. 落劍進場階段（0 ~ 0.44s）：統一 size 118、底緣錨定腳下；只有 R1:0 破例保留下落（ease-out，只動 Y、size 恆定）
+  if (a < 0.18) {
+    const g = CHUNYANG_BURST_ANCHOR[0];
+    const pr = Math.min(1, a / 0.18), e = 1 - Math.pow(1 - pr, 3);
+    drawVfxAtlasFrame(ctx, vfxEntry, 1, 0, px, py + g.dy - (1 - e) * g.fall, g.size, { alpha: 0.96 });
+  } else if (a < 0.30) {
+    const g = CHUNYANG_BURST_ANCHOR[1];
+    drawVfxAtlasFrame(ctx, vfxEntry, 1, 1, px, py + g.dy, g.size, { alpha: 0.96 });
+  } else if (a < 0.44) {
+    const g = CHUNYANG_BURST_ANCHOR[2];
+    drawVfxAtlasFrame(ctx, vfxEntry, 1, 2, px, py + g.dy, g.size, { alpha: 0.92 });
   }
 
-  // 2. 腳下靜置透視太極陣＋雲霧環繞
-  if (invincibleActive || fx.age >= 0.26) {
-    const fade = invincibleActive ? 1.0 : Math.max(0, 1 - (fx.age - 0.5) / 0.25);
-    // 存在第 6 列（雲霧）＝新版素材：R1:4/5 為與 R1:3 格心對齊的同構陣面（中／峰值強度）
+  // 2. 腳下透視太極陣＋雲霧環繞
+  if (invincibleActive || a >= 0.26) {
+    const fade = invincibleActive ? 1 : Math.min(1, Math.max(0, 1 - (a - AF) / 0.20));
+    // 存在第 6 列（雲霧）＝新版素材
     const newArt = (vfxEntry.customRows?.length || 0) >= 6;
 
-    // 雲霧循環（R5:0~3 底部錨點貼腳底，~2.2fps 慢速上升；直繪不經透視壓扁，繪於陣面之下）
+    // 雲霧循環（R5:0~3 底部錨點貼腳底，~2.2fps 慢速上升；直繪不經透視壓扁，繪於陣面之下；α 固定、不呼吸）
+    // 每格末 35% 與下一格 smoothstep 交叉淡化（四雲形狀互異、不宜全程雙曝，只在換格前後銜接）
     if (newArt) {
-      const mi = Math.floor(t * 2.2) % 4;
-      drawVfxAtlasFrame(ctx, vfxEntry, 5, mi, px, py + 6, 100, { alpha: (0.30 + 0.06 * Math.sin(t * 1.7)) * fade });
+      const cf = t * 2.2, cmi = ((Math.floor(cf) % 4) + 4) % 4, cfr = cf - Math.floor(cf);
+      const cp = cfr > 0.65 ? sstep((cfr - 0.65) / 0.35) : 0;
+      drawVfxAtlasFrame(ctx, vfxEntry, 5, cmi, px, py + 6, 100, { alpha: 0.30 * fade * (1 - cp) });
+      if (cp > 0.001) drawVfxAtlasFrame(ctx, vfxEntry, 5, (cmi + 1) % 4, px, py + 6, 100, { alpha: 0.30 * fade * cp });
     }
 
     ctx.save();
     ctx.translate(px, py - 4);
     ctx.scale(1, 0.52);
-    const breath = (0.84 + 0.08 * Math.sin(t * 2.2)) * fade;
+    ctx.globalCompositeOperation = 'lighter';
+    const draw = (col, mul) => {
+      const g = CHUNYANG_ARRAY_ALIGN[col];
+      drawVfxAtlasFrame(ctx, vfxEntry, 1, col, g.dx, g.dy, g.size, { alpha: A_IN * fade * mul });
+    };
     if (!newArt) {
-      // 舊版素材：R1:4/5 內嵌直視八卦陣圓會造成跳動，僅 R1:3 單格透明度呼吸
-      drawVfxAtlasFrame(ctx, vfxEntry, 1, 3, 0, 0, 114, { alpha: breath });
+      // 舊版素材：R1:4/5 內嵌直視八卦陣圓會造成跳動，僅 R1:3 單格靜置（固定亮度、不呼吸、不循環）
+      draw(3, 1);
+    } else if (a < AF) {
+      // 觸發強度脈衝：R1:3 基線 -> 0.16s 起 smoothstep 淡入 R1:5 爆發 -> 0.60s 起收到 R1:4 -> 接入常駐循環
+      if (a < 0.16) draw(3, 1);
+      else if (a < 0.42) { const p = sstep((a - 0.16) / 0.26); draw(3, 1 - p); draw(5, p); }
+      else if (a < 0.60) draw(5, 1);
+      else { const p = sstep((a - 0.60) / 0.20); draw(5, 1 - p); draw(4, p); }
     } else {
-      // 觸發強度脈衝（三格格心對齊、交叉淡入，零跳位）：
-      // R1:3 基線 →0.16s 起淡入 R1:5 爆發 →0.52s 起淡至 R1:4 常駐；尺寸依各格光暈範圍補償，橢圓核心恆等大
-      const a = fx.age;
-      const draw = (col, size, mul) => drawVfxAtlasFrame(ctx, vfxEntry, 1, col, 0, 0, size, { alpha: breath * mul });
-      if (a < 0.16) draw(3, 114, 1);
-      else if (a < 0.30) { const p = (a - 0.16) / 0.14; draw(3, 114, 1 - p); draw(5, 129, p); }
-      else if (a < 0.52) draw(5, 129, 1);
-      else if (a < 0.68) { const p = (a - 0.52) / 0.16; draw(5, 129, 1 - p); draw(4, 122, p); }
-      else draw(4, 122, 1);
+      // 常駐循環：三格同一圖案的三檔強度，沿 4->5->4->3->4 乒乓序列全程連續補間（每段 SEG 秒 smoothstep 交叉淡化；
+      // 不持格、不硬切，亮度起伏是使用者拍板接受的強度脈動，連續化後不再有階梯感）。相位由 fx.age 驅動：
+      // 常駐起點（age=AF）恰純 R1:4，與進場收尾同格，無銜接跳位。
+      const SEQ = [4, 5, 4, 3];
+      const u = ((a - AF) / SEG) % 4;
+      const idx = Math.floor(u) % 4;
+      const p = sstep(u - Math.floor(u));
+      draw(SEQ[idx], 1 - p);
+      if (p > 0.001) draw(SEQ[(idx + 1) % 4], p);
     }
     ctx.restore();
   }

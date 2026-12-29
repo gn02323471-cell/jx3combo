@@ -285,7 +285,8 @@ function getNormalizedVfxFrame(entry, row, col) {
   let meta = null;
   if (entry === VFX_REGISTRY.chunyangVfx && row === 1 && col >= 3 && col <= 5) {
     // R1:3~5 皆為壓扁透視陣面（基線／中／峰值強度），先拉伸還原至正方形畫布，
-    // 再由 drawChunyangZhenShanHeGround 的 scale(1,0.52) 統一壓回貼地橢圓，三格同構互換零跳位
+    // 再由 drawChunyangZhenShanHeGround 的 scale(1,0.52) 統一壓回貼地橢圓；第 9 版三格 rect 已統一
+    // 315×248 且橢圓中心同位、共用同一 size（CHUNYANG_ARRAY_ALIGN），壓扁程度與錨點一致、換格零跳位（CHANGELOG 第 9 版）
     const sq = Math.max(fr.w, fr.h);
     off.width = sq; off.height = sq;
     off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, 0, 0, sq, sq);
