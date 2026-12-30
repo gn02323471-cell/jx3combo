@@ -4,7 +4,7 @@
  * 依賴：全域 state、ELEMENTS（來自 data/elements-sects.js）、
  *       getRegistryEntry / getProcessedSpriteSource / has*Vfx（來自 js/sprite-engine.js）、
  *       drawVfxAtlasFrame / drawChunyangZhenShanHeGround / drawChunyangShengTaiJiShield /
- *       drawWanhuaChunniShield / drawShaolinWuXiangShield（來自 js/vfx-renderer.js）、
+ *       drawWanhuaChunniShield / drawShaolinWuXiangShield / drawQixiuJianWuGround（來自 js/vfx-renderer.js）、
  *       COLS / ROWS / battleCanvas / vfxCanvas / boardCanvas / selectEnemyTarget /
  *       finishDrag / updateTimerHud / sleep（來自 index.html 內聯 script）、
  *       drawCharacter / drawDebugLabel / drawAnchorCrosshair / resolveAnimSequence（來自 js/sprite-preview.js）
@@ -26,6 +26,29 @@ battleCanvas.addEventListener('click', ev => {
   const rect = battleCanvas.getBoundingClientRect(), x = ev.clientX - rect.left, y = ev.clientY - rect.top;
   for (const box of state.enemyHitBoxes) if (x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) { selectEnemyTarget(box.index); return; }
 });
+
+/* 玩家舞台座席（所有玩家相關繪製唯一取位入口）：home(0.25w) ＋ lunge 前傾 − evadeShift 後撤
+ * ＋ 普攻跳近身相位（p.dash.t0 驅動 MELEE_DASH 時間軸：outMs 弧線躍至敵前 → holdMs 接戰停留 → backMs 弧線跳回）。
+ * 腳下鎮山河／生太極／春泥／金鐘／劍舞陣與 trackPlayer 特效全走同一函式，跳走時不會脫節留原地。 */
+function getPlayerStagePos(p, w, h) {
+  let x = w * 0.25 + (p.lunge || 0) * 44 - (p.evadeShift || 0) * 26, y = h * 0.9;
+  if (p.dash && typeof MELEE_DASH !== 'undefined') {
+    const D = MELEE_DASH, el = performance.now() - p.dash.t0;
+    const span = (w * 0.72 - D.standGap) - w * 0.25;
+    if (el < D.outMs) {
+      const k = el / D.outMs;
+      x += span * (1 - (1 - k) * (1 - k));
+      y -= D.arc * Math.sin(Math.PI * k);
+    } else if (el < D.outMs + D.holdMs) {
+      x += span;
+    } else if (el < D.outMs + D.holdMs + D.backMs) {
+      const k = (el - D.outMs - D.holdMs) / D.backMs;
+      x += span * (1 - k * k);
+      y -= D.arcBack * Math.sin(Math.PI * k);
+    }
+  }
+  return { x, y };
+}
 
 function drawTaijiAura(ctx, x, y, t) {
   ctx.save(); ctx.translate(x, y - 4); ctx.scale(1, 0.34); ctx.rotate(t * 0.9);
@@ -107,7 +130,7 @@ function gameLoop(now) {
         state.enemyHitBoxes.push({ index: it.i, x: sx - 25, y: sy - 60, w: 50, h: 65 });
       });
 
-      const px = w * 0.25 + p.lunge * 44 - p.evadeShift * 26, py = h * 0.9;
+      const pPos = getPlayerStagePos(p, w, h), px = pPos.x, py = pPos.y;
       const cyVfx = (p.sect.id === 'chunyang') ? hasChunyangVfx() : null;
       const playerEntry = getRegistryEntry(p.sect.spriteKey);
       const playerHasSprite = !!getProcessedSpriteSource(playerEntry);
@@ -127,6 +150,11 @@ function gameLoop(now) {
         animState: p.animState, animElapsed: p.animElapsed, time: t, hurtFlash: p.hurtFlash
       });
 
+      // 【人物上層】七秀劍舞迴避陣（R0 常駐 buff，fx.age 相位驅動；略透明 0.75 可透出人物）
+      const qxVfxGround = (p.sect.id === 'qixiu') ? hasQixiuVfx() : null;
+      if (qxVfxGround && (p.jianwu > 0 || state.qxJianwuFx)) {
+        drawQixiuJianWuGround(battleCtx, qxVfxGround, px, py, playerDrawH, t, dt, p.jianwu > 0);
+      }
       // 【人物上層】生太極球形護盾特效（R0:0~5，含展開 / 呼吸循環 / 破裂淡出）
       if (cyVfx && ((p.shengTaiJi && p.shengTaiJi.shield > 0) || state.cyShieldFx)) {
         drawChunyangShengTaiJiShield(battleCtx, cyVfx, px, py, playerDrawH, t, dt, !!(p.shengTaiJi && p.shengTaiJi.shield > 0));
@@ -160,10 +188,7 @@ function gameLoop(now) {
       }
       if (p.sect.id === 'qixiu' && p.jianwu > 0) {
         const qxVfxRing = hasQixiuVfx();
-        if (qxVfxRing) {
-          const col = Math.floor(t * 7) % qxVfxRing.customRows[0].length;
-          drawVfxAtlasFrame(battleCtx, qxVfxRing, 0, col, px, py - playerDrawH * 0.45, Math.max(112, playerDrawH * 1.25), { alpha: 0.72 });
-        } else {
+        if (!qxVfxRing) {
           for (let i = 0; i < p.jianwu; i++) {
             const ang = t * 2.1 + (i * Math.PI * 2) / p.jianwu;
             battleCtx.fillStyle = 'rgba(45,212,191,0.85)';
@@ -273,15 +298,15 @@ function gameLoop(now) {
       // 天策序列 VFX（戰八方、龍牙、嘯如虎、普攻槍芒）
       const tcVfxTop = hasTianceVfx();
       if (tcVfxTop && state.tcFxList.length) {
-        const tcP = state.player;
+        const tcPos = state.player ? getPlayerStagePos(state.player, vw, vh) : null;
         for (let i = state.tcFxList.length - 1; i >= 0; i--) {
           const fx = state.tcFxList[i];
           fx.age += dt;
           if (fx.age < 0) continue; // 延遲排程格尚未開始播放
           const pr = Math.min(1, fx.age / fx.maxAge);
           if (pr >= 1) { state.tcFxList.splice(i, 1); continue; }
-          const drawX = (fx.trackPlayer && tcP) ? (vw * 0.25 + tcP.lunge * 44 - tcP.evadeShift * 26) : fx.x;
-          const drawY = (fx.trackPlayer && tcP) ? (vh * 0.9) : fx.y;
+          const drawX = (fx.trackPlayer && tcPos) ? tcPos.x : fx.x;
+          const drawY = (fx.trackPlayer && tcPos) ? tcPos.y : fx.y;
           const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
           drawVfxAtlasFrame(vfxCtx, tcVfxTop, fx.row, fx.col, drawX, drawY, fx.size, {
             alpha: a, anchorY: fx.anchorY, scaleX: fx.scaleX
@@ -290,20 +315,21 @@ function gameLoop(now) {
       } else if (!tcVfxTop && state.tcFxList.length) {
         state.tcFxList = [];
       }
-      // 七秀序列 VFX（劍主天地、玳弦急曲、江海凝光）
+      // 七秀序列 VFX（劍主天地、玳弦急曲、江海凝光、江海追擊斬擊）
       const qxVfxTop = hasQixiuVfx();
       if (qxVfxTop && state.qxFxList.length) {
-        const qxP = state.player;
+        const qxPos = state.player ? getPlayerStagePos(state.player, vw, vh) : null;
         for (let i = state.qxFxList.length - 1; i >= 0; i--) {
           const fx = state.qxFxList[i];
           fx.age += dt;
           if (fx.age < 0) continue;
           const pr = Math.min(1, fx.age / fx.maxAge);
           if (pr >= 1) { state.qxFxList.splice(i, 1); continue; }
-          const drawX = (fx.trackPlayer && qxP) ? (vw * 0.25 + qxP.lunge * 44 - qxP.evadeShift * 26) : fx.x;
-          const drawY = (fx.trackPlayer && qxP) ? (vh * 0.9) : fx.y;
+          const drawX = (fx.trackPlayer && qxPos) ? qxPos.x : fx.x;
+          const drawY = (fx.trackPlayer && qxPos) ? qxPos.y : fx.y;
           const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
-          drawVfxAtlasFrame(vfxCtx, qxVfxTop, fx.row, fx.col, drawX, drawY, fx.size, {
+          const s = (fx.scaleFrom ?? 1) + ((fx.scaleTo ?? 1) - (fx.scaleFrom ?? 1)) * pr;
+          drawVfxAtlasFrame(vfxCtx, qxVfxTop, fx.row, fx.col, drawX, drawY, fx.size * s, {
             alpha: a, anchorY: fx.anchorY, scaleX: fx.scaleX
           });
         }
@@ -311,51 +337,71 @@ function gameLoop(now) {
         state.qxFxList = [];
       }
       // 少林序列 VFX（韋陀獻杵、摩訶無量佛掌飛行/光柱、降攻；全程 source-over 保留水墨黑煙）
-      const slVfxTop = hasShaolinVfx();
-      if (slVfxTop && state.slFxList.length) {
-        const slP = state.player;
-        for (let i = state.slFxList.length - 1; i >= 0; i--) {
-          const fx = state.slFxList[i];
-          fx.age += dt;
-          if (fx.age < 0) continue; // 延遲排程格尚未開始播放
-          const pr = Math.min(1, fx.age / fx.maxAge);
-          if (pr >= 1) { state.slFxList.splice(i, 1); continue; }
-          if (fx.type === 'proj') {
-            const x = fx.x0 + (fx.x1 - fx.x0) * pr;
-            const y = fx.y0 + (fx.y1 - fx.y0) * pr;
-            drawVfxAtlasFrame(vfxCtx, slVfxTop, fx.row, fx.col, x, y, fx.size, { alpha: 0.98, anchorY: fx.anchorY ?? 0.5 });
-          } else {
-            const drawX = (fx.trackPlayer && slP) ? (vw * 0.25 + slP.lunge * 44 - slP.evadeShift * 26) : fx.x;
-            const drawY = (fx.trackPlayer && slP) ? (vh * 0.9) : fx.y;
-            const s = (fx.scaleFrom ?? 1) + ((fx.scaleTo ?? 1) - (fx.scaleFrom ?? 1)) * pr;
-            const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
-            drawVfxAtlasFrame(vfxCtx, slVfxTop, fx.row, fx.col, drawX, drawY, fx.size * s, {
-              alpha: a, anchorY: fx.anchorY, scaleX: fx.scaleX
-            });
-          }
-        }
-      } else if (!slVfxTop && state.slFxList.length) {
-        state.slFxList = [];
-      }
-    }
+              const slVfxTop = hasShaolinVfx(); // marker
+       if (slVfxTop && state.slFxList.length) {
+         const slPos = state.player ? getPlayerStagePos(state.player, vw, vh) : null;
+         for (let i = state.slFxList.length - 1; i >= 0; i--) {
+           const fx = state.slFxList[i];
+           fx.age += dt;
+           if (fx.age < 0) continue; // 延遲排程格尚未開始播放
+           const pr = Math.min(1, fx.age / fx.maxAge);
+           if (pr >= 1) { state.slFxList.splice(i, 1); continue; }
+           if (fx.type === 'proj') {
+             const x = fx.x0 + (fx.x1 - fx.x0) * pr;
+             const y = fx.y0 + (fx.y1 - fx.y0) * pr - (fx.arc || 0) * Math.sin(Math.PI * pr);
+             const s = (fx.scaleFrom ?? 1) + ((fx.scaleTo ?? 1) - (fx.scaleFrom ?? 1)) * pr;
+             const sx = fx.flipSegs ? (Math.floor(pr * fx.flipSegs) % 2 ? -1 : 1) : (fx.scaleX ?? 1);
+             drawVfxAtlasFrame(vfxCtx, slVfxTop, fx.row, fx.col, x, y, fx.size * s, { alpha: fx.alpha ?? 0.98, anchorY: fx.anchorY ?? 0.5, scaleX: sx });
+           } else {
+             const drawX = (fx.trackPlayer && slPos) ? slPos.x + (fx.trackXOffset || 0) : fx.x;
+             const drawY = (fx.trackPlayer && slPos) ? slPos.y + (fx.trackYOffset || 0) : fx.y;
+             const s = (fx.scaleFrom ?? 1) + ((fx.scaleTo ?? 1) - (fx.scaleFrom ?? 1)) * pr;
+             const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
+             drawVfxAtlasFrame(vfxCtx, slVfxTop, fx.row, fx.col, drawX, drawY, fx.size * s, {
+               alpha: a, anchorY: fx.anchorY, scaleX: fx.scaleX
+             });
+           }
+         }
+       } else if (!slVfxTop && state.slFxList.length) {
+         state.slFxList = [];
+       }
+       // 五行普攻序列 VFX（attack.png：R0 金 R1 木 R2 水 R3 火 R4 土，影格原向右→左、scaleX:-1 鏡像命中）
+       const elVfxTop = hasElementAttackVfx();
+       if (elVfxTop && state.attackFxList.length) {
+         for (let i = state.attackFxList.length - 1; i >= 0; i--) {
+           const fx = state.attackFxList[i];
+           fx.age += dt;
+           if (fx.age < 0) continue; // 延遲排程格尚未開始播放
+           const pr = Math.min(1, fx.age / fx.maxAge);
+           if (pr >= 1) { state.attackFxList.splice(i, 1); continue; }
+           const s = (fx.scaleFrom ?? 1) + ((fx.scaleTo ?? 1) - (fx.scaleFrom ?? 1)) * pr;
+           const a = (fx.alpha ?? 1) * (fx.fadeOut ? (1 - pr) : 1);
+           drawVfxAtlasFrame(vfxCtx, elVfxTop, fx.row, fx.col, fx.x, fx.y, fx.size * s, {
+             alpha: a, anchorY: fx.anchorY, scaleX: fx.scaleX
+           });
+         }
+       } else if (!elVfxTop && state.attackFxList.length) {
+         state.attackFxList = [];
+       }
+     }
 
-    const bw = boardCanvas.clientWidth, bh = boardCanvas.clientHeight;
-    if (bw && bh) {
-      const cw = bw / COLS, ch = bh / ROWS, rad = Math.min(cw, ch) * 0.43;
-      boardCtx.clearRect(0, 0, bw, bh);
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-        boardCtx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.18)';
-        boardCtx.fillRect(c * cw, r * ch, cw, ch);
-      }
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-        const o = state.board[r][c]; if (!o || (state.dragging && state.dragging.r === r && state.dragging.c === c)) continue;
-        o.x += (c - o.x) * Math.min(1, dt * 22); o.y += (r - o.y) * Math.min(1, dt * 22); o.scale += (1 - o.scale) * Math.min(1, dt * 14);
-        drawOrb(boardCtx, (o.x + 0.5) * cw, (o.y + 0.5) * ch, rad * o.scale, o.type, o.alpha);
-      }
-      if (state.dragging) { const o = state.board[state.dragging.r]?.[state.dragging.c]; if (o) drawOrb(boardCtx, state.dragging.x, state.dragging.y, rad * 1.18, o.type, 0.96); }
-    }
-  }
-  requestAnimationFrame(gameLoop);
+     const bw = boardCanvas.clientWidth, bh = boardCanvas.clientHeight;
+     if (bw && bh) {
+       const cw = bw / COLS, ch = bh / ROWS, rad = Math.min(cw, ch) * 0.43;
+       boardCtx.clearRect(0, 0, bw, bh);
+       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+         boardCtx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.18)';
+         boardCtx.fillRect(c * cw, r * ch, cw, ch);
+       }
+       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+         const o = state.board[r][c]; if (!o || (state.dragging && state.dragging.r === r && state.dragging.c === c)) continue;
+         o.x += (c - o.x) * Math.min(1, dt * 22); o.y += (r - o.y) * Math.min(1, dt * 22); o.scale += (1 - o.scale) * Math.min(1, dt * 14);
+         drawOrb(boardCtx, (o.x + 0.5) * cw, (o.y + 0.5) * ch, rad * o.scale, o.type, o.alpha);
+       }
+       if (state.dragging) { const o = state.board[state.dragging.r]?.[state.dragging.c]; if (o) drawOrb(boardCtx, state.dragging.x, state.dragging.y, rad * 1.18, o.type, 0.96); }
+     }
+   }
+   requestAnimationFrame(gameLoop);
 }
 
 function drawOrb(ctx, cx, cy, rad, type, alpha = 1) {

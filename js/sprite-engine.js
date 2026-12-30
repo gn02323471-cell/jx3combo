@@ -346,18 +346,18 @@ function getNormalizedVfxFrame(entry, row, col) {
     off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
     meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
   } else if (entry === VFX_REGISTRY.qixiuVfx && row === 3) {
-    // 七秀江海凝光（R3）：底部中心對齊地面
+    // 七秀江海凝光（R3）：底部中心對齊地面（畫布常數已隨圖集改為 2048×1920 等比縮放）
     const sc = entry._normScale || 1;
-    const cw = Math.max(Math.round(432 * sc), fr.w);
-    const ch = Math.max(Math.round(326 * sc), fr.h);
+    const cw = Math.max(Math.round(384 * sc), fr.w);
+    const ch = Math.max(Math.round(290 * sc), fr.h);
     off.width = cw; off.height = ch;
     const dx = (cw - fr.w) / 2, dy = ch - fr.h;
     off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
     meta = { canvas: off, w: cw, h: ch, fr, dx, dy, anchorY: 1.0 };
   } else if (entry === VFX_REGISTRY.qixiuVfx) {
-    // 七秀 R0 劍舞環 / R1 劍主天地 / R2 玳弦急曲（中心對齊）
+    // 七秀 R0 劍舞環 / R1 劍主天地 / R2 玳弦急曲 / R4 追擊斬擊（中心對齊；408 已隨 2048 圖寬縮為 363）
     const sc = entry._normScale || 1;
-    const size = Math.max(Math.round(408 * sc), fr.w, fr.h);
+    const size = Math.max(Math.round(363 * sc), fr.w, fr.h);
     off.width = size; off.height = size;
     const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
     off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
@@ -375,6 +375,14 @@ function getNormalizedVfxFrame(entry, row, col) {
     // 少林 R0 韋陀斬擊 / R3 降攻 / R4 暈星（中心對齊）
     const sc = entry._normScale || 1;
     const size = Math.max(Math.round(408 * sc), fr.w, fr.h);
+    off.width = size; off.height = size;
+    const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
+    off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
+    meta = { canvas: off, w: size, h: size, fr, dx, dy, anchorY: 0.5 };
+  } else if (entry === VFX_REGISTRY.elementVfx) {
+    // 五行普攻特效（attack.png 各屬行）：中心對齊正方形畫布（實測最大 375×353）
+    const sc = entry._normScale || 1;
+    const size = Math.max(Math.round(400 * sc), fr.w, fr.h);
     off.width = size; off.height = size;
     const dx = (size - fr.w) / 2, dy = (size - fr.h) / 2;
     off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
@@ -413,6 +421,11 @@ function hasQixiuVfx() {
 
 function hasShaolinVfx() {
   const e = VFX_REGISTRY.shaolinVfx;
+  return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
+}
+
+function hasElementAttackVfx() {
+  const e = VFX_REGISTRY.elementVfx;
   return (e && getProcessedSpriteSource(e) && e.customRows?.length >= 5) ? e : null;
 }
 

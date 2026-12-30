@@ -18,6 +18,25 @@ function spawnVfx(element, x, y, scale = 1) {
   state.vfxList.push({ x, y, color: info.color, light: info.light, age: 0, maxAge: 0.42, scale });
 }
 
+/* 五行普攻命中特效（sect/attack.png）：依玩家屬行取 R0 金 / R1 木 / R2 水 / R3 火 / R4 土，
+ * 每列 4 格依序播放（每格 85ms、相鄰微重疊）；原影格動向為右→左，一律 scaleX:-1 鏡像成左→右命中。
+ * 素材未載入時退回通用元素圓環。 */
+function spawnElementAttackVfx(element, x, y, size = 112) {
+  const entry = hasElementAttackVfx();
+  if (!entry) { spawnVfx(element, x, y); return; }
+  const row = (typeof ELEMENT_VFX_ROW !== 'undefined' ? ELEMENT_VFX_ROW[element] : null) ?? 0;
+  const count = Math.max(1, entry.customRows[row]?.length || 4);
+  const seq = [];
+  for (let i = 0; i < count; i++) {
+    seq.push({
+      at: i * 85, dur: 95, row, col: i, x, y,
+      size: size + i * 10, alpha: 1, scaleX: -1,
+      scaleFrom: 0.92, scaleTo: 1.05, fadeOut: i === count - 1
+    });
+  }
+  pushFxScript(state.attackFxList, seq);
+}
+
 /* 通用特效序列排程器（資料驅動）：script 為時間軸清單 [{ at, dur, row, col, ...影格選項 }]
  * at = 相對序列起點的延遲毫秒，dur = 該影格顯示毫秒。
  * 全部影格一次推入（age 為負值＝尚未開始，由各門派 FxList 主迴圈遞增觸發），
@@ -28,7 +47,7 @@ function pushFxScript(fxList, script) {
     fxList.push({
       type: s.type || 'frame', row: s.row, col: s.col,
       x: s.x, y: s.y, size: s.size,
-      x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1,
+      x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, arc: s.arc, flipSegs: s.flipSegs,
       age: -(s.at || 0) / 1000, maxAge: s.dur / 1000,
       alpha: s.alpha, scaleFrom: s.scaleFrom, scaleTo: s.scaleTo,
       fadeOut: !!s.fadeOut, anchorY: s.anchorY, scaleX: s.scaleX
@@ -371,6 +390,96 @@ function spawnQixiuSeqVfx(row, x, y, size, fps, opt = {}) {
   }
 }
 
+// 七秀【劍舞迴避陣】（Row 0 常駐）：比照純陽鎮山河的 buff 維持特效，以 state.qxJianwuFx.age 驅動相位——
+// 展開（0~0.36s）R0:0->1->2 逐格放大；維持（age>=0.36s）自 R0:2 起依序循環，每格 0.5s、末 35% 與下一格 smoothstep 交叉淡化；
+// 結束（jianwu 歸零）沿同一相位 0.25s 淡出後清除。繪於人物上層（人物之後），全域透明係數 QX_JWU_ALPHA=0.75 讓蝴蝶可透出人物；
+// 位置不變，依每格正規化畫布內容底緣貼地（非畫布底緣）。
+const QX_JWU_ALPHA = 0.75; // 七秀劍舞迴避陣（人物上層）全域透明係數：0.92 維持 ×0.75 ≈ 0.69
+function drawQixiuJianWuGround(ctx, vfxEntry, px, py, playerDrawH, t, dt, active) {
+  const count = vfxEntry.customRows?.[0]?.length || 0;
+  if (!count) return;
+  const size = Math.max(132, playerDrawH * 1.65);
+  let fx = state.qxJianwuFx;
+  if (active && !fx) fx = state.qxJianwuFx = { age: 0, fadeAge: null };
+  if (!fx) return;
+  fx.age += dt;
+  let alphaMul = 1;
+  if (active) {
+    fx.fadeAge = null;
+  } else {
+    if (fx.fadeAge === null) fx.fadeAge = 0; else fx.fadeAge += dt;
+    alphaMul = Math.max(0, 1 - fx.fadeAge / 0.25);
+    if (alphaMul <= 0) { state.qxJianwuFx = null; return; }
+  }
+  const sstep = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const drawFrame = (col, alpha, scaleMul = 1) => {
+    const meta = getNormalizedVfxFrame(vfxEntry, 0, col);
+    if (!meta) return;
+    const drawSize = size * scaleMul;
+    const dh = drawSize * (meta.h / meta.w);
+    // R0 內容在正方形畫布中垂直置中，直接以畫布底緣錨定會使可見陣法底緣懸空（留白達畫布高約 14~20%）；
+    // 改以內容底緣 (dy + fr.h) 對齊腳底：錨點下移畫布底部留白高度。
+    const bottomPad = dh * (1 - (meta.dy + meta.fr.h) / meta.h);
+    drawVfxAtlasFrame(ctx, vfxEntry, 0, col, px, py + 3 + bottomPad, drawSize, { alpha: alpha * alphaMul * QX_JWU_ALPHA, anchorY: 1.0 });
+  };
+  const OPEN = 0.36;
+  if (fx.age < OPEN) {
+    const idx = Math.min(count - 1, Math.floor(fx.age / 0.12));
+    drawFrame(idx, 0.55 + idx * 0.15, 0.94 + idx * 0.03);
+    return;
+  }
+  const slotDur = 0.5;
+  const u = ((fx.age - OPEN) / slotDur) % count;
+  const base = Math.floor(u);
+  const idx = (2 + base) % count;
+  const fr = u - base;
+  const cp = fr > 0.65 ? sstep((fr - 0.65) / 0.35) : 0;
+  drawFrame(idx, 0.92 * (1 - cp));
+  if (cp > 0.001) drawFrame((idx + 1) % count, 0.92 * cp);
+}
+
+// 七秀江海追擊斬擊（Row 4）：比照純陽兩儀化形的連斬呈現——固定四方位走位、尺寸逐刀遞增、
+// 每刀五格播完才下一刀（相鄰不重疊）、傷害在峰值格（R4:2）落地。
+// 時間軸：每格 49ms、每刀間隔 266ms（245ms 動畫 + 21ms 緩衝），峰值落在每刀起手後 98ms。
+const JIANGHAI_SLASH = {
+  frameDur: 49,
+  gap: 266,
+  peakAt: 98,
+  slots: [
+    { ox: -20, oy: -26, size: 112, flipX: false }, // 第1刀 左上（左→右）
+    { ox:  22, oy:  -8, size: 122, flipX: true  }, // 第2刀 右中（右→左）
+    { ox: -14, oy:  16, size: 132, flipX: false }, // 第3刀 左下（左→右）
+    { ox:  20, oy: -30, size: 142, flipX: true  }  // 第4刀 右上（右→左）
+  ],
+  scales: [[0.92, 0.98], [0.98, 1.04], [1.04, 1.08], [1.08, 1.04], [1.04, 0.96]],
+  alphas: [0.9, 0.98, 1.0, 0.96, 0.82]
+};
+function jiangHaiSlashMs(count) {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  return n ? (n - 1) * JIANGHAI_SLASH.gap + JIANGHAI_SLASH.frameDur * 5 : 0;
+}
+async function playQixiuJiangHaiChaseVfx(count, w, h, onHit) {
+  const tx = w * 0.73, ty = h * 0.9 - 46;
+  const total = Math.max(0, Math.floor(Number(count) || 0));
+  for (let k = 0; k < total; k++) {
+    const slot = JIANGHAI_SLASH.slots[k % JIANGHAI_SLASH.slots.length];
+    const script = [];
+    for (let c = 0; c < 5; c++) {
+      script.push({
+        at: c * JIANGHAI_SLASH.frameDur, dur: JIANGHAI_SLASH.frameDur,
+        row: 4, col: c, x: tx + slot.ox, y: ty + slot.oy, size: slot.size,
+        alpha: JIANGHAI_SLASH.alphas[c], scaleX: slot.flipX ? -1 : 1,
+        scaleFrom: JIANGHAI_SLASH.scales[c][0], scaleTo: JIANGHAI_SLASH.scales[c][1],
+        fadeOut: c === 4
+      });
+    }
+    pushFxScript(state.qxFxList, script);
+    await sleep(JIANGHAI_SLASH.peakAt);
+    if (typeof onHit === 'function' && onHit(k) === false) return;
+    await sleep(JIANGHAI_SLASH.gap - JIANGHAI_SLASH.peakAt);
+  }
+}
+
 // 少林序列 VFX 排程器（支援 delay、anchorY、flipX、trackPlayer、cols 指定影格）
 function spawnShaolinSeqVfx(row, x, y, size, fps, opt = {}) {
   const e = hasShaolinVfx();
@@ -392,35 +501,39 @@ function spawnShaolinSeqVfx(row, x, y, size, fps, opt = {}) {
   });
 }
 
-// 少林【韋陀獻杵】（Row 0）：金墨斜弧斬 → 大弧斬（衝擊幀結算傷害）→ 星爆 → 地面氣浪環 → 餘煙；命中後仍存活才播降攻（Row 3）
-// 時間軸（毫秒）：impact（揮棍前刺 R1:3 衝擊幀）＝ 180ms
+// 少林【韋陀獻杵】（Row 0）：R0:0 自人物前方擲出（飛行中左右翻面 3 段）→ 抵達全列統一點後 R0:1 大弧斬（衝擊幀結算傷害）→ 星爆 → 地面氣浪環 → 餘煙；命中後仍存活才播降攻（Row 3）
+// 時間軸（毫秒，隨 flight／d 自動推導）：R0:0 飛行 0~flight → R0:1 flight~flight+d → impact＝flight+d+20 → R0:2/3/4 impact~impact+3d → R3 起播＝impact+3d
 async function playShaolinWeiTuoVfx(w, h, onImpact) {
-  const tx = w * 0.73, ty = h * 0.9 - 42;
+  const S = 1.10, flight = 240, d = Math.round(120 * S); // 影格基準 120ms × 放慢 10%（d＝132ms）
+  const tx = w * 0.73, ty = h * 0.9 - 42; // 全列統一點＝Row 0 標準落點（敵人腳下）
+  const launchX = w * 0.25 + 56; // 擲出起點＝人物前方（含 lunge 前傾 44px 快照）
   pushFxScript(state.slFxList, [
-    { at: 0,  dur: 100, row: 0, col: 0, x: tx, y: ty, size: 118, alpha: 0.98, anchorY: 0.5 },
-    { at: 80, dur: 110, row: 0, col: 1, x: tx, y: ty, size: 128, alpha: 1, anchorY: 0.5 }
+    { at: 0, dur: flight, type: 'proj', row: 0, col: 0, x0: launchX, y0: ty, x1: tx, y1: ty, size: 118, alpha: 0.98, anchorY: 0.5, arc: 16, flipSegs: 3, scaleFrom: 0.94, scaleTo: 1 },
+    { at: flight, dur: d, row: 0, col: 1, x: tx, y: ty, size: 128, alpha: 1, anchorY: 0.5 }
   ]);
-  await sleep(180);
+  const impactAt = flight + d + 20; // 飛行 flight ＋ 衝擊幀 d ＋ 20ms 緩衝
+  await sleep(impactAt);
   let appliedDown = false;
   if (typeof onImpact === 'function') appliedDown = !!onImpact();
   pushFxScript(state.slFxList, [
-    { at: 0,   dur: 100, row: 0, col: 2, x: tx, y: ty, size: 132, alpha: 1, anchorY: 0.5 },
-    { at: 80,  dur: 110, row: 0, col: 3, x: tx, y: ty + 18, size: 124, alpha: 0.95, anchorY: 0.5 },
-    { at: 170, dur: 130, row: 0, col: 4, x: tx, y: ty, size: 118, alpha: 0.9, fadeOut: true, anchorY: 0.5 }
+    { at: 0,   dur: d, row: 0, col: 2, x: tx, y: ty, size: 132, alpha: 1, anchorY: 0.5 },
+    { at: d,   dur: d, row: 0, col: 3, x: tx, y: ty + 18, size: 124, alpha: 0.95, anchorY: 0.5 },
+    { at: d*2, dur: d, row: 0, col: 4, x: tx, y: ty, size: 118, alpha: 0.9, fadeOut: true, anchorY: 0.5 }
   ]);
-  // 降攻 Row 3：原於衝擊後 80ms 觸發再延遲 0.02s 起畫（≈262ms），此處一次排程 delay 補足 0.08+0.02
-  if (appliedDown) spawnShaolinSeqVfx(3, tx, ty - 28, 98, 10, { delay: 0.1 });
-  await sleep(300);
+  // 降攻 Row 3：延後起播以避免蓋住 R0 爆發尾格（R0 收尾＝impactAt＋3d，起播點與收尾同點）
+  if (appliedDown) spawnShaolinSeqVfx(3, tx, ty - 28, 98, 10, { delay: (d * 3) / 1000 });
+  await sleep(d * 3);
 }
 
-// 少林【摩訶無量】（Row 1）：t=0 玩家法輪 R1:0 → 380~510ms 佛掌 R1:1 飛行（衝擊時結算）→ 目標腳底 R1:2→3→4→5 光柱/金蓮（底部錨點）
+// 少林【摩訶無量】（Row 1）：t=0 頭頂法輪 R1:0（py−130，300ms 後擴散淡出）→ 330~510ms 佛掌 R1:1 自頭頂斜線俯衝至目標身上（衝擊時結算）→ 目標腳底 R1:2→3→4→5 光柱/金蓮（底部錨點）
 // 時間軸（毫秒）：impact（人物重踏前刺 R2:4 落地爆發）＝ 510ms
 async function playShaolinMoHeVfx(w, h, onImpact) {
   const px = w * 0.25, py = h * 0.9;
   const tx = w * 0.73, ty = h * 0.9;
   pushFxScript(state.slFxList, [
-    { at: 0,   dur: 400, row: 1, col: 0, x: px, y: py - 45, size: 112, alpha: 0.95, anchorY: 0.5 },
-    { at: 380, dur: 130, type: 'proj', row: 1, col: 1, x0: px + 25, y0: py - 48, x1: tx - 15, y1: ty - 48, size: 122, anchorY: 0.5 }
+    { at: 0,   dur: 300, row: 1, col: 0, x: px, y: py - 130, size: 112, alpha: 0.95, anchorY: 0.5 },
+    { at: 300, dur: 90,  row: 1, col: 0, x: px, y: py - 130, size: 112, alpha: 0.9, anchorY: 0.5, scaleTo: 1.12, fadeOut: true },
+    { at: 330, dur: 180, type: 'proj', row: 1, col: 1, x0: px + 8, y0: py - 128, x1: tx - 10, y1: ty - 50, size: 122, anchorY: 0.5, scaleFrom: 0.9, scaleTo: 1.15 }
   ]);
   await sleep(510);
   state.screenShake = 0.22;
