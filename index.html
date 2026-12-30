@@ -407,6 +407,7 @@
       board: [],
       dragging: null,
       vfxList: [],
+      attackFxList: [],    // 五行普攻命中特效序列（sect/attack.png，依玩家屬行選列）
       cyFxList: [],        // 純陽專用序列 VFX（太極無極飛劍、兩儀化形連斬等）
       cyShieldFx: null,    // 純陽生太極狀態 VFX：{ mode:'open'|'sustain'|'break', age:0 }
       cyZhenShanHe: null,  // 純陽鎮山河落劍動畫：{ age:0, active:true }
@@ -414,6 +415,7 @@
       whChunniFx: null,    // 萬花春泥護花護盾：{ mode:'open'|'sustain'|'fade', age:0 }
       tcFxList: [],        // 天策專用序列 VFX（戰八方、龍牙、嘯如虎、普攻槍芒）
       qxFxList: [],        // 七秀專用序列 VFX（劍主天地、玳弦急曲、江海凝光）
+      qxJianwuFx: null,    // 七秀劍舞迴避陣常駐 VFX：{ age:0, fadeAge:null|秒 }（比照鎮山河相位）
       slFxList: [],        // 少林專用序列 VFX（韋陀獻杵、摩訶無量、降攻）
       slWuxiangFx: null,   // 少林無相訣金鐘：{ mode:'open'|'sustain'|'fade', age:0 }
       screenShake: 0,      // 短暫震屏計時
@@ -547,7 +549,8 @@
         channa: 0, wuxiangTurns: 0,
         jianwu: 0, jianghaiTurns: 0, jianghaiStacks: 0,
         animState: 'idle', animTimer: 0, animElapsed: 0, animLocked: false,
-        hurtFlash: 0, lunge: 0, evadeShift: 0
+        hurtFlash: 0, lunge: 0, evadeShift: 0,
+        dash: null // 普攻跳近身狀態 { t0 }：由 getPlayerStagePos 依 MELEE_DASH 時間軸算弧線位移
       };
     }
 
@@ -603,6 +606,18 @@
       return Math.round((e.frame / fps) * 1000);
     }
 
+    /* 普攻跳近身時間軸：弧線躍至敵前 outMs → 接戰停留 holdMs（補完 attack 殘餘幀）→ 弧線跳回 backMs。
+     * 同一時間軸由 stage-renderer 的 getPlayerStagePos（繪製）與 executeTurnCombat 普攻段（await）共同消費：
+     * 傷害與五行命中特效於抵達瞬間落地，跳回結束才繼續後續流程。 */
+    const MELEE_DASH = {
+      outMs: 190,   // 起跳前进（ease-out）
+      holdMs: 320,  // 敵前接戰停留（各門派 attack 動畫 0.31~0.45s，扣除前进後足夠補完）
+      backMs: 230,  // 跳回原位
+      arc: 56,      // 前进弧高（px）
+      arcBack: 34,  // 返程弧高（px）
+      standGap: 104 // 接觸點與敵人中心的水平距離（px）
+    };
+
     function addLog(html) {
       combatLog.unshift(html);
       if (combatLog.length > 200) combatLog.pop();
@@ -630,7 +645,7 @@
       state.baseMoveTimeLimit = sectStats.moveTimeLimit;
       state.moveTimeMods = [];
       state.player = createInitialPlayer(sect, sectStats);
-      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.qxFxList = []; state.screenShake = 0;
+      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.attackFxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.qxFxList = []; state.qxJianwuFx = null; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0; clearMoveTimeout();
       syncMoveTimeLimit(true);
       combatLog = [];
@@ -648,8 +663,8 @@
       clearMoveTimeout();
       state.phase = 'idle'; state.isAnimating = false; state.dragging = null;
       state.player = null; state.currentDungeon = null; state.enemies = []; state.enemyHitBoxes = [];
-      state.vfxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null;
-      state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.qxFxList = []; state.slFxList = []; state.slWuxiangFx = null;
+      state.vfxList = []; state.attackFxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null;
+      state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.qxFxList = []; state.qxJianwuFx = null; state.slFxList = []; state.slWuxiangFx = null;
       state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0;
       state.moveTimeMods = [];
@@ -1096,7 +1111,7 @@
       if (p.sect.id === 'shaolin' && tel.initialHeartCleared && tel.initialComboCount >= 3) { p.wuxiangTurns = 2; if (hasShaolinVfx()) state.slWuxiangFx = { mode: 'open', age: 0 }; flash('無相訣 2T'); addLog(`<span class="text-amber-300">[被動] 無相訣</span>：首消消心珠且首消 ${tel.initialComboCount} Combo，防禦 +300 (2T)`); }
 
       const doHit = async (lbl, mult, elem, tid = state.targetEnemyIndex, note = '', skipDefaultVfx = false) => {
-        if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'attack'); p.lunge = 1.0;
+        if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'skill'); p.lunge = 1.0;
         const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
         const d = Math.round(curEffAtk * mult * curComboMult), bf = state.enemies[tid]?.alive;
         dealDamageToEnemy(tid, d, elem, true); if (bf && !state.enemies[tid]?.alive) killed = true;
@@ -1113,7 +1128,7 @@
           const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
           const d = Math.round(curEffAtk * 1.5 * curComboMult);
           const bf = state.enemies[tid]?.alive;
-          setPlayerAnim(p, 'attack'); p.lunge = 1.0;
+          setPlayerAnim(p, 'skill'); p.lunge = 1.0;
           flash('太極無極');
           await playChunyangTaijiWujiVfx(w, h, () => {
             dealDamageToEnemy(tid, d, 'metal', true);
@@ -1168,7 +1183,7 @@
           const d = Math.round(curEffAtk * 1.0 * curComboMult);
           const bf = state.enemies[tid]?.alive;
           const showAcu = !!(state.enemies[tid]?.alive && (rolled > 0 || state.enemies[tid].refreshedThisTurn));
-          setPlayerAnim(p, 'attack'); p.lunge = 1.0;
+          setPlayerAnim(p, 'skill'); p.lunge = 1.0;
           await playWanhuaYangMingVfx(w, h, showAcu, () => {
             dealDamageToEnemy(tid, d, 'wood', true);
             if (bf && !state.enemies[tid]?.alive) killed = true;
@@ -1261,7 +1276,7 @@
           const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
           const d = Math.round(curEffAtk * 1.0 * curComboMult);
           const bf = state.enemies[tid]?.alive;
-          setPlayerAnim(p, 'attack'); p.lunge = 1.0;
+          setPlayerAnim(p, 'skill'); p.lunge = 1.0;
           flash('韋陀獻杵'); ensureJiStrip();
           let appliedDown = false, downNote = '';
           await playShaolinWeiTuoVfx(w, h, () => {
@@ -1286,6 +1301,7 @@
       if (p.sect.id === 'qixiu') {
         if (!tel.initialHeartCleared && tel.initialTotalOrbs >= 7) {
           p.jianwu = Math.min(10, p.jianwu + 1);
+          if (hasQixiuVfx() && !state.qxJianwuFx) state.qxJianwuFx = { age: 0, fadeAge: null };
           if (hasQixiuVfx() && ensureAliveTarget()) {
             didDmg = true;
             const tid = state.targetEnemyIndex;
@@ -1323,26 +1339,41 @@
       }
 
       if (!didDmg && tel.totalNonHeartOrbs > 0 && ensureAliveTarget()) {
+        // 普攻＝弧線跳往敵人近身斬：躍至敵前 → 抵達瞬間結算傷害＋五行普攻命中特效（attack.png 鏡像）→ 補完 attack 殘餘幀 → 弧線跳回落地
         const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
-        setPlayerAnim(p, 'attack'); p.lunge = 1.0;
-        const d = Math.round(curEffAtk * curComboMult), b = state.enemies[state.targetEnemyIndex]?.alive;
-        dealDamageToEnemy(state.targetEnemyIndex, d, p.sect.element, true); if (b && !state.enemies[state.targetEnemyIndex]?.alive) killed = true;
+        setPlayerAnim(p, 'attack');
+        p.dash = { t0: performance.now() };
+        await sleep(MELEE_DASH.outMs);
+        const tid = state.targetEnemyIndex;
+        const d = Math.round(curEffAtk * curComboMult), b = state.enemies[tid]?.alive;
+        dealDamageToEnemy(tid, d, p.sect.element, true); if (b && !state.enemies[tid]?.alive) killed = true;
         ensureJiStrip();
-        if (p.sect.id === 'wanhua' && hasWanhuaVfx()) spawnWanhuaWoodBurst(w * 0.73, h * 0.9 - 45, 102);
-        else if (p.sect.id === 'tiance' && hasTianceVfx()) spawnTianceSeqVfx(3, w * 0.72, h * 0.9 - 46, 116, 15, { delay: 0.14 });
-        else spawnVfx(p.sect.element, w * 0.72, h * 0.58);
-        addLog(`普通攻擊：${Math.round(curEffAtk)}×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${getJiNote()}`); await sleep(180);
+        spawnElementAttackVfx(p.sect.element, w * 0.72 - 52, h * 0.9 - 60);
+        addLog(`普通攻擊（近身斬）：${Math.round(curEffAtk)}×${curComboMult.toFixed(2)} = <b>${d.toLocaleString()}</b>${getJiNote()}`);
+        await sleep(MELEE_DASH.holdMs + MELEE_DASH.backMs);
+        p.dash = null;
       }
 
       if (p.sect.id === 'qixiu' && p.jianghaiTurns > 0 && p.jianghaiStacks > 0) {
         const curEffAtk = getCurEffAtk();
+        const qxVfx = hasQixiuVfx();
+        const hasSlashRow = !!(qxVfx && qxVfx.customRows?.[4]?.length);
         flash(`江海追擊×${p.jianghaiStacks}`);
-        for (let k = 0; k < p.jianghaiStacks; k++) {
-          if (!ensureAliveTarget()) break;
-          if (hasQixiuVfx()) spawnQixiuSeqVfx(3, w * 0.73, h * 0.9, 108, 12, { anchorY: 1.0, alpha: 0.9 });
-          else spawnVfx('water', w * 0.72, h * 0.56);
-          dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk), 'water', false);
-          await sleep(100);
+        if (hasSlashRow) {
+          // R4 追擊斬擊比照兩儀化形連斬：一刀一刀依序播放、固定四方位走位、傷害於峰值格落地
+          await playQixiuJiangHaiChaseVfx(p.jianghaiStacks, w, h, () => {
+            if (!ensureAliveTarget()) return false;
+            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk), 'water', false);
+            return true;
+          });
+        } else {
+          for (let k = 0; k < p.jianghaiStacks; k++) {
+            if (!ensureAliveTarget()) break;
+            if (qxVfx) spawnQixiuSeqVfx(3, w * 0.73, h * 0.9, 108, 12, { anchorY: 1.0, alpha: 0.9 });
+            else spawnVfx('water', w * 0.72, h * 0.56);
+            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk), 'water', false);
+            await sleep(100);
+          }
         }
         addLog(`<span class="text-cyan-300">[追擊] 江海凝光</span>：追擊 ${p.jianghaiStacks} 次 × ${Math.round(curEffAtk).toLocaleString()}`);
       }
