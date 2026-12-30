@@ -35,7 +35,7 @@ const PLAYER_DEFAULTS = {
   baseAtk: 1000,
   baseDef: 0,
   maxHp: 3500,
-  baseHeal: 280,
+  baseHeal: 280, // 基礎恢復力（心珠回血基準，每顆心珠 +10%）
   moveTimeLimit: 6.0
 };
 
@@ -78,11 +78,11 @@ const SECTS = [
     id: 'chunyang', name: '純陽', element: 'metal', spriteKey: 'sect_chunyang',
     tag: '生太極護盾',
     primaryColor: '#e0f2fe', secondaryColor: '#1e3a8a', accentColor: '#2dd4bf',
-    resourceDesc: '氣（0~5格）；狀態：鎮山河無敵（1T）、生太極氣場（3T，跨波次保留，不可疊加）。',
+    resourceDesc: '氣（0~5格）；狀態：鎮山河無敵（2T）、生太極氣場（3T，跨波次保留，不可疊加）。',
     skills: [
-      { name: '太極無極', type: '被動', cond: '2種以上屬性珠合計 ≥ 10顆', desc: '1.5倍傷害（吃Combo），+1氣' },
+      { name: '太極無極', type: '被動', cond: '2種以上屬性珠合計 ≥ 10顆', desc: '1.5倍傷害（吃Combo、依照屬性珠顆增傷），+1氣' },
       { name: '兩儀化形', type: '主動', cond: '氣 ≥ 3格', desc: ({ maxHp }) => `消耗全部氣N，直傷 (baseAtk×N)×(1+N×0.5)，並展開/刷新【生太極】(護盾 25% maxHp = ${Math.round(maxHp * 0.25).toLocaleString()}，3T，到期剩盾×4回血)` },
-      { name: '鎮山河',   type: '被動', cond: '全版面 30/30 格消除', desc: '無敵 1 回合（護盾不受損）' }
+      { name: '鎮山河',   type: '被動', cond: '全版面 30/30 格消除', desc: '無敵 2 回合（護盾不受損）' }
     ],
     activeName: '兩儀化形'
   },
@@ -92,7 +92,7 @@ const SECTS = [
     primaryColor: '#a855f7', secondaryColor: '#581c87', accentColor: '#e9d5ff',
     resourceDesc: '點穴（上限5層、全場限1目標、2T）；春泥護花（0~5層，每層減傷15%、受擊逐段扣層回10%血）。',
     skills: [
-      { name: '陽明指',   type: '被動', cond: '首消(不含天降)非心珠 ≥ 10顆', desc: '1.0倍傷害（吃Combo），隨機 0~N 層點穴，N = min(3, floor(顆數/6))。轉火骰到0層保留原目標層數；同目標骰到0層刷新至2T' },
+      { name: '陽明指',   type: '被動', cond: '首消(不含天降)非心珠 ≥ 10顆', desc: '1.0倍傷害（吃Combo、依照屬性珠顆增傷），隨機 0~N 層點穴，N = min(3, floor(顆數/6))。轉火骰到0層保留原目標層數；同目標骰到0層刷新至2T' },
       { name: '春泥護花', type: '被動', cond: '消心珠 + 其他珠合計 ≥ 5 Combo', desc: ({ maxHp }) => `+1層春泥（上限5；每段受擊先減傷、扣1層、回10% maxHp = ${Math.round(maxHp * 0.10).toLocaleString()}）` },
       { name: '玉石俱焚', type: '主動', cond: '場上有敵人點穴 ≥ 3層（無CD）', desc: '對全場敵人造成 baseAtk + 主目標當前HP×(層數×20%) 固定範圍傷害並清空點穴（不吃Combo/五行/Buff）' }
     ],
@@ -104,8 +104,8 @@ const SECTS = [
     primaryColor: '#dc2626', secondaryColor: '#18181b', accentColor: '#facc15',
     resourceDesc: '天策三寶（2T可並存，重複抽中覆蓋重設為2T）：守如山(減傷20%)、撼如雷(攻+25%)、疾如風(最終Combo+5，攻與回血共用)；不死（2T鎖1血）。',
     skills: [
-      { name: '戰八方', type: '被動', cond: '首消(不含天降)無心珠且總珠數 ≥ 11顆', desc: '對全場存活敵人各造成 0.8倍 火傷（吃Combo，無溢出轉火），並回復自身等於本次所有敵人實際扣除 HP 總合的氣血（不超過 maxHp）' },
-      { name: '龍牙',   type: '被動', cond: '首消(不含天降)含心珠、總珠數 ≥ 11顆且達 3種以上不同珠子', desc: '先隨機獲得1種天策三寶(2T，覆蓋重設)，立即依最新有效攻與Combo倍率對主目標造成 1.2倍 火傷（可溢出轉火）' },
+      { name: '戰八方', type: '被動', cond: '首消(不含天降)無心珠且總珠數 ≥ 11顆', desc: '對全場存活敵人各造成 0.8倍 火傷（吃Combo、依照屬性珠顆增傷，無溢出轉火），並回復自身等於本次所有敵人實際扣除 HP 總合的氣血（不超過 maxHp）' },
+      { name: '龍牙',   type: '被動', cond: '首消(不含天降)含心珠、總珠數 ≥ 11顆且達 3種以上不同珠子', desc: '先隨機獲得1種天策三寶(2T，覆蓋重設)，立即依最新有效攻與Combo倍率對主目標造成 1.2倍 火傷（可溢出轉火、依照屬性珠顆增傷）' },
       { name: '嘯如虎', type: '主動', cond: 'CD 6 完成（無 HP 門檻限制）', desc: '立即獲得全部三種天策三寶(2T)；僅當施放當下 HP < 50% 時額外獲得不死(2T，HP ≥ 50% 不新增也不覆蓋既有殘留)' }
     ],
     activeName: '嘯如虎', maxCd: 6
@@ -116,7 +116,7 @@ const SECTS = [
     primaryColor: '#d97706', secondaryColor: '#78350f', accentColor: '#fef08a',
     resourceDesc: '禪那（0~3層，韋陀獻杵命中後50%機率+1（每施放最多一次）；每層於回合開始回復5%最大生命）；無相訣(防禦+300/2T)；降攻(每層-20%/2T，上限2層)；基礎防禦200（每段傷害先扣防禦、保底1點）。',
     skills: [
-      { name: '韋陀獻杵', type: '被動', cond: '首消(不含天降)非心珠 ≥ 8顆', desc: '1.0倍傷害（吃Combo），命中後50%機率+1禪那（每施放最多一次，上限3層），目標存活時降攻1層（上限2層/2T）' },
+      { name: '韋陀獻杵', type: '被動', cond: '首消(不含天降)非心珠 ≥ 8顆', desc: '1.0倍傷害（吃Combo、依照屬性珠顆增傷），命中後50%機率+1禪那（每施放最多一次，上限3層），目標存活時降攻1層（上限2層/2T）' },
       { name: '無相訣',   type: '被動', cond: '首消(不含天降)消心珠且首消 ≥ 3 Combo', desc: '獲得無相訣（防禦+300，2T）' },
       { name: '摩訶無量', type: '主動', cond: 'CD 5 回合（不限制禪那，0層亦可施放）', desc: '1.5倍直傷 + 擊暈主目標（回合數 = 當前禪那 0~3T），施放後清空禪那' }
     ],
@@ -128,9 +128,9 @@ const SECTS = [
     primaryColor: '#ec4899', secondaryColor: '#831843', accentColor: '#38bdf8',
     resourceDesc: '劍舞印記（永久保留，0~10層）；每層提供 5% 迴避率（上限50%），每段敵攻獨立檢定。',
     skills: [
-      { name: '劍主天地', type: '被動', cond: '首消(不含天降)無心珠且總珠數 ≥ 7顆', desc: '1.1倍傷害（吃Combo），+1層劍舞印記' },
-      { name: '玳弦急曲', type: '被動', cond: '首消(不含天降)含心珠且總珠數 ≥ 11顆', desc: '0.8×2段（共1.6倍，吃Combo），不疊劍舞' },
-      { name: '江海凝光', type: '主動', cond: '劍舞 ≥ 5層', desc: '耗盡全部劍舞N層：立即回復 N×10% maxHp（50%~100%），並於接下來3T追擊 N次 baseAtk×1.0' }
+      { name: '劍主天地', type: '被動', cond: '首消(不含天降)無心珠且總珠數 ≥ 7顆', desc: '1.1倍傷害（吃Combo、依照屬性珠顆增傷），+1層劍舞印記' },
+      { name: '玳弦急曲', type: '被動', cond: '首消(不含天降)含心珠且總珠數 ≥ 11顆', desc: '0.8×2段（共1.6倍，吃Combo、依照屬性珠顆增傷），不疊劍舞' },
+      { name: '江海凝光', type: '主動', cond: '劍舞 ≥ 5層', desc: '耗盡全部劍舞N層：立即回復 N×10% maxHp（50%~100%），並於接下來3T追加攻擊 N 次' }
     ],
     activeName: '江海凝光'
   }
@@ -173,7 +173,7 @@ function getActiveSkillView() {
       const dmg = Math.round(effAtk * (p.qi * (1 + p.qi * 0.5)) * activeComboMult);
       return {
         ok: !busy,
-        stateText: '可施放',
+        stateText: busy ? '結算中' : '可施放',
         sub1: `耗盡 ${p.qi} 氣｜直傷 ${dmg.toLocaleString()} + 生太極盾 ${shield}(3T)`,
         sub2: `公式：(${Math.round(effAtk)}×${p.qi})×(1+${p.qi}×0.5) · 到期剩盾×4回血`
       };
@@ -194,7 +194,7 @@ function getActiveSkillView() {
       const dmg = Math.round(state.baseAtk + marked.enemy.hp * (stacks * 0.2));
       return {
         ok: !busy,
-        stateText: '可引爆',
+        stateText: busy ? '結算中' : '可引爆',
         sub1: `引爆 ${stacks} 層 (${pct}%)｜全體 ${dmg.toLocaleString()} 傷`,
         sub2: `公式：${state.baseAtk.toLocaleString()} + ${marked.enemy.name}當前HP(${Math.round(marked.enemy.hp).toLocaleString()})×${pct}%`
       };
@@ -214,7 +214,7 @@ function getActiveSkillView() {
     const lowHp = p.hp < p.maxHp * 0.5;
     return {
       ok: !busy,
-      stateText: lowHp ? '可施放(含不死)' : '可施放',
+      stateText: busy ? '結算中' : (lowHp ? '可施放(含不死)' : '可施放'),
       sub1: lowHp
         ? `啟動天策三寶全開 2T + 額外不死 2T（目前氣血 ${Math.round(p.hp/p.maxHp*100)}%）`
         : `啟動天策三寶全開 2T（目前 HP≥50% 無不死，氣血 ${Math.round(p.hp/p.maxHp*100)}%）`,
@@ -229,7 +229,7 @@ function getActiveSkillView() {
     const dmg = Math.round(effAtk * 1.5 * activeComboMult);
     return {
       ok: !busy,
-      stateText: '可施放',
+      stateText: busy ? '結算中' : '可施放',
       sub1: `直傷 ${dmg.toLocaleString()}｜擊暈主目標 ${p.channa} 回合`,
       sub2: `消耗禪那數 = 擊暈回合（目前禪那 ${p.channa}/3）`
     };
@@ -241,7 +241,7 @@ function getActiveSkillView() {
       const heal = Math.round(p.maxHp * p.jianwu * 0.10);
       return {
         ok: !busy,
-        stateText: '可施放',
+        stateText: busy ? '結算中' : '可施放',
         sub1: `消耗 ${p.jianwu} 層｜立即回 ${healPct}% (${heal.toLocaleString()}) + 3T 追擊 ${p.jianwu} 次`,
         sub2: `每層劍舞目前提供 ${p.jianwu*5}% 迴避（施放後清空重置）`
       };
