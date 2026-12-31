@@ -395,7 +395,7 @@ const VFX_REGISTRY = {
       idle:   { row: 2, startCol: 0, count: 5, fps: 5,   loop: false }, // 無相訣金鐘（常駐盾，見 drawShaolinWuXiangShield）
       attack: { row: 0, startCol: 0, count: 5, fps: 11,  loop: false }, // 韋陀獻杵
       skill:  { row: 1, startCol: 0, count: 6, fps: 8.7, loop: false }, // 摩訶無量（等速近似約 0.69s，實際以分段 sleep 排程）
-      hurt:   { row: 3, startCol: 0, count: 4, fps: 10,  loop: false }, // 降攻 Debuff
+      hurt:   { row: 3, startCol: 0, count: 4, fps: 10,  loop: false }, // 降魔 Debuff（原降攻）
       defeat: { row: 4, startCol: 0, count: 4, fps: 9,   loop: true }   // 擊暈暈星（常駐頭頂，見 gameLoop）
     }
   }),
