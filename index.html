@@ -416,7 +416,7 @@
       tcFxList: [],        // 天策專用序列 VFX（戰八方、龍牙、嘯如虎、普攻槍芒）
       qxFxList: [],        // 七秀專用序列 VFX（劍主天地、玳弦急曲、江海凝光）
       qxJianwuFx: null,    // 七秀劍舞迴避陣常駐 VFX：{ age:0, fadeAge:null|秒 }（比照鎮山河相位）
-      slFxList: [],        // 少林專用序列 VFX（韋陀獻杵、摩訶無量、降攻）
+      slFxList: [],        // 少林專用序列 VFX（韋陀獻杵、摩訶無量、降魔）
       slWuxiangFx: null,   // 少林無相訣金鐘：{ mode:'open'|'sustain'|'fade', age:0 }
       screenShake: 0,      // 短暫震屏計時
       enemyHitBoxes: [],
@@ -634,7 +634,7 @@
     /* =========================================================================
      * 7. 戰鬥啟動與波次
      * ========================================================================= */
-    function startBattleWith(sect, dungeon) {
+    async function startBattleWith(sect, dungeon) {
       ensureAudio(); playSkillSound();
       const sectStats = getSectBaseStats(sect.id);
       state.screen = 'battle'; state.currentDungeon = JSON.parse(JSON.stringify(dungeon));
@@ -645,7 +645,7 @@
       state.baseMoveTimeLimit = sectStats.moveTimeLimit;
       state.moveTimeMods = [];
       state.player = createInitialPlayer(sect, sectStats);
-      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.attackFxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.qxFxList = []; state.qxJianwuFx = null; state.screenShake = 0;
+      state.isAnimating = false; state.phase = 'idle'; state.dragging = null; state.vfxList = []; state.attackFxList = []; state.cyFxList = []; state.cyShieldFx = null; state.cyZhenShanHe = null; state.whFxList = []; state.whChunniFx = null; state.tcFxList = []; state.qxFxList = []; state.qxJianwuFx = null; state.slFxList = []; state.slWuxiangFx = null; state.screenShake = 0;
       state.moveTimerStarted = false; state.moveDeadlineMs = 0; clearMoveTimeout();
       syncMoveTimeLimit(true);
       combatLog = [];
@@ -655,6 +655,12 @@
       document.getElementById('result-overlay').classList.add('hidden');
       document.getElementById('live-trigger-strip').innerHTML = '';
       initBoardNoMatches(); loadWave(0); resizeAllCanvases(); updateHud();
+      // 開場與換波同節奏：先上鎖 → 等波次橫幅與場上特效清空 → 再解鎖開放轉珠
+      state.isAnimating = true; state.phase = 'resolving';
+      await sleep(600);
+      await waitFxIdle();
+      state.isAnimating = false; state.phase = 'idle';
+      updateHud();
     }
 
     function restartCurrentBattle() { if (state.currentDungeon && state.player) startBattleWith(state.player.sect, state.currentDungeon); }
@@ -782,7 +788,7 @@
         document.getElementById('target-hp-text').textContent = `${Math.max(0, Math.round(target.hp)).toLocaleString()} / ${target.maxHp.toLocaleString()}`;
         const st = [];
         if (target.acupoint > 0) st.push(`穴${target.acupoint}(${target.acupointTurns}T)`);
-        if (target.atkDownStacks > 0) st.push(`弱${target.atkDownStacks}`);
+        if (target.atkDownStacks > 0) st.push(`降魔${target.atkDownTurns}T`);
         if (target.stunTurns > 0) st.push(`暈${target.stunTurns}`);
         document.getElementById('target-statuses').textContent = st.join(' ');
       }
@@ -794,7 +800,7 @@
         const b = [];
         if (en.hitCount > 1) b.push(`${en.hitCount}連`);
         if (en.acupoint > 0) b.push(`穴${en.acupoint}/${en.acupointTurns}T`);
-        if (en.atkDownStacks > 0) b.push(`弱${en.atkDownStacks}`);
+        if (en.atkDownStacks > 0) b.push(`降魔${en.atkDownTurns}T`);
         if (en.stunTurns > 0) b.push(`暈${en.stunTurns}`);
         const card = document.createElement('button');
         card.onclick = () => selectEnemyTarget(idx);
@@ -943,7 +949,7 @@
       updateHud();
       await sleep(320);
       if (state.enemies.every(e => !e.alive)) await handleWaveCleared();
-      else { state.isAnimating = false; state.phase = 'idle'; }
+      else { await waitFxIdle(); state.isAnimating = false; state.phase = 'idle'; } // 主動技特效播完才解鎖轉珠
       updateHud();
     }
 
@@ -1003,6 +1009,19 @@
     }
 
     const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+    /* 等待所有序列特效播完（含 age < 0 尚未起播的延遲排程格）。
+     * 用在五個時機：敵回合前、回合結束解鎖轉珠前、主動技結束解鎖前、換波、開場，
+     * 避免特效跨到下一階段才顯示。maxWaitMs 是安全上限（分頁隱藏時 RAF 暫停，不無限卡住流程）。 */
+    async function waitFxIdle(maxWaitMs = 2500) {
+      if (document.hidden) return; // 分頁在背景時 RAF 節流、影格不會推进，等待沒有意義
+      const lists = ['vfxList', 'attackFxList', 'cyFxList', 'whFxList', 'tcFxList', 'qxFxList', 'slFxList'];
+      const t0 = Date.now();
+      while (lists.some(k => state[k] && state[k].length)) {
+        if (Date.now() - t0 >= maxWaitMs) break;
+        await sleep(80);
+      }
+    }
 
     async function resolveTurn() {
       clearMoveTimeout();
@@ -1076,7 +1095,7 @@
       syncMoveTimeLimit(true); // 回合末時間效果消散後，立即刷新下回合轉珠上限與顯示
       state.turnCount++;
       if (state.player.hp <= 0) { setPlayerAnim(state.player, 'defeat'); state.phase = 'defeat'; playDefeatSound(); showResult(false); }
-      else state.phase = 'idle';
+      else { await waitFxIdle(); state.phase = 'idle'; } // 解鎖轉珠前等全部特效播完（戰敗結算路徑不等待）
       state.isAnimating = false; updateHud();
     }
 
@@ -1284,17 +1303,24 @@
             dealDamageToEnemy(tid, d, 'earth', true);
             if (bf && !state.enemies[tid]?.alive) killed = true;
             const t2 = state.enemies[tid];
-            if (t2 && t2.alive) { t2.atkDownStacks = Math.min(2, t2.atkDownStacks + 1); t2.atkDownTurns = 2; appliedDown = true; downNote = `降攻 ${t2.atkDownStacks}/2`; }
-            else downNote = '目標死亡·未上降攻';
+            if (t2 && t2.alive) {
+              if (Math.random() < 0.5) { t2.atkDownStacks = 1; t2.atkDownTurns = 2; appliedDown = true; downNote = '降魔 2T'; }
+              else downNote = '降魔未觸發(50%)';
+            } else downNote = '目標死亡·未上降魔';
             rollWeiTuoChannaOnce(); // 施放成功（已命中）才擲骰，且每次施放最多一次
             return appliedDown;
           });
           addLog(`<span class="text-[#f5d76e]">[被動] 韋陀獻杵</span>：首消非心${tel.initialNonHeartOrbs}顆｜${Math.round(curEffAtk)}×1.0×${curComboMult.toFixed(2)}×(1+自身珠${tel.ownElemOrbs}×0.05) = <b>${d.toLocaleString()}</b>${getJiNote()}｜${downNote}${channaNote}`);
           await sleep(120);
         } else {
-          const t = state.enemies[state.targetEnemyIndex]; if (t && t.alive) { t.atkDownStacks = Math.min(2, t.atkDownStacks + 1); t.atkDownTurns = 2; }
+          const t = state.enemies[state.targetEnemyIndex];
+          let downNote = '';
+          if (t && t.alive) {
+            if (Math.random() < 0.5) { t.atkDownStacks = 1; t.atkDownTurns = 2; downNote = '降魔 2T'; }
+            else downNote = '降魔未觸發(50%)';
+          } else downNote = '目標死亡·未上降魔';
           const didDmgBefore = didDmg;
-          await doHit('韋陀獻杵', 1.0, 'earth', state.targetEnemyIndex, `首消非心${tel.initialNonHeartOrbs}顆｜降攻 ${t?.atkDownStacks}/2`);
+          await doHit('韋陀獻杵', 1.0, 'earth', state.targetEnemyIndex, `首消非心${tel.initialNonHeartOrbs}顆｜${downNote}`);
           // 僅在本次施放確實命中（doHit 有造成傷害）時才擲骰一次
           if (!didDmgBefore && didDmg && rollWeiTuoChannaOnce()) addLog(`<span class="text-amber-300">[禪那]</span>：韋陀命中 50% 觸發，禪那 +1 (${p.channa}/3)`);
         }
@@ -1440,7 +1466,7 @@
       }
 
       // 3. 減傷疊乘（少林無相訣改為防禦+300，於下方防禦結算一併扣除，不再套用 0.7 倍率）
-      let dmg = rawAtk * Math.max(0.6, 1 - atkDownStacks * 0.2);
+      let dmg = rawAtk * (atkDownStacks > 0 ? 0.5 : 1);
       if (p.shouTurns > 0) dmg *= 0.8;
       const hadChunni = p.chunniStacks > 0;
       if (hadChunni) dmg *= (1 - p.chunniStacks * 0.15);
@@ -1504,6 +1530,7 @@
     }
 
     async function executeEnemyTurn() {
+      await waitFxIdle(); // 等我方特效全部播完再開始敵回合，避免重疊
       state.phase = 'enemy_attack';
       for (let i = 0; i < state.enemies.length; i++) {
         const en = state.enemies[i];
@@ -1574,6 +1601,7 @@
       if (state.waveIndex + 1 < state.currentDungeon.waves.length) {
         showStageBanner('波次肅清！狀態保留');
         await sleep(600);
+        await waitFxIdle(); // 等本波特效全部播完再進下一波
         // 先清結算旗標再 loadWave：loadWave 內部的 updateHud 才會把主動技按鈕渲染為可按，
         // 否則會出現「氣已滿、提示可施放，但按鈕停留在 disabled 按不動」的過波卡頓
         state.isAnimating = false; state.phase = 'idle';
@@ -1717,7 +1745,7 @@
             <div class="bg-[#0d1117] p-1 rounded">摩訶:<b>${fmt(baseAtk * 1.5)}</b></div>
             <div class="bg-[#0d1117] p-1 rounded">無相防禦:<b>+300</b></div>
           </div>
-          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mt-1">禪那：每層回合開始回血 5% maxHp（${fmt(maxHp * 0.05)}/層，上限3層）｜韋陀命中 50% +1 禪那｜無相訣防禦結算於降攻換算之後扣除</div>`;
+          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mt-1">禪那：每層回合開始回血 5% maxHp（${fmt(maxHp * 0.05)}/層，上限3層）｜韋陀命中 50% +1 禪那｜降魔：命中後 50% 觸發，敵人攻擊 -50%（2T，重複觸發重置 2T）｜無相訣防禦結算於降魔換算之後扣除</div>`;
       }
       if (s.id === 'qixiu') {
         return `
