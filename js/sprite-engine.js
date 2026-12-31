@@ -372,7 +372,7 @@ function getNormalizedVfxFrame(entry, row, col) {
     off.getContext('2d').drawImage(src, fr.x, fr.y, fr.w, fr.h, dx, dy, fr.w, fr.h);
     meta = { canvas: off, w: cw, h: ch, fr, dx, dy, anchorY: 1.0 };
   } else if (entry === VFX_REGISTRY.shaolinVfx) {
-    // 少林 R0 韋陀斬擊 / R3 降攻 / R4 暈星（中心對齊）
+    // 少林 R0 韋陀斬擊 / R3 降魔 / R4 暈星（中心對齊）
     const sc = entry._normScale || 1;
     const size = Math.max(Math.round(408 * sc), fr.w, fr.h);
     off.width = size; off.height = size;

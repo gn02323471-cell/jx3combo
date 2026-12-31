@@ -336,7 +336,7 @@ function gameLoop(now) {
       } else if (!qxVfxTop && state.qxFxList.length) {
         state.qxFxList = [];
       }
-      // 少林序列 VFX（韋陀獻杵、摩訶無量佛掌飛行/光柱、降攻；全程 source-over 保留水墨黑煙）
+      // 少林序列 VFX（韋陀獻杵、摩訶無量佛掌飛行/光柱、降魔；全程 source-over 保留水墨黑煙）
               const slVfxTop = hasShaolinVfx(); // marker
        if (slVfxTop && state.slFxList.length) {
          const slPos = state.player ? getPlayerStagePos(state.player, vw, vh) : null;
