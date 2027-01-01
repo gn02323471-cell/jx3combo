@@ -28,6 +28,7 @@
 
     function ensureAliveTarget() {
       if (state.enemies[state.targetEnemyIndex]?.alive) return true;
+      if (state.suspendTargetSwitch) return false; // during a synchronous AOE burst the seat must stay frozen so later hits keep their own seat/font
       const n = state.enemies.findIndex(e => e.alive);
       if (n >= 0) { state.targetEnemyIndex = n; return true; }
       return false;

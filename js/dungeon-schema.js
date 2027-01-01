@@ -54,8 +54,12 @@
     maxTags: 5,
     maxSkills: 8,
     maxSkillEffects: 4,
-    maxWaveEffects: 2
+    maxWaveEffects: 2,
+    maxNarrativeLength: 240,
+    maxShoutLength: 120
   };
+
+  const SHOUT_KEYS = ['intro', 'beforeAttack', 'onDefeat'];
 
   const BG_THEME_IDS = BG_THEMES.map(x => x.id);
   const ELEMENT_IDS = ENEMY_ELEMENTS.map(x => x.id);
@@ -240,6 +244,11 @@
         else if (sk.effects.length > LIMITS.maxSkillEffects) add(`${sp}.effects`, `每個技能最多 ${LIMITS.maxSkillEffects} 個效果`);
         outEffects = sk.effects.map((ef, ei) => validateEffect(`${sp}.effects[${ei}]`, ef, add, sk.passive === true));
       }
+      const sShout = normalizeText(sk.shout);
+      if (sk.shout !== undefined) {
+        if (typeof sShout !== 'string') add(`${sp}.shout`, '喊話必須是文字');
+        else if (sShout.length > LIMITS.maxShoutLength) add(`${sp}.shout`, `喊話不可超過 ${LIMITS.maxShoutLength} 字`);
+      }
       const outSk = {};
       if (sk.id !== undefined) outSk.id = sId;
       if (sk.name !== undefined) outSk.name = sName;
@@ -250,6 +259,7 @@
       if (sk.hpAbove !== undefined) outSk.hpAbove = sk.hpAbove;
       if (sk.passive !== undefined) outSk.passive = sk.passive;
       if (outEffects !== null) outSk.effects = outEffects;
+      if (typeof sShout === 'string' && sShout.length) outSk.shout = sShout;
       outSkills.push(outSk);
     });
     return outSkills;
@@ -338,6 +348,16 @@
     if (typeof subtitle !== 'string') add('subtitle', '副標必須是文字');
     else if (subtitle.length > LIMITS.subtitleLength) add('subtitle', `副標不可超過 ${LIMITS.subtitleLength} 字`);
 
+    let openingText = raw.openingText === undefined ? '' : raw.openingText;
+    openingText = typeof openingText === 'string' ? openingText.trim() : openingText;
+    if (typeof openingText !== 'string') add('openingText', '開場旁白必須是文字');
+    else if (openingText.length > LIMITS.maxNarrativeLength) add('openingText', `開場旁白不可超過 ${LIMITS.maxNarrativeLength} 字`);
+
+    let endingText = raw.endingText === undefined ? '' : raw.endingText;
+    endingText = typeof endingText === 'string' ? endingText.trim() : endingText;
+    if (typeof endingText !== 'string') add('endingText', '結算旁白必須是文字');
+    else if (endingText.length > LIMITS.maxNarrativeLength) add('endingText', `結算旁白不可超過 ${LIMITS.maxNarrativeLength} 字`);
+
     if (typeof raw.bgTheme !== 'string' || !BG_THEME_IDS.includes(raw.bgTheme)) {
       add('bgTheme', `背景主題必須是 ${BG_THEME_IDS.join('、')} 之一`);
     }
@@ -360,6 +380,16 @@
         const title = normalizeText(w.title);
         if (typeof title !== 'string' || title.length < 1) add(`${wp}.title`, '請填寫波次名稱');
         else if (title.length > LIMITS.waveTitleLength) add(`${wp}.title`, `波次名稱不可超過 ${LIMITS.waveTitleLength} 字`);
+
+        let introText = w.introText === undefined ? '' : w.introText;
+        introText = typeof introText === 'string' ? introText.trim() : introText;
+        if (typeof introText !== 'string') add(`${wp}.introText`, '波次開場旁白必須是文字');
+        else if (introText.length > LIMITS.maxNarrativeLength) add(`${wp}.introText`, `波次開場旁白不可超過 ${LIMITS.maxNarrativeLength} 字`);
+
+        let clearText = w.clearText === undefined ? '' : w.clearText;
+        clearText = typeof clearText === 'string' ? clearText.trim() : clearText;
+        if (typeof clearText !== 'string') add(`${wp}.clearText`, '波次結算旁白必須是文字');
+        else if (clearText.length > LIMITS.maxNarrativeLength) add(`${wp}.clearText`, `波次結算旁白不可超過 ${LIMITS.maxNarrativeLength} 字`);
 
         const outEnemies = [];
         if (!Array.isArray(w.enemies)) {
@@ -442,10 +472,37 @@
           if (en.skills !== undefined) {
             outEnemy.skills = validateSkills(ep, en.skills, add);
           }
+          if (en.shouts !== undefined) {
+            if (!isPlainObject(en.shouts)) {
+              add(`${ep}.shouts`, 'shouts 必須是一個物件');
+            } else {
+              const outShouts = {};
+              Object.keys(en.shouts).forEach(key => {
+                if (!SHOUT_KEYS.includes(key)) {
+                  add(`${ep}.shouts.${key}`, '不支援的喊話類型');
+                  return;
+                }
+                const sv = normalizeText(en.shouts[key]);
+                if (sv === undefined) return;
+                if (typeof sv !== 'string') {
+                  add(`${ep}.shouts.${key}`, '喊話必須是文字');
+                  return;
+                }
+                if (sv.length > LIMITS.maxShoutLength) {
+                  add(`${ep}.shouts.${key}`, `喊話不可超過 ${LIMITS.maxShoutLength} 字`);
+                  return;
+                }
+                if (sv.length) outShouts[key] = sv;
+              });
+              if (Object.keys(outShouts).length) outEnemy.shouts = outShouts;
+            }
+          }
           outEnemies.push(outEnemy);
         });
 
         const outWave = { title, enemies: outEnemies };
+        if (introText) outWave.introText = introText;
+        if (clearText) outWave.clearText = clearText;
         if (w.clearWhen !== undefined) {
           if (!CLEAR_WHEN_VALUES.includes(w.clearWhen)) {
             add(`${wp}.clearWhen`, `通關條件必須是 ${CLEAR_WHEN_VALUES.join('、')} 之一`);
@@ -469,6 +526,8 @@
         id,
         name,
         subtitle,
+        ...(openingText ? { openingText } : {}),
+        ...(endingText ? { endingText } : {}),
         bgTheme: raw.bgTheme,
         waves
       }
@@ -516,7 +575,8 @@
       isBoss: false,
       spriteId: 'enemy_guard',
       tags: [],
-      skills: []
+      skills: [],
+      shouts: {}
     };
   }
 
@@ -526,10 +586,14 @@
       id,
       name: '新關卡',
       subtitle: '',
+      openingText: '',
+      endingText: '',
       bgTheme: 'courtyard',
       waves: [
         {
           title: '第一波',
+          introText: '',
+          clearText: '',
           enemies: [createEnemy(`${id}_1a`)]
         }
       ]

@@ -30,6 +30,7 @@ function loadWave(idx) {
     /* S4 敵方行動解析器執行期欄位：tags/skills 以 JSON 深拷貝，避免與 schema 原物件共用陣列；
      * 技能執行物件＝def 全欄位（cd/weight/passive/effects...）＋ skillCdNow（與本體 cdNow 兩套計數）。 */
     en.tags = JSON.parse(JSON.stringify(Array.isArray(e.tags) ? e.tags : []));
+    en.shouts = JSON.parse(JSON.stringify((e.shouts && typeof e.shouts === 'object' && !Array.isArray(e.shouts)) ? e.shouts : {}));
     en.shield = 0;
     en.maxShield = 0;
     en.shieldExpire = null; // 施放 shield 時存 onExpire 複本＋執行期 srcSkillId/srcSkillName

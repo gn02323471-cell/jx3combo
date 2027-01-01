@@ -30,6 +30,10 @@
       waveTurnCount: 0,   // S2a：波次內玩家回合計數（S5 使用；loadWave 歸零由 S5 做，此處僅宣告）
       enemies: [],
       targetEnemyIndex: 0,
+      shoutActive: false,
+      shoutAutoConfirm: false,
+      pendingDefeatShouts: [],
+      suspendTargetSwitch: false, // AOE sync burst: keep target seat frozen until burst ends (see ensureAliveTarget)
       baseAtk: PLAYER_DEFAULTS.baseAtk,
       baseDef: PLAYER_DEFAULTS.baseDef,
       baseHeal: PLAYER_DEFAULTS.baseHeal,

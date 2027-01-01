@@ -22,7 +22,7 @@
     // QA 測試抽屜
     function openQaDrawer() { if (!ENABLE_QA_TOOLS) return; document.getElementById('qa-modal').classList.add('open'); }
     function qaFullHp() { if (!ENABLE_QA_TOOLS) return; if (!state.player) return; state.player.hp = state.player.maxHp; state.player.animLocked = false; state.player.animState = 'idle'; state.player.animElapsed = 0; updateHud(); showToast('已補滿血量'); }
-    async function qaNextWave() { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return; closeModal('qa-modal'); state.enemies.forEach(e => { e.hp = 0; e.alive = false; }); await handleWaveCleared(); }
+    async function qaNextWave() { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return; cancelPendingEnemyShout(); closeModal('qa-modal'); state.enemies.forEach(e => { e.hp = 0; e.alive = false; }); await handleWaveCleared(); }
     function qaClearEnemyStatuses() { if (!ENABLE_QA_TOOLS) return; state.enemies.forEach(e => { e.acupoint = 0; e.acupointTurns = 0; e.atkDownStacks = 0; e.atkDownTurns = 0; e.stunTurns = 0; }); updateHud(); showToast('已清除敵人狀態'); }
     function qaSetEnemies1Hp() { if (!ENABLE_QA_TOOLS) return; state.enemies.forEach(e => { if (e.alive) e.hp = 1; }); updateHud(); showToast('已強制存活敵人剩 1 HP'); }
 
