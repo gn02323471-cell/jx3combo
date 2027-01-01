@@ -5,7 +5,9 @@
  *       getRegistryEntry / getProcessedSpriteSource / has*Vfx（來自 js/sprite-engine.js）、
  *       drawVfxAtlasFrame / drawChunyangZhenShanHeGround / drawChunyangShengTaiJiShield /
  *       drawWanhuaChunniShield / drawShaolinWuXiangShield / drawQixiuJianWuGround（來自 js/vfx-renderer.js）、
- *       COLS / ROWS / battleCanvas / vfxCanvas / boardCanvas / selectEnemyTarget /
+ *       MELEE_DASH / COLS / ROWS（來自 js/game-state.js）、
+ *       selectEnemyTarget（來自 js/hud.js）、
+ *       battleCanvas / vfxCanvas（本檔頂層）、boardCanvas /
  *       finishDrag / updateTimerHud / sleep（來自 index.html 內聯 script）、
  *       drawCharacter / drawDebugLabel / drawAnchorCrosshair / resolveAnimSequence（來自 js/sprite-preview.js）
  * ========================================================================= */
@@ -48,6 +50,18 @@ function getPlayerStagePos(p, w, h) {
     }
   }
   return { x, y };
+}
+
+/* 敵人舞台座席（主目標／後排繪製、點擊判定盒、傷害浮字與點穴燈號暈星唯一取位入口，仿 getPlayerStagePos）：
+ * 主目標 home(0.73w) − lunge 前傾 ＋ knockback 後退；後排 home(0.56w ＋ 後排佇列序×58) ＋ knockback×後排縮放。
+ * Boss 擊退另乘 bossKnockbackScale；y 為腳底錨點，x 含擊退位移故判定盒與浮字自動跟隨。 */
+function getEnemyStagePos(idx, w, h) {
+  const e = state.enemies[idx];
+  if (!e) return { x: w * 0.73, y: h * 0.9 };
+  const kb = (e.knockback || 0) * HIT_FEEDBACK.knockbackPx * (e.isBoss ? HIT_FEEDBACK.bossKnockbackScale : 1);
+  if (idx === state.targetEnemyIndex) return { x: w * 0.73 - (e.lunge || 0) * 44 + kb, y: h * 0.9 };
+  const slot = state.enemies.filter((x, j) => x.alive && j !== state.targetEnemyIndex && j < idx).length;
+  return { x: w * 0.56 + slot * 58 + kb * HIT_FEEDBACK.standbyKnockbackScale, y: h * 0.74 };
 }
 
 function drawTaijiAura(ctx, x, y, t) {
@@ -110,7 +124,7 @@ function gameLoop(now) {
       }
 
       // 短暫震屏偏移（兩儀化形終結技等）
-      let shakeX = 0, shakeY = 0;
+      let shakeX = 0, shakeY = 0; // 唯一設定入口：applyEnemyHitFeedback 的大傷害閾值，技能端不再自行觸發
       if (state.screenShake > 0) {
         state.screenShake = Math.max(0, state.screenShake - dt);
         const mag = 6 * (state.screenShake / 0.22);
@@ -121,11 +135,17 @@ function gameLoop(now) {
       battleCtx.translate(shakeX, shakeY);
 
       state.enemyHitBoxes = [];
+      state.enemies.forEach(e => { // 衰減統一涵蓋所有敵人：後排無論被哪條路徑打中，閃白都正常漸退不殘留；knockback 比照玩家 evadeShift 指數衰減
+        e.hurtFlash = Math.max(0, (e.hurtFlash || 0) - dt * 3.5);
+        e.lunge = e.lunge > 0.05 ? e.lunge * Math.exp(-13 * dt) : 0;
+        e.knockback = (e.knockback || 0) > 0.05 ? e.knockback * Math.exp(-11 * dt) : 0;
+      });
       const standby = state.enemies.map((e, i) => ({ e, i })).filter(x => x.e.alive && x.i !== state.targetEnemyIndex);
       standby.forEach((it, idx) => {
-        const sx = w * 0.56 + idx * 58, sy = h * 0.74;
+        const pos = getEnemyStagePos(it.i, w, h);
+        const sx = pos.x, sy = pos.y; // 點擊判定盒共用 sx，擊退中選靶仍正確
         battleCtx.save(); battleCtx.globalAlpha = 0.5;
-        drawCharacter(battleCtx, sx, sy, 0.56, { spriteKey: it.e.spriteId, primary: ELEMENTS[it.e.element]?.color || '#ef4444', secondary: '#1c2028', accent: '#f5d76e', time: t + idx, flipX: true, isBoss: it.e.isBoss });
+        drawCharacter(battleCtx, sx, sy, 0.56, { spriteKey: it.e.spriteId, primary: ELEMENTS[it.e.element]?.color || '#ef4444', secondary: '#1c2028', accent: '#f5d76e', time: t + idx, flipX: true, isBoss: it.e.isBoss, hurtFlash: it.e.hurtFlash });
         battleCtx.restore();
         state.enemyHitBoxes.push({ index: it.i, x: sx - 25, y: sy - 60, w: 50, h: 65 });
       });
@@ -201,8 +221,7 @@ function gameLoop(now) {
 
       const tg = state.enemies[state.targetEnemyIndex];
       if (tg && tg.alive) {
-        tg.hurtFlash = Math.max(0, tg.hurtFlash - dt * 3.5); tg.lunge = tg.lunge > 0.05 ? tg.lunge * Math.exp(-13 * dt) : 0;
-        const tx = w * 0.73 - tg.lunge * 44, ty = h * 0.9;
+        const tPos = getEnemyStagePos(state.targetEnemyIndex, w, h), tx = tPos.x, ty = tPos.y;
         drawCharacter(battleCtx, tx, ty, tg.isBoss ? 1.12 : 0.96, {
           spriteKey: tg.spriteId, primary: ELEMENTS[tg.element]?.color || '#ef4444', secondary: '#1c2028',
           accent: ELEMENTS[tg.element]?.light || '#f5d76e', time: t + 0.4, flipX: true, hurtFlash: tg.hurtFlash, isBoss: tg.isBoss

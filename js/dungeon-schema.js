@@ -8,6 +8,12 @@
   const SCHEMA_VERSION = 1;
   const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,39}$/;
   const FILE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,39}\.js$/;
+  const TAG_PATTERN = /^[a-z0-9][a-z0-9_-]{0,29}$/;
+  const EFFECT_KINDS = [
+    'extraHits', 'selfBuff', 'shield', 'playerStatus',
+    'damagePlayerPctMaxHp', 'respawnMissing', 'aliveCountAtkPct'
+  ];
+  const CLEAR_WHEN_VALUES = ['all', 'boss'];
 
   const BG_THEMES = [
     { id: 'courtyard', name: '庭院水墨' },
@@ -44,7 +50,11 @@
     maxAtk: 999999,
     maxCd: 99,
     maxInitCd: 99,
-    maxHitCount: 20
+    maxHitCount: 20,
+    maxTags: 5,
+    maxSkills: 8,
+    maxSkillEffects: 4,
+    maxWaveEffects: 2
   };
 
   const BG_THEME_IDS = BG_THEMES.map(x => x.id);
@@ -57,6 +67,14 @@
 
   function isIntegerInRange(v, min, max) {
     return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+  }
+
+  function isPositiveNumber(v) {
+    return typeof v === 'number' && Number.isFinite(v) && v > 0;
+  }
+
+  function isRatioInclusive1(v) {
+    return isPositiveNumber(v) && v <= 1;
   }
 
   function clone(v) {
@@ -73,6 +91,221 @@
 
   function normalizeText(v) {
     return typeof v === 'string' ? v.trim() : v;
+  }
+
+  function validateTagValue(path, value, add) {
+    if (typeof value !== 'string' || !TAG_PATTERN.test(value)) {
+      add(path, '標籤必須是小寫英數字、底線或連字號，長度 1～30');
+      return false;
+    }
+    return true;
+  }
+
+  function validateEffect(ep, ef, add, skillPassive) {
+    if (!isPlainObject(ef)) {
+      add(ep, '效果必須是一個物件');
+      return null;
+    }
+    const out = {};
+    if (ef.kind !== undefined) out.kind = ef.kind;
+    if (typeof ef.kind !== 'string' || !EFFECT_KINDS.includes(ef.kind)) {
+      add(`${ep}.kind`, `效果類型必須是 ${EFFECT_KINDS.join('、')} 之一`);
+      return out;
+    }
+    switch (ef.kind) {
+      case 'extraHits': {
+        if (!isIntegerInRange(ef.count, 1, 10)) add(`${ep}.count`, '追加段數必須是 1～10 的整數');
+        if (ef.count !== undefined) out.count = ef.count;
+        break;
+      }
+      case 'selfBuff': {
+        if (!isPositiveNumber(ef.atkPct)) add(`${ep}.atkPct`, '攻擊加成必須是大於 0 的數值');
+        if (!isIntegerInRange(ef.durationTurns, 1, 10)) add(`${ep}.durationTurns`, '持續回合必須是 1～10 的整數');
+        if (ef.atkPct !== undefined) out.atkPct = ef.atkPct;
+        if (ef.durationTurns !== undefined) out.durationTurns = ef.durationTurns;
+        break;
+      }
+      case 'shield': {
+        if (!isRatioInclusive1(ef.pctMaxHp)) add(`${ep}.pctMaxHp`, '護盾比例必須是 0～1 的數值（不含 0）');
+        if (ef.pctMaxHp !== undefined) out.pctMaxHp = ef.pctMaxHp;
+        if (ef.onExpire === undefined) {
+          add(`${ep}.onExpire`, '請擇一填寫 onExpire（atkBuff 或 healFromRemainingShield）');
+        } else if (!isPlainObject(ef.onExpire)) {
+          add(`${ep}.onExpire`, '到期結算必須是一個物件');
+        } else {
+          const oe = ef.onExpire;
+          const oep = `${ep}.onExpire`;
+          const outOe = {};
+          if (oe.kind !== undefined) outOe.kind = oe.kind;
+          if (oe.kind === 'atkBuff') {
+            if (!isPositiveNumber(oe.atkPct)) add(`${oep}.atkPct`, '攻擊加成必須是大於 0 的數值');
+            if (!isIntegerInRange(oe.durationTurns, 1, 10)) add(`${oep}.durationTurns`, '持續回合必須是 1～10 的整數');
+            if (oe.atkPct !== undefined) outOe.atkPct = oe.atkPct;
+            if (oe.durationTurns !== undefined) outOe.durationTurns = oe.durationTurns;
+          } else if (oe.kind === 'healFromRemainingShield') {
+            if (!(typeof oe.multiplier === 'number' && Number.isFinite(oe.multiplier) && oe.multiplier >= 0)) {
+              add(`${oep}.multiplier`, '回復倍率必須是大於等於 0 的數值');
+            }
+            if (oe.multiplier !== undefined) outOe.multiplier = oe.multiplier;
+          } else {
+            add(`${oep}.kind`, '到期結算類型必須是 atkBuff 或 healFromRemainingShield');
+          }
+          out.onExpire = outOe;
+        }
+        break;
+      }
+      case 'playerStatus': {
+        if (typeof ef.statusId !== 'string' || !ID_PATTERN.test(ef.statusId)) {
+          add(`${ep}.statusId`, '狀態 ID 必須是小寫英數字、底線或連字號，長度 1～40');
+        }
+        if (ef.statusId !== undefined) out.statusId = ef.statusId;
+        if (ef.durationTurns !== undefined && !(Number.isInteger(ef.durationTurns) && ef.durationTurns >= 1)) {
+          add(`${ep}.durationTurns`, '持續回合必須是 1 以上的整數');
+        }
+        if (ef.durationTurns !== undefined) out.durationTurns = ef.durationTurns;
+        if (ef.atkMultiplier !== undefined && !isPositiveNumber(ef.atkMultiplier)) {
+          add(`${ep}.atkMultiplier`, '攻擊倍率必須是大於 0 的數值');
+        }
+        if (ef.atkMultiplier !== undefined) out.atkMultiplier = ef.atkMultiplier;
+        if (ef.endTurnSelfDamagePct !== undefined && !(isPositiveNumber(ef.endTurnSelfDamagePct) && ef.endTurnSelfDamagePct < 1)) {
+          add(`${ep}.endTurnSelfDamagePct`, '回合結束自傷比例必須是介於 0 與 1 之間的數值（不含兩端）');
+        }
+        if (ef.endTurnSelfDamagePct !== undefined) out.endTurnSelfDamagePct = ef.endTurnSelfDamagePct;
+        if (ef.cleanseOnHealPct !== undefined && !(isPositiveNumber(ef.cleanseOnHealPct) && ef.cleanseOnHealPct < 1)) {
+          add(`${ep}.cleanseOnHealPct`, '受到治療清除比例必須是介於 0 與 1 之間的數值（不含兩端）');
+        }
+        if (ef.cleanseOnHealPct !== undefined) out.cleanseOnHealPct = ef.cleanseOnHealPct;
+        break;
+      }
+      case 'damagePlayerPctMaxHp': {
+        if (!isRatioInclusive1(ef.pctPerAliveTag)) add(`${ep}.pctPerAliveTag`, '每存活單位比例必須是 0～1 的數值（不含 0）');
+        if (ef.pctPerAliveTag !== undefined) out.pctPerAliveTag = ef.pctPerAliveTag;
+        validateTagValue(`${ep}.tag`, ef.tag, add);
+        if (ef.tag !== undefined) out.tag = ef.tag;
+        break;
+      }
+      case 'respawnMissing': {
+        validateTagValue(`${ep}.tag`, ef.tag, add);
+        if (ef.tag !== undefined) out.tag = ef.tag;
+        break;
+      }
+      case 'aliveCountAtkPct': {
+        validateTagValue(`${ep}.tag`, ef.tag, add);
+        if (!isRatioInclusive1(ef.pctPerUnit)) add(`${ep}.pctPerUnit`, '每存活單位比例必須是 0～1 的數值（不含 0）');
+        if (ef.tag !== undefined) out.tag = ef.tag;
+        if (ef.pctPerUnit !== undefined) out.pctPerUnit = ef.pctPerUnit;
+        if (!skillPassive) add(`${ep}.kind`, 'aliveCountAtkPct 只能用在 passive 為 true 的技能');
+        break;
+      }
+    }
+    return out;
+  }
+
+  function validateSkills(ep, skills, add) {
+    const outSkills = [];
+    if (!Array.isArray(skills)) {
+      add(`${ep}.skills`, 'skills 必須是陣列');
+      return outSkills;
+    }
+    if (skills.length > LIMITS.maxSkills) add(`${ep}.skills`, `技能不可超過 ${LIMITS.maxSkills} 招`);
+    const seenSkillIds = new Set();
+    skills.forEach((sk, si) => {
+      const sp = `${ep}.skills[${si}]`;
+      if (!isPlainObject(sk)) {
+        add(sp, '技能必須是一個物件');
+        return;
+      }
+      const sId = normalizeText(sk.id);
+      if (typeof sId !== 'string' || !ID_PATTERN.test(sId)) {
+        add(`${sp}.id`, '技能 ID 必須是小寫英數字、底線或連字號，長度 1～40');
+      } else if (seenSkillIds.has(sId)) {
+        add(`${sp}.id`, `技能 ID 重複：${sId}`);
+      } else {
+        seenSkillIds.add(sId);
+      }
+      const sName = normalizeText(sk.name);
+      if (typeof sName !== 'string' || sName.length < 1) add(`${sp}.name`, '請填寫技能名稱');
+      else if (sName.length > LIMITS.nameLength) add(`${sp}.name`, `技能名稱不可超過 ${LIMITS.nameLength} 字`);
+      if (sk.cd !== undefined && !isIntegerInRange(sk.cd, 0, LIMITS.maxCd)) add(`${sp}.cd`, `技能冷卻必須是 0～${LIMITS.maxCd} 的整數`);
+      if (sk.initCd !== undefined && !isIntegerInRange(sk.initCd, 0, LIMITS.maxInitCd)) add(`${sp}.initCd`, `初始冷卻必須是 0～${LIMITS.maxInitCd} 的整數`);
+      if (sk.weight !== undefined && !isIntegerInRange(sk.weight, 1, 100)) add(`${sp}.weight`, '抽招權重必須是 1～100 的整數');
+      if (sk.hpBelow !== undefined && !isRatioInclusive1(sk.hpBelow)) add(`${sp}.hpBelow`, '血量門檻必須是 0～1 的數值（不含 0）');
+      if (sk.hpAbove !== undefined && !isRatioInclusive1(sk.hpAbove)) add(`${sp}.hpAbove`, '血量門檻必須是 0～1 的數值（不含 0）');
+      if (sk.passive !== undefined && typeof sk.passive !== 'boolean') add(`${sp}.passive`, '被動標記必須是 true 或 false');
+      let outEffects = null;
+      if (!Array.isArray(sk.effects)) {
+        add(`${sp}.effects`, 'effects 必須是陣列');
+      } else {
+        if (sk.effects.length < 1) add(`${sp}.effects`, '每個技能至少需要 1 個效果');
+        else if (sk.effects.length > LIMITS.maxSkillEffects) add(`${sp}.effects`, `每個技能最多 ${LIMITS.maxSkillEffects} 個效果`);
+        outEffects = sk.effects.map((ef, ei) => validateEffect(`${sp}.effects[${ei}]`, ef, add, sk.passive === true));
+      }
+      const outSk = {};
+      if (sk.id !== undefined) outSk.id = sId;
+      if (sk.name !== undefined) outSk.name = sName;
+      if (sk.cd !== undefined) outSk.cd = sk.cd;
+      if (sk.initCd !== undefined) outSk.initCd = sk.initCd;
+      if (sk.weight !== undefined) outSk.weight = sk.weight;
+      if (sk.hpBelow !== undefined) outSk.hpBelow = sk.hpBelow;
+      if (sk.hpAbove !== undefined) outSk.hpAbove = sk.hpAbove;
+      if (sk.passive !== undefined) outSk.passive = sk.passive;
+      if (outEffects !== null) outSk.effects = outEffects;
+      outSkills.push(outSk);
+    });
+    return outSkills;
+  }
+
+  function validateWaveEffects(wp, wfEffects, add) {
+    const outEffects = [];
+    if (!Array.isArray(wfEffects)) {
+      add(`${wp}.effects`, 'effects 必須是陣列');
+      return outEffects;
+    }
+    if (wfEffects.length > LIMITS.maxWaveEffects) add(`${wp}.effects`, `波次效果不可超過 ${LIMITS.maxWaveEffects} 個`);
+    wfEffects.forEach((we, wi) => {
+      const xp = `${wp}.effects[${wi}]`;
+      if (!isPlainObject(we)) {
+        add(xp, '波次效果必須是一個物件');
+        return;
+      }
+      const outWe = {};
+      const xId = normalizeText(we.id);
+      if (typeof xId !== 'string' || !ID_PATTERN.test(xId)) add(`${xp}.id`, '波次效果 ID 必須是小寫英數字、底線或連字號，長度 1～40');
+      if (we.kind !== 'rotateAffix') add(`${xp}.kind`, '波次效果類型目前只支援 rotateAffix');
+      if (we.id !== undefined) outWe.id = xId;
+      if (we.kind !== undefined) outWe.kind = we.kind;
+      if (!isIntegerInRange(we.intervalTurns, 1, 20)) add(`${xp}.intervalTurns`, '輪替間隔必須是 1～20 的整數');
+      if (!isIntegerInRange(we.durationTurns, 1, 20)) add(`${xp}.durationTurns`, '持續回合必須是 1～20 的整數');
+      if (we.intervalTurns !== undefined) outWe.intervalTurns = we.intervalTurns;
+      if (we.durationTurns !== undefined) outWe.durationTurns = we.durationTurns;
+      if (Array.isArray(we.options)) {
+        if (we.options.length < 2) add(`${xp}.options`, '輪替選項至少需要 2 項');
+        else if (we.options.length > 4) add(`${xp}.options`, '輪替選項最多 4 項');
+        const seenStateIds = new Set();
+        outWe.options = we.options.map((op, oi) => {
+          const opp = `${xp}.options[${oi}]`;
+          if (!isPlainObject(op)) {
+            add(opp, '輪替選項必須是一個物件');
+            return {};
+          }
+          const outOp = {};
+          const st = normalizeText(op.stateId);
+          if (typeof st !== 'string' || st.length < 1) add(`${opp}.stateId`, '請填寫狀態 ID');
+          else if (seenStateIds.has(st)) add(`${opp}.stateId`, `狀態 ID 重複：${st}`);
+          else seenStateIds.add(st);
+          if (op.stateId !== undefined) outOp.stateId = st;
+          if (typeof op.correctTag !== 'string' || !TAG_PATTERN.test(op.correctTag)) {
+            add(`${opp}.correctTag`, '正確標籤必須是小寫英數字、底線或連字號，長度 1～30');
+          }
+          if (op.correctTag !== undefined) outOp.correctTag = op.correctTag;
+          return outOp;
+        });
+      } else {
+        add(`${xp}.options`, 'options 必須是陣列');
+      }
+      outEffects.push(outWe);
+    });
+    return outEffects;
   }
 
   function validateDungeon(raw, options = {}) {
@@ -180,7 +413,7 @@
             add(`${ep}.spriteId`, `怪物圖片必須是支援的敵人圖集之一`);
           }
 
-          outEnemies.push({
+          const outEnemy = {
             id: eId,
             name: enName,
             element: en.element,
@@ -191,10 +424,38 @@
             hitCount: en.hitCount,
             isBoss: en.isBoss,
             spriteId: en.spriteId
-          });
+          };
+          if (en.tags !== undefined) {
+            if (!Array.isArray(en.tags)) {
+              add(`${ep}.tags`, 'tags 必須是陣列');
+            } else {
+              if (en.tags.length > LIMITS.maxTags) add(`${ep}.tags`, `標籤不可超過 ${LIMITS.maxTags} 個`);
+              const seenTags = new Set();
+              en.tags.forEach((t, ti) => {
+                if (!validateTagValue(`${ep}.tags[${ti}]`, t, add)) return;
+                if (seenTags.has(t)) add(`${ep}.tags[${ti}]`, `標籤重複：${t}`);
+                else seenTags.add(t);
+              });
+              outEnemy.tags = clone(en.tags);
+            }
+          }
+          if (en.skills !== undefined) {
+            outEnemy.skills = validateSkills(ep, en.skills, add);
+          }
+          outEnemies.push(outEnemy);
         });
 
-        waves.push({ title, enemies: outEnemies });
+        const outWave = { title, enemies: outEnemies };
+        if (w.clearWhen !== undefined) {
+          if (!CLEAR_WHEN_VALUES.includes(w.clearWhen)) {
+            add(`${wp}.clearWhen`, `通關條件必須是 ${CLEAR_WHEN_VALUES.join('、')} 之一`);
+          }
+          outWave.clearWhen = w.clearWhen;
+        }
+        if (w.effects !== undefined) {
+          outWave.effects = validateWaveEffects(wp, w.effects, add);
+        }
+        waves.push(outWave);
       });
     }
 
@@ -253,7 +514,9 @@
       initCd: 2,
       hitCount: 1,
       isBoss: false,
-      spriteId: 'enemy_guard'
+      spriteId: 'enemy_guard',
+      tags: [],
+      skills: []
     };
   }
 

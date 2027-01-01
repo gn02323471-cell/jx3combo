@@ -2,8 +2,11 @@
  * 流程模組：登入首頁、選門派、大廳、角色紀錄與關卡目錄的 UI 串接
  * 依賴：data/elements-sects.js（SECTS/ELEMENTS/getSectBaseStats）、
  *       js/audio.js（playSwapSound，執行期）、js/profile-store.js、
- *       js/dungeon-catalog.js（JX3Dungeons，執行期）、index.html 內聯的
- *       state / startBattleWith / resetBattleState / showToast / playSwapSound。
+ *       js/dungeon-catalog.js（JX3Dungeons，執行期）、
+ *       js/game-state.js 的 state（本檔載入期即會讀取 state.selectedSectId，
+ *       因此必須排在 js/game-state.js 之後）、
+ *       js/hud.js 的 showToast、js/audio.js 的 playSwapSound（皆執行期）、
+ *       index.html 內聯的 startBattleWith / resetBattleState。
  * ========================================================================= */
 (function (root) {
   'use strict';

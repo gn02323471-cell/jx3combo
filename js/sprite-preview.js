@@ -1,7 +1,8 @@
 /* =========================================================================
  * 繪製模組：角色／特效預覽共用繪製（主遊戲戰鬥與 tools/ 精靈圖管理器共用）
  * 來源：js/stage-renderer.js 的 drawDebugLabel / drawAnchorCrosshair /
- *       resolveAnimSequence / drawCharacter，以及 index.html 內聯的 renderSpritePreview
+ *       resolveAnimSequence / drawCharacter，以及本檔的 renderSpritePreview
+ *       （兩批來源皆為 index.html 內聯 script，已拆分完成）
  * 依賴：getRegistryEntry / getProcessedSpriteSource（js/sprite-engine.js）、
  *       ELEMENTS / SECTS（data/elements-sects.js；drawCharacter 只用 opt 傳入的顏色）、
  *       drawVfxAtlasFrame（js/vfx-renderer.js；僅 renderSpritePreview 的特效預覽分支使用）。

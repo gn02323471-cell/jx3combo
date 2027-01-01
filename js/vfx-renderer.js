@@ -3,14 +3,15 @@
  * 來源：index.html 內聯 script（已拆分）
  * 依賴：全域 state、ELEMENTS（來自 data/elements-sects.js）、
  *       getNormalizedVfxFrame / hasTianceVfx / hasQixiuVfx / hasShaolinVfx（來自 js/sprite-engine.js）、
- *       sleep / playHitSound / drawAnchorCrosshair（來自 index.html 內聯 script）
+ *       drawAnchorCrosshair（來自 js/sprite-preview.js）、playHitSound（來自 js/audio.js）、
+ *       sleep（來自 index.html 內聯 script）
  * ========================================================================= */
 
-function spawnFloatText(x, y, text, color, size = 19) {
+function spawnFloatText(x, y, text, color, size = 19, cls = null) {
   const layer = document.getElementById('float-layer'), div = document.createElement('div');
-  div.className = 'dmg-float'; div.style.left = `${x}px`; div.style.top = `${y}px`;
+  div.className = cls ? `dmg-float ${cls}` : 'dmg-float'; div.style.left = `${x}px`; div.style.top = `${y}px`;
   div.style.color = color; div.style.fontSize = `${size}px`; div.textContent = text;
-  layer.appendChild(div); setTimeout(() => div.remove(), 1080);
+  layer.appendChild(div); setTimeout(() => div.remove(), cls === 'soft' ? 1180 : 1080);
 }
 
 function spawnVfx(element, x, y, scale = 1) {
@@ -137,7 +138,7 @@ function liangYiPreCount(n) { return Math.max(0, Math.min(4, Math.max(1, Math.mi
 function liangYiChainMs(n) { return liangYiPreCount(n) * LIANGYI.gap + Math.max(LIANGYI.finDur, LIANGYI.dustAt + LIANGYI.dustDur); }
 function liangYiFlashTarget(power) {
   const e = state.enemies[state.targetEnemyIndex];
-  if (e && e.alive) e.hurtFlash = power;
+  if (e && e.alive) { e.hurtFlash = power; e.knockback = Math.max(e.knockback || 0, power * 0.4); } // 假命中小幅擊退脈衝：只位移，不跳數字不震屏；終結結算仍由 dealDamageToEnemy 設滿
 }
 async function playChunyangLiangYiVfx(n, w, h, onFinisherHit) {
   const tx = w * 0.73, ty = h * 0.9 - 46;
@@ -161,8 +162,7 @@ async function playChunyangLiangYiVfx(n, w, h, onFinisherHit) {
   // 誇張終結技 R3:4 + 短暫震屏 + 實際單次結算傷害
   const finAt = preCount * LIANGYI.gap;
   await sleep(finAt);
-  const finScale = clampedN >= 5 ? 1.35 : 1.28;
-  state.screenShake = 0.26;
+  const finScale = clampedN >= 5 ? 1.35 : 1.28; // 震屏改由 dealDamageToEnemy 結算時依 HIT_FEEDBACK 閾值判定
   liangYiFlashTarget(1.0);
   if (typeof onFinisherHit === 'function') onFinisherHit();
   pushFxScript(state.cyFxList, [
@@ -287,6 +287,7 @@ function drawChunyangShengTaiJiShield(ctx, vfxEntry, px, py, playerDrawH, t, dt,
 
 // 萬花【陽明指】（Row 0）：筆尖聚針 R0:0 → 飛行 R0:1/2 → 爆閃 R0:3 → 墨圈消散 R0:4（＋可選點穴脈衝 Row 1）
 // 時間軸（毫秒）：impact（傷害落地）＝第二段飛行抵達 310ms
+// 點穴脈衝（Row 1）獨立排程：impact＋290ms＝全場 600ms 起播（＝人物 skill 動畫結束點），90ms/格、末格 970ms 收尾
 async function playWanhuaYangMingVfx(w, h, showAcupoint, onImpact) {
   const px = w * 0.25 + 42, py = h * 0.9 - 48;
   const tx = w * 0.73, ty = h * 0.9 - 45;
@@ -301,14 +302,17 @@ async function playWanhuaYangMingVfx(w, h, showAcupoint, onImpact) {
   await sleep(310);
   if (typeof onImpact === 'function') onImpact();
   const tail = [{ at: 0, dur: 100, row: 0, col: 3, x: tx, y: ty, size: 122, alpha: 1 }];
-  if (showAcupoint) {
-    for (let c = 0; c < 4; c++) {
-      tail.push({ at: c * 90, dur: 100, row: 1, col: c, x: tx, y: ty, size: 110, alpha: c === 3 ? 0.85 : 0.96, fadeOut: c === 3 });
-    }
-  }
   tail.push({ at: 95, dur: 140, row: 0, col: 4, x: tx, y: ty, size: 126, alpha: 0.9, scaleFrom: 0.98, scaleTo: 1.12, fadeOut: true });
   pushFxScript(state.whFxList, tail);
-  await sleep(205);
+
+  if (showAcupoint) {
+    const pulse = [];
+    for (let c = 0; c < 4; c++) {
+      pulse.push({ at: 290 + c * 90, dur: 100, row: 1, col: c, x: tx, y: ty, size: 110, alpha: c === 3 ? 0.85 : 0.96, fadeOut: c === 3 });
+    }
+    pushFxScript(state.whFxList, pulse);
+  }
+  await sleep(680); // 665＝末格名義收尾（970ms）＋RAF 排程誤差，多留 15ms 確保返回時 whFxList 已清空
 }
 
 // 萬花【通用木系命中 / 春泥扣層爆閃】（Row 4，12fps）
@@ -501,7 +505,7 @@ function spawnShaolinSeqVfx(row, x, y, size, fps, opt = {}) {
   });
 }
 
-// 少林【韋陀獻杵】（Row 0）：R0:0 自人物前方擲出（飛行中左右翻面 3 段）→ 抵達全列統一點後 R0:1 大弧斬（衝擊幀結算傷害）→ 星爆 → 地面氣浪環 → 餘煙；命中後仍存活才播降攻（Row 3）
+// 少林【韋陀獻杵】（Row 0）：R0:0 自人物前方擲出（飛行中左右翻面 3 段）→ 抵達全列統一點後 R0:1 大弧斬（衝擊幀結算傷害）→ 星爆 → 地面氣浪環 → 餘煙；命中後目標仍存活且 50% 擲骰成功才播降魔（Row 3）
 // 時間軸（毫秒，隨 flight／d 自動推導）：R0:0 飛行 0~flight → R0:1 flight~flight+d → impact＝flight+d+20 → R0:2/3/4 impact~impact+3d → R3 起播＝impact+3d
 async function playShaolinWeiTuoVfx(w, h, onImpact) {
   const S = 1.10, flight = 240, d = Math.round(120 * S); // 影格基準 120ms × 放慢 10%（d＝132ms）
@@ -520,7 +524,7 @@ async function playShaolinWeiTuoVfx(w, h, onImpact) {
     { at: d,   dur: d, row: 0, col: 3, x: tx, y: ty + 18, size: 124, alpha: 0.95, anchorY: 0.5 },
     { at: d*2, dur: d, row: 0, col: 4, x: tx, y: ty, size: 118, alpha: 0.9, fadeOut: true, anchorY: 0.5 }
   ]);
-  // 降攻 Row 3：延後起播以避免蓋住 R0 爆發尾格（R0 收尾＝impactAt＋3d，起播點與收尾同點）
+  // 降魔 Row 3：延後起播以避免蓋住 R0 爆發尾格（R0 收尾＝impactAt＋3d，起播點與收尾同點）
   if (appliedDown) spawnShaolinSeqVfx(3, tx, ty - 28, 98, 10, { delay: (d * 3) / 1000 });
   await sleep(d * 3);
 }
@@ -536,8 +540,7 @@ async function playShaolinMoHeVfx(w, h, onImpact) {
     { at: 330, dur: 180, type: 'proj', row: 1, col: 1, x0: px + 8, y0: py - 128, x1: tx - 10, y1: ty - 50, size: 122, anchorY: 0.5, scaleFrom: 0.9, scaleTo: 1.15 }
   ]);
   await sleep(510);
-  state.screenShake = 0.22;
-  if (typeof onImpact === 'function') onImpact();
+  if (typeof onImpact === 'function') onImpact(); // 震屏改由 dealDamageToEnemy 結算時依 HIT_FEEDBACK 閾值判定
   pushFxScript(state.slFxList, [
     { at: 0,   dur: 140, row: 1, col: 2, x: tx, y: ty, size: 152, alpha: 1, anchorY: 1.0 },
     { at: 110, dur: 120, row: 1, col: 3, x: tx, y: ty, size: 148, alpha: 1, anchorY: 1.0 },
