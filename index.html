@@ -116,6 +116,10 @@
               <span id="target-name" class="font-bold text-[#f5ebd6] truncate">—</span>
               <span id="target-cd-hit" class="text-[9px] font-bold text-[#fca5a5] shrink-0"></span>
             </div>
+            <!-- S6：敵方護盾細條（預設 hidden，shield>0 時由 updateHud 控制寬度/顯隱） -->
+            <div id="target-shield-wrap" class="hidden mt-0.5 h-1 bg-black/75 rounded-full overflow-hidden border border-cyan-300/30">
+              <div id="target-shield-bar" class="h-full bg-gradient-to-r from-[#0284c7]/80 via-[#2dd4bf]/80 to-[#f5d76e]/70 transition-all duration-200" style="width:0%;"></div>
+            </div>
             <div class="mt-0.5 h-1.5 bg-black/75 rounded-full overflow-hidden border border-white/10">
               <div id="target-hp-bar" class="h-full bg-gradient-to-r from-[#b91c1c] to-[#f97316] transition-all duration-200" style="width:100%;"></div>
             </div>
@@ -123,6 +127,8 @@
               <span id="target-hp-text" class="tabular-nums">— / —</span>
               <span id="target-statuses" class="text-[#f5d76e] font-bold"></span>
             </div>
+            <!-- R2：下回合招式示警列（點擊開敵招詳情窗；父層 pointer-events-none，故需 [pointer-events:auto]） -->
+            <button id="target-telegraph" type="button" onclick="openEnemySkillModal()" class="hidden [pointer-events:auto] mt-0.5 w-full text-left text-[9px] font-bold text-amber-200 bg-black/40 border border-amber-300/40 rounded px-1.5 py-0.5"></button>
           </div>
         </div>
 
@@ -218,13 +224,27 @@
     </div>
   </div>
 
+  <!-- ==================== 彈窗 0b：敵招一覽（R2：鎖定敵人示警與全部招式） ==================== -->
+  <div id="enemy-skill-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="px-4 py-2.5 bg-[#171b23] border-b border-[#d4af37]/40 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 id="esm-title" class="font-serif-tc text-base font-black text-[#f5d76e]">敵招一覽</h2>
+          <p class="text-[10px] text-[#cbbfa6]/80">下回合示警與招式明細（與鎖定框即時同步）</p>
+        </div>
+        <button onclick="closeModal('enemy-skill-modal')" class="btn-ink rounded-lg px-2.5 py-1 text-xs font-bold">關閉</button>
+      </div>
+      <div id="esm-body" class="p-3.5 overflow-y-auto wuxia-scroll text-xs flex flex-col gap-2.5"></div>
+    </div>
+  </div>
+
   <!-- ==================== 彈窗 1：規則與戰鬥紀錄 ==================== -->
   <div id="rules-modal" class="modal-backdrop">
     <div class="modal-box">
       <div class="px-4 py-2.5 bg-[#171b23] border-b border-[#d4af37]/40 flex items-center justify-between gap-2 shrink-0">
         <div>
           <h2 class="font-serif-tc text-base font-black text-[#f5d76e]">規則與公式總表・戰鬥日誌</h2>
-          <p class="text-[10px] text-[#cbbfa6]/80">所有文本皆由核心門派與技能定義自動產生</p>
+          <p class="text-[10px] text-[#cbbfa6]/80">僅顯示目前門派的規則與公式</p>
         </div>
         <button onclick="closeModal('rules-modal')" class="btn-ink rounded-lg px-2.5 py-1 text-xs font-bold">關閉</button>
       </div>
@@ -355,6 +375,9 @@
   <!-- 第二批拆分模組：五行與門派技能資料 -->
   <script src="./data/elements-sects.js"></script>
 
+  <!-- 第一階段拆分模組：狀態基礎（ruleOptions / COLS・ROWS / combatLog / state / MELEE_DASH） -->
+  <script src="./js/game-state.js"></script>
+
   <!-- 關卡格式、註冊表與目錄載入器 -->
   <script src="./data/dungeons/index.js"></script>
   <script src="./js/dungeon-schema.js"></script>
@@ -373,56 +396,20 @@
   <script src="./js/profile-store.js"></script>
   <script src="./js/app-flow.js"></script>
 
+  <!-- 第一階段拆分模組：HUD 同步（showToast / selectEnemyTarget / showStageBanner / updateHud） -->
+  <script src="./js/hud.js"></script>
+
+  <!-- 梵空禪院改版計畫 S2a：統一回血入口 healPlayer 與真傷入口 damagePlayerTrueFlat -->
+  <script src="./js/enemy-mechanics.js"></script>
+  <script src="./js/enemy-telegraph.js"></script>
+
+  <!-- 第一階段拆分模組：規則／技能詳情／戰鬥日誌 -->
+  <script src="./js/rules-modal.js"></script>
+
+  <!-- 第一階段拆分模組：QA 測試抽屜（HTML markup 仍在 index.html） -->
+  <script src="./js/qa-tools.js"></script>
+
   <script>
-    const ENABLE_QA_TOOLS = true; // 上線時請改為 false：停用所有 QA 入口與函式
-
-    /* =========================================================================
-     * 6. 規則開關與遊戲狀態
-     * ========================================================================= */
-    const ruleOptions = { elementCounter: false, activeUsesCombo: false };
-    const COLS = 6, ROWS = 5;
-    let combatLog = [];
-
-    const state = {
-      screen: 'landing',
-      selectedSectId: SECTS[0].id,
-      selectedDungeonId: '',
-      currentDungeon: null,
-      waveIndex: 0,
-      turnCount: 1,
-      lastTurnCombo: 0,
-      enemies: [],
-      targetEnemyIndex: 0,
-      baseAtk: PLAYER_DEFAULTS.baseAtk,
-      baseDef: PLAYER_DEFAULTS.baseDef,
-      baseHeal: PLAYER_DEFAULTS.baseHeal,
-      baseMoveTimeLimit: PLAYER_DEFAULTS.moveTimeLimit,
-      moveTimeMods: [], // 轉珠秒數增減效果：{ id, label, delta, turns, clearOnWave, sourceEnemyIndex, skipDecayThisTurn }
-      moveTimeLimit: PLAYER_DEFAULTS.moveTimeLimit,
-      moveTimeLeft: PLAYER_DEFAULTS.moveTimeLimit,
-      moveTimerStarted: false,
-      moveDeadlineMs: 0, // 第一次跨珠當下寫入的 performance.now() 結束時間戳
-      isAnimating: false,
-      phase: 'idle',
-      board: [],
-      dragging: null,
-      vfxList: [],
-      attackFxList: [],    // 五行普攻命中特效序列（sect/attack.png，依玩家屬行選列）
-      cyFxList: [],        // 純陽專用序列 VFX（太極無極飛劍、兩儀化形連斬等）
-      cyShieldFx: null,    // 純陽生太極狀態 VFX：{ mode:'open'|'sustain'|'break', age:0 }
-      cyZhenShanHe: null,  // 純陽鎮山河落劍動畫：{ age:0, active:true }
-      whFxList: [],        // 萬花專用序列 VFX（陽明指、點穴、玉石俱焚、通用木系爆閃）
-      whChunniFx: null,    // 萬花春泥護花護盾：{ mode:'open'|'sustain'|'fade', age:0 }
-      tcFxList: [],        // 天策專用序列 VFX（戰八方、龍牙、嘯如虎、普攻槍芒）
-      qxFxList: [],        // 七秀專用序列 VFX（劍主天地、玳弦急曲、江海凝光）
-      qxJianwuFx: null,    // 七秀劍舞迴避陣常駐 VFX：{ age:0, fadeAge:null|秒 }（比照鎮山河相位）
-      slFxList: [],        // 少林專用序列 VFX（韋陀獻杵、摩訶無量、降魔）
-      slWuxiangFx: null,   // 少林無相訣金鐘：{ mode:'open'|'sustain'|'fade', age:0 }
-      screenShake: 0,      // 短暫震屏計時
-      enemyHitBoxes: [],
-      player: null
-    };
-
     let moveTimeoutId = null;
     function clearMoveTimeout() {
       if (moveTimeoutId !== null) {
@@ -548,6 +535,7 @@
         shouTurns: 0, hanTurns: 0, jiTurns: 0, undyingTurns: 0,
         channa: 0, wuxiangTurns: 0,
         jianwu: 0, jianghaiTurns: 0, jianghaiStacks: 0,
+        statuses: [], // S2b：通用玩家狀態清單（定案形狀見 js/enemy-mechanics.js applyPlayerStatus）
         animState: 'idle', animTimer: 0, animElapsed: 0, animLocked: false,
         hurtFlash: 0, lunge: 0, evadeShift: 0,
         dash: null // 普攻跳近身狀態 { t0 }：由 getPlayerStagePos 依 MELEE_DASH 時間軸算弧線位移
@@ -576,61 +564,6 @@
       }
     }
 
-    /* ---------------------------------------------------------------
-     * 技能釋放影格表（資料驅動時序）
-     * frame = 人物動畫的「釋放幀」索引（可為小數＝影格中間釋放）；
-     * 實際等待毫秒 = frame ÷ 該動畫 fps，由 skillImpactMs() 自動換算。
-     * ★ 之後重繪影格圖增加格數或調整 fps 時，只需在此表改 frame，
-     *   不必再重調戰鬥流程中任何 sleep() 秒數。
-     * --------------------------------------------------------------- */
-    const SKILL_IMPACT_FRAME = {
-      chunyang: {
-        active:  { anim: 'skill', frame: 3.4 }   // 兩儀化形：R2:4 大跨步平刺（原 340ms@10fps）
-      },
-      tiance: {
-        zhanBa:  { anim: 'skill', frame: 2.86 }, // 戰八方：R2:3~R2:4 發力（原 260ms@11fps）
-        longYa:  { anim: 'skill', frame: 2.86 }  // 龍牙：R2:3 釋放（原 260ms@11fps）
-      },
-      wanhua: {
-        yuShi:   { anim: 'skill', frame: 3.2 }   // 玉石俱焚：R2:3~R2:4 釋放幀（原 320ms@10fps）
-      },
-      qixiu: {
-        jianZhu: { anim: 'skill', frame: 2.64 }, // 劍主天地（原 240ms@11fps）
-        daiXian: { anim: 'skill', frame: 2.64 }  // 玳弦急曲：R2:5 雙劍突刺前導（原 240ms@11fps）
-      }
-    };
-    function skillImpactMs(sectId, key) {
-      const e = SKILL_IMPACT_FRAME[sectId]?.[key];
-      if (!e || !state.player) return 0;
-      const fps = getRegistryEntry(state.player.sect.spriteKey)?.animations?.[e.anim]?.fps || 10;
-      return Math.round((e.frame / fps) * 1000);
-    }
-
-    /* 普攻跳近身時間軸：弧線躍至敵前 outMs → 接戰停留 holdMs（補完 attack 殘餘幀）→ 弧線跳回 backMs。
-     * 同一時間軸由 stage-renderer 的 getPlayerStagePos（繪製）與 executeTurnCombat 普攻段（await）共同消費：
-     * 傷害與五行命中特效於抵達瞬間落地，跳回結束才繼續後續流程。 */
-    const MELEE_DASH = {
-      outMs: 190,   // 起跳前进（ease-out）
-      holdMs: 320,  // 敵前接戰停留（各門派 attack 動畫 0.31~0.45s，扣除前进後足夠補完）
-      backMs: 230,  // 跳回原位
-      arc: 56,      // 前进弧高（px）
-      arcBack: 34,  // 返程弧高（px）
-      standGap: 104 // 接觸點與敵人中心的水平距離（px）
-    };
-
-    function addLog(html) {
-      combatLog.unshift({ turn: state.turnCount, html });
-      if (combatLog.length > 200) combatLog.pop();
-      if (document.getElementById('rules-modal').classList.contains('open')) renderCombatLog();
-    }
-    function clearCombatLog() { combatLog = []; renderCombatLog(); }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
-    }
-
     /* =========================================================================
      * 7. 戰鬥啟動與波次
      * ========================================================================= */
@@ -639,6 +572,7 @@
       const sectStats = getSectBaseStats(sect.id);
       state.screen = 'battle'; state.currentDungeon = JSON.parse(JSON.stringify(dungeon));
       state.waveIndex = 0; state.turnCount = 1; state.lastTurnCombo = 0;
+      state.turnHealTheory = 0; // S8：跨場重置（實測未重置時上一場理論回血量會殘留到新場，影響 D5 解除檢定）
       state.baseAtk = sectStats.baseAtk;
       state.baseDef = sectStats.baseDef;
       state.baseHeal = sectStats.baseHeal;
@@ -680,143 +614,6 @@
     }
 
 
-    function selectEnemyTarget(idx) {
-      if (state.isAnimating || !state.enemies[idx]?.alive) return;
-      state.targetEnemyIndex = idx; playSwapSound(); showStageBanner(`鎖定：${state.enemies[idx].name}`); updateHud();
-    }
-    function ensureAliveTarget() {
-      if (state.enemies[state.targetEnemyIndex]?.alive) return true;
-      const n = state.enemies.findIndex(e => e.alive);
-      if (n >= 0) { state.targetEnemyIndex = n; return true; }
-      return false;
-    }
-
-    let bannerTimer = null;
-    function showStageBanner(text) {
-      const el = document.getElementById('stage-banner'); el.textContent = text; el.classList.remove('hidden');
-      clearTimeout(bannerTimer); bannerTimer = setTimeout(() => el.classList.add('hidden'), 1600);
-    }
-
-    const getEffAtk = () => state.baseAtk * (state.player.hanTurns > 0 ? 1.25 : 1.0);
-    const getComboStep = () => 0.1;
-    const getEffectiveCombo = (rawCombo) => rawCombo + (state.player && state.player.jiTurns > 0 ? 5 : 0);
-
-    /* =========================================================================
-     * 9. HUD 更新（單一資料來源驅動）
-     * ========================================================================= */
-    function updateHud() {
-      if (!state.currentDungeon || !state.player) return;
-      const p = state.player;
-      document.getElementById('hud-dungeon-wave').textContent = `${state.currentDungeon.name}・第 ${state.waveIndex+1}/${state.currentDungeon.waves.length} 波`;
-      document.getElementById('hud-turn-info').textContent = `第 ${state.turnCount} 回合｜金→木→土→水→火→金`;
-
-      document.getElementById('player-sect-badge').textContent = `${p.sect.name}（${ELEMENTS[p.sect.element].name}）`;
-      document.getElementById('player-hp-text').textContent = `${Math.max(0, Math.round(p.hp))} / ${p.maxHp}`;
-      document.getElementById('player-hp-bar').style.width = `${Math.max(0, Math.min(100, (p.hp/p.maxHp)*100))}%`;
-
-      const sBar = document.getElementById('player-shield-bar');
-      const sLbl = document.getElementById('player-shield-label');
-      const hpWrap = document.getElementById('player-hp-wrap');
-      hpWrap.className = 'relative h-3.5 bg-black/80 rounded-full overflow-hidden border border-[#d4af37]/40 transition-all';
-      if (p.shengTaiJi && p.shengTaiJi.shield > 0) {
-        const pct = Math.min(100, (p.shengTaiJi.shield / p.maxHp) * 100);
-        sBar.style.width = `${pct}%`; sBar.classList.remove('hidden');
-        sLbl.textContent = `生太極盾 ${Math.round(p.shengTaiJi.shield)} / ${p.shengTaiJi.maxShield} · ${p.shengTaiJi.turns}T`;
-        sLbl.classList.remove('hidden');
-        hpWrap.classList.add('hp-glow-shield');
-      } else {
-        sBar.classList.add('hidden'); sLbl.classList.add('hidden');
-      }
-      if (p.invincibleTurns > 0) hpWrap.classList.add('hp-glow-invincible');
-      else if (p.undyingTurns > 0) hpWrap.classList.add('hp-glow-undying');
-
-      // 資源徽章
-      const res = [];
-      const pill = (t, c) => `<span class="text-[9px] px-1.5 py-0.5 rounded font-bold border ${c}">${t}</span>`;
-      if (p.sect.id === 'chunyang') {
-        res.push(pill(`氣 ${p.qi}/5`, 'bg-sky-950/80 border-sky-400/60 text-sky-200'));
-        if (p.shengTaiJi) res.push(pill(`生太極 盾${Math.round(p.shengTaiJi.shield)} · ${p.shengTaiJi.turns}T`, 'bg-teal-950/90 border-teal-300 text-teal-100'));
-        if (p.invincibleTurns > 0) res.push(pill(`鎮山河無敵 ${p.invincibleTurns}T`, 'bg-amber-900/90 border-amber-300 text-amber-100'));
-      } else if (p.sect.id === 'wanhua') {
-        res.push(pill(`春泥 ${p.chunniStacks}/5 (減傷${Math.min(75,p.chunniStacks*15)}%)`, 'bg-purple-950/80 border-purple-400/60 text-purple-200'));
-        const marked = getAcupointEnemy();
-        res.push(pill(marked ? `點穴：${marked.enemy.name} ${marked.enemy.acupoint}/5 (${marked.enemy.acupointTurns}T)` : '點穴：無', 'bg-fuchsia-950/80 border-fuchsia-400/60 text-fuchsia-200'));
-      } else if (p.sect.id === 'tiance') {
-        const tcIcon = hasTianceVfx();
-        const tcPill = (col, t, c) => tcIcon
-          ? `<span class="inline-flex items-center gap-1 text-[9px] pl-0.5 pr-1.5 py-0.5 rounded font-bold border ${c}"><canvas class="tc-buff-cv w-4 h-4 rounded-full shrink-0" width="32" height="32" data-tc-buff="${col}"></canvas>${t}</span>`
-          : pill(t, c);
-        if (p.shouTurns > 0)    res.push(tcPill(0, `守如山 ${p.shouTurns}T`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
-        if (p.hanTurns > 0)     res.push(tcPill(1, `撼如雷 ${p.hanTurns}T`, 'bg-red-950/80 border-red-400/60 text-red-200'));
-        if (p.jiTurns > 0)      res.push(tcPill(2, `疾如風 ${p.jiTurns}T (+5C)`, 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200'));
-        if (p.undyingTurns > 0) res.push(tcPill(3, `不死 ${p.undyingTurns}T`, 'bg-rose-900/90 border-rose-300 text-white'));
-        if (!res.length) res.push(pill('天策三寶：無', 'bg-black/40 border-white/15 text-[#cbbfa6]'));
-      } else if (p.sect.id === 'shaolin') {
-        res.push(pill(`禪那 ${p.channa}/3（回合回血${Math.min(3, p.channa) * 5}%）`, 'bg-amber-950/80 border-amber-400/60 text-amber-200'));
-        if (p.wuxiangTurns > 0) res.push(pill(`無相訣 ${p.wuxiangTurns}T（防禦+300）`, 'bg-yellow-900/80 border-yellow-300 text-yellow-100'));
-      } else if (p.sect.id === 'qixiu') {
-        res.push(pill(`劍舞 ${p.jianwu}/10 · 迴避${p.jianwu*5}%`, 'bg-pink-950/80 border-pink-400/60 text-pink-200'));
-        if (p.jianghaiTurns > 0) res.push(pill(`江海追擊 ${p.jianghaiStacks}次·${p.jianghaiTurns}T`, 'bg-cyan-950/90 border-cyan-300 text-cyan-100'));
-      }
-      document.getElementById('player-resource-row').innerHTML = res.join('');
-      const tcVfxHud = hasTianceVfx();
-      if (tcVfxHud) {
-        document.querySelectorAll('#player-resource-row .tc-buff-cv').forEach(cv => {
-          const col = Number(cv.dataset.tcBuff);
-          const meta = getNormalizedVfxFrame(tcVfxHud, 4, col);
-          if (meta) cv.getContext('2d').drawImage(meta.canvas, 0, 0, cv.width, cv.height);
-        });
-      }
-
-      // 顯眼的主動技按鈕列（單一資料來源）
-      const view = getActiveSkillView();
-      const btn = document.getElementById('skill-btn');
-      document.getElementById('skill-btn-name').textContent = p.sect.activeName;
-      document.getElementById('skill-btn-state').textContent = view.stateText;
-      document.getElementById('skill-btn-sub1').textContent = view.sub1;
-      document.getElementById('skill-btn-sub2').textContent = view.sub2;
-      btn.classList.toggle('skill-ready', view.ok);
-      btn.disabled = !view.ok;
-
-      // 目標敵人
-      ensureAliveTarget();
-      const target = state.enemies[state.targetEnemyIndex];
-      if (target) {
-        document.getElementById('target-name').textContent = target.name + (target.isBoss ? ' ★' : '');
-        document.getElementById('target-cd-hit').textContent = target.alive ? `CD ${target.cdNow}・${target.hitCount}連` : '已擊倒';
-        document.getElementById('target-hp-bar').style.width = `${Math.max(0, Math.min(100, (target.hp/target.maxHp)*100))}%`;
-        document.getElementById('target-hp-text').textContent = `${Math.max(0, Math.round(target.hp)).toLocaleString()} / ${target.maxHp.toLocaleString()}`;
-        const st = [];
-        if (target.acupoint > 0) st.push(`穴${target.acupoint}(${target.acupointTurns}T)`);
-        if (target.atkDownStacks > 0) st.push(`降魔${target.atkDownTurns}T`);
-        if (target.stunTurns > 0) st.push(`暈${target.stunTurns}`);
-        document.getElementById('target-statuses').textContent = st.join(' ');
-      }
-
-      // 右上敵方縮小頭像
-      const avWrap = document.getElementById('wave-enemy-avatars'); avWrap.innerHTML = '';
-      state.enemies.forEach((en, idx) => {
-        const el = ELEMENTS[en.element] || ELEMENTS.fire, sel = idx === state.targetEnemyIndex && en.alive;
-        const b = [];
-        if (en.hitCount > 1) b.push(`${en.hitCount}連`);
-        if (en.acupoint > 0) b.push(`穴${en.acupoint}/${en.acupointTurns}T`);
-        if (en.atkDownStacks > 0) b.push(`降魔${en.atkDownTurns}T`);
-        if (en.stunTurns > 0) b.push(`暈${en.stunTurns}`);
-        const card = document.createElement('button');
-        card.onclick = () => selectEnemyTarget(idx);
-        card.className = `flex items-center gap-1.5 rounded-lg px-1.5 py-1 border text-left transition-all ${sel ? 'border-[#f5d76e] bg-[#2a2316]/95 ring-1 ring-[#f5d76e]' : 'border-white/20 bg-[#0e1117]/88'} ${en.alive ? '' : 'opacity-35 grayscale'}`;
-        card.innerHTML = `
-          <div class="w-5 h-5 rounded flex items-center justify-center text-[9px] font-black shrink-0 border" style="background:${el.bg};border-color:${el.color};color:${el.light}">${el.name}</div>
-          <div class="min-w-0">
-            <div class="text-[9px] font-bold text-[#f5ebd6] leading-tight truncate max-w-[70px]">${en.name}</div>
-            <div class="h-1 w-14 bg-black/75 rounded-full overflow-hidden mt-0.5"><div class="h-full bg-red-500" style="width:${Math.max(0,(en.hp/en.maxHp)*100)}%"></div></div>
-            <div class="text-[8px] text-[#f5d76e] leading-tight">${en.alive ? `CD${en.cdNow} ${b.join(' ')}` : '擊倒'}</div>
-          </div>`;
-        avWrap.appendChild(card);
-      });
-
-      updateTimerHud();
-    }
 
     /* =========================================================================
      * 10. 主動技能施放
@@ -853,11 +650,11 @@
           // 人物凍結在收劍幀（skill loop:false 鉗末格）直到連斬終結落地才回待機
           p.animTimer = Math.max(p.animTimer, liangYiChainMs(n) / 1000);
           await playChunyangLiangYiVfx(n, w, h, () => {
-            dealDamageToEnemy(state.targetEnemyIndex, dmg, 'metal', true);
+            dealDamageToEnemy(state.targetEnemyIndex, dmg, 'metal', true, { source: 'main' });
           });
         } else {
           spawnVfx('metal', w * 0.72, h * 0.58, 1.3);
-          dealDamageToEnemy(state.targetEnemyIndex, dmg, 'metal', true);
+          dealDamageToEnemy(state.targetEnemyIndex, dmg, 'metal', true, { source: 'main' });
         }
 
       } else if (p.sect.id === 'wanhua') {
@@ -883,16 +680,16 @@
 
         if (hasWanhuaVfx()) await sleep(skillImpactMs('wanhua', 'yuShi')); // 對齊 R2:3~R2:4 釋放幀
         playJadeBlastSound();
-        state.screenShake = 0.22;
         showStageBanner(`玉石俱焚(${stacks}層)！全體 ${dmg.toLocaleString()} 傷`);
         const hitNames = [];
+        // S3 收斂：原直扣段（en.hp=Math.max(0,en.hp-dmg)＋手動 alive 判定）全數改走 dealDamageToEnemy
+        //   （source:'aoe'＋ignoreElement:true；固定公式與「調用前快照」時機維持原樣，逐目標傳同一 dmg）。
+        //   護盾吸收與目標修正由新入口生效；存活以 result.killed 逐目標判定；浮字／震屏收斂至新入口。
         state.enemies.forEach((en, idx) => {
           if (en.alive) {
-            en.hp = Math.max(0, en.hp - dmg);
-            en.hurtFlash = 1.0;
-            if (en.hp <= 0) en.alive = false;
-            spawnFloatText(w * 0.72 + (idx%2===0?-10:14), h * 0.34 + idx * 20, `-${dmg.toLocaleString()}`, '#f472b6', 19);
-            hitNames.push(`${en.name}${en.alive?'':'(擊殺)'}`);
+            const res = { hpActual: 0, shieldActual: 0, convertedHeal: 0, killed: false };
+            dealDamageToEnemy(idx, dmg, 'wood', false, { source: 'aoe', ignoreElement: true, result: res });
+            hitNames.push(`${en.name}${res.killed ? '(擊殺)' : ''}`);
           }
           en.acupoint = 0; en.acupointTurns = 0; en.refreshedThisTurn = false;
         });
@@ -928,7 +725,7 @@
         addLog(`<span class="text-amber-300">[主動] 摩訶無量</span>：${Math.round(effAtk)}×1.5 = <b>${dmg.toLocaleString()}</b>，擊暈 ${t?.name} ${stunT}T${stunT === 0 ? '（0層空放·暈0T）' : ''}`);
         const applyMoHeHit = () => {
           if (t && t.alive && stunT > 0) { t.stunTurns = stunT; t._stunAge = 0; t._stunFadeAge = -1; }
-          dealDamageToEnemy(state.targetEnemyIndex, dmg, 'earth', false);
+          dealDamageToEnemy(state.targetEnemyIndex, dmg, 'earth', false, { source: 'main' });
         };
         if (hasShaolinVfx()) await playShaolinMoHeVfx(w, h, applyMoHeHit);
         else { spawnVfx('earth', w * 0.72, h * 0.58, 1.2); applyMoHeHit(); }
@@ -936,7 +733,7 @@
       } else if (p.sect.id === 'qixiu') {
         const n = p.jianwu; p.jianwu = 0;
         const heal = Math.round(p.maxHp * n * 0.10);
-        p.hp = Math.min(p.maxHp, p.hp + heal);
+        healPlayer(heal, '江海凝光');
         p.jianghaiTurns = 3; p.jianghaiStacks = n;
         playSkillSound(); playHealSound();
         if (hasQixiuVfx()) spawnQixiuSeqVfx(3, w * 0.25, h * 0.9, 152, 10, { anchorY: 1.0, alpha: 0.96, trackPlayer: true });
@@ -948,7 +745,7 @@
 
       updateHud();
       await sleep(320);
-      if (state.enemies.every(e => !e.alive)) await handleWaveCleared();
+      if (isWaveCleared()) await handleWaveCleared();
       else { await waitFxIdle(); state.isAnimating = false; state.phase = 'idle'; } // 主動技特效播完才解鎖轉珠
       updateHud();
     }
@@ -1041,11 +838,15 @@
         const healPerLayer = Math.round(sp.maxHp * 0.05);
         const theoreticalHeal = Math.round(sp.maxHp * 0.05 * chanLayers);
         const beforeHp = Math.round(sp.hp);
-        sp.hp = Math.min(sp.maxHp, sp.hp + theoreticalHeal);
-        const actualHeal = Math.max(0, Math.round(sp.hp - beforeHp));
+        const actualHeal = healPlayer(theoreticalHeal, '禪那回血');
         if (actualHeal > 0) { playHealSound(); spawnFloatText(sw * 0.25, sh * 0.52, `+${actualHeal}`, '#86efac', 20); }
         addLog(`<span class="text-amber-300">[禪那回血]</span>：禪那 ${chanLayers} 層 × 5% maxHp (${healPerLayer}/層) = 應回復 <b>${theoreticalHeal}</b>，實際 +<b>${actualHeal} HP</b>（${beforeHp} → ${Math.round(sp.hp)}/${sp.maxHp}）${actualHeal < theoreticalHeal ? '（已達上限）' : ''}`);
       }
+
+      // S5 rotateAffix 輪換檢查點（位置固定：禪那回血之後、消除迴圈之前）
+      // R3 劍意合併閘門：正確 tag 存活種數 <2 → 清 affix_*、本波停止輪換（冪等）
+      enforceWaveAffixAliveGate();
+      rotateWaveAffixIfNeeded();
 
       while (true) {
         const groups = findMatchGroups();
@@ -1089,11 +890,13 @@
       syncMoveTimeLimit(true);
 
       await executeTurnCombat(tel);
-      if (state.enemies.every(e => !e.alive)) { await handleWaveCleared(); return; }
+      if (isWaveCleared()) { await handleWaveCleared(); return; }
       await executeEnemyTurn();
       endOfTurnDecay();
+      planAllEnemyTelegraphs(); // R2：預抽下回合示警，必須在 endOfTurnDecay 遞減 skillCdNow 之後、解鎖下回合之前
       syncMoveTimeLimit(true); // 回合末時間效果消散後，立即刷新下回合轉珠上限與顯示
       state.turnCount++;
+      state.waveTurnCount = (state.waveTurnCount || 0) + 1; // S5：波次內玩家回合計數，與 turnCount++ 同處（在 endOfTurnDecay 之後，回合末到期先遞減、計數後次回合首才輪換）
       if (state.player.hp <= 0) { setPlayerAnim(state.player, 'defeat'); state.phase = 'defeat'; playDefeatSound(); showResult(false); }
       else { await waitFxIdle(); state.phase = 'idle'; } // 解鎖轉珠前等全部特效播完（戰敗結算路徑不等待）
       state.isAnimating = false; updateHud();
@@ -1134,7 +937,7 @@
         if (!ensureAliveTarget()) return; didDmg = true; setPlayerAnim(p, 'skill'); p.lunge = 1.0;
         const curEffAtk = getCurEffAtk(), curComboMult = getCurComboMult();
         const d = Math.round(curEffAtk * mult * curComboMult * orbBonusMult), bf = state.enemies[tid]?.alive;
-        dealDamageToEnemy(tid, d, elem, true); if (bf && !state.enemies[tid]?.alive) killed = true;
+        dealDamageToEnemy(tid, d, elem, true, { source: 'main' }); if (bf && !state.enemies[tid]?.alive) killed = true;
         flash(lbl); ensureJiStrip(); if (!skipDefaultVfx) spawnVfx(elem, w * 0.72, h * 0.58);
         addLog(`<span class="text-[#f5d76e]">[被動] ${lbl}</span>：${Math.round(curEffAtk)}×${mult}×${curComboMult.toFixed(2)}×(1+自身珠${tel.ownElemOrbs}×0.05) = <b>${d.toLocaleString()}</b>${getJiNote()}${note?' ｜'+note:''}`);
         await sleep(200);
@@ -1151,7 +954,7 @@
           setPlayerAnim(p, 'skill'); p.lunge = 1.0;
           flash('太極無極');
           await playChunyangTaijiWujiVfx(w, h, () => {
-            dealDamageToEnemy(tid, d, 'metal', true);
+            dealDamageToEnemy(tid, d, 'metal', true, { source: 'main' });
             if (bf && !state.enemies[tid]?.alive) killed = true;
           });
           addLog(`<span class="text-[#f5d76e]">[被動] 太極無極</span>：${Math.round(curEffAtk)}×1.5×${curComboMult.toFixed(2)}×(1+自身珠${tel.ownElemOrbs}×0.05) = <b>${d.toLocaleString()}</b> ｜氣 ${p.qi}/5`);
@@ -1205,7 +1008,7 @@
           const showAcu = !!(state.enemies[tid]?.alive && (rolled > 0 || state.enemies[tid].refreshedThisTurn));
           setPlayerAnim(p, 'skill'); p.lunge = 1.0;
           await playWanhuaYangMingVfx(w, h, showAcu, () => {
-            dealDamageToEnemy(tid, d, 'wood', true);
+            dealDamageToEnemy(tid, d, 'wood', true, { source: 'main' });
             if (bf && !state.enemies[tid]?.alive) killed = true;
           });
           addLog(`<span class="text-[#f5d76e]">[被動] 陽明指</span>：${Math.round(curEffAtk)}×1.0×${curComboMult.toFixed(2)}×(1+自身珠${tel.ownElemOrbs}×0.05) = <b>${d.toLocaleString()}</b> ｜${note}`);
@@ -1233,18 +1036,20 @@
           }
           let totalActualDmg = 0;
           const b = state.enemies[m]?.alive;
-          totalActualDmg += dealDamageToEnemy(m, hitDmg, 'fire', false);
+          const resZbMain = {};
+          dealDamageToEnemy(m, hitDmg, 'fire', false, { source: 'aoe', result: resZbMain }); // S3: 戰八方主目標＝aoe
+          totalActualDmg += resZbMain.hpActual || 0; // S3: 吸血彙總改用各-target opts.result.hpActual 累加
           if (b && !state.enemies[m]?.alive) killed = true;
           standbyList.forEach(({ i }) => {
             const bb = state.enemies[i]?.alive;
-            totalActualDmg += dealDamageToEnemy(i, hitDmg, 'fire', false);
+            const resZbStandby = {};
+            dealDamageToEnemy(i, hitDmg, 'fire', false, { source: 'aoe', result: resZbStandby }); // S3: 後排逐一＝aoe
+            totalActualDmg += resZbStandby.hpActual || 0; // S3: 吸血彙總改用各-target opts.result.hpActual 累加
             if (bb && !state.enemies[i]?.alive) killed = true;
           });
           let actualHealed = 0;
           if (totalActualDmg > 0) {
-            const beforeHp = p.hp;
-            p.hp = Math.min(p.maxHp, p.hp + totalActualDmg);
-            actualHealed = Math.max(0, Math.round(p.hp - beforeHp));
+            actualHealed = healPlayer(totalActualDmg, '戰八方');
             playHealSound();
             spawnFloatText(w * 0.25, h * 0.58, `+${totalActualDmg.toLocaleString()}`, '#86efac', 19);
             flash(`吸血+${totalActualDmg.toLocaleString()}`, 'bg-emerald-950/80 border-emerald-400/60 text-emerald-200');
@@ -1271,7 +1076,7 @@
             flash(`龍牙(${buffName})`); ensureJiStrip();
             spawnTianceSeqVfx(1, w * 0.71, h * 0.9 - 46, 148, 12);
             await sleep(skillImpactMs('tiance', 'longYa')); // 對齊 R2:3 龍牙釋放幀
-            dealDamageToEnemy(tid, d, 'fire', true);
+            dealDamageToEnemy(tid, d, 'fire', true, { source: 'main' });
             if (bf && !state.enemies[tid]?.alive) killed = true;
             addLog(`<span class="text-[#f5d76e]">[被動] 龍牙(${buffName})</span>：${condNote} → 先獲 <b>${buffName}</b>(2T)｜${Math.round(curEffAtk)}×1.2×${curComboMult.toFixed(2)}×(1+自身珠${tel.ownElemOrbs}×0.05) = <b>${d.toLocaleString()}</b>${getJiNote()}`);
             await sleep(200);
@@ -1300,7 +1105,7 @@
           flash('韋陀獻杵'); ensureJiStrip();
           let appliedDown = false, downNote = '';
           await playShaolinWeiTuoVfx(w, h, () => {
-            dealDamageToEnemy(tid, d, 'earth', true);
+            dealDamageToEnemy(tid, d, 'earth', true, { source: 'main' });
             if (bf && !state.enemies[tid]?.alive) killed = true;
             const t2 = state.enemies[tid];
             if (t2 && t2.alive) {
@@ -1339,7 +1144,7 @@
             flash('劍主天地'); ensureJiStrip();
             spawnQixiuSeqVfx(1, w * 0.73, h * 0.9 - 46, 148, 11);
             await sleep(skillImpactMs('qixiu', 'jianZhu'));
-            dealDamageToEnemy(tid, d, 'water', true);
+            dealDamageToEnemy(tid, d, 'water', true, { source: 'main' });
             if (bf && !state.enemies[tid]?.alive) killed = true;
             addLog(`<span class="text-[#f5d76e]">[被動] 劍主天地</span>：首消${tel.initialTotalOrbs}顆(無心)｜${Math.round(curEffAtk)}×1.1×${curComboMult.toFixed(2)}×(1+自身珠${tel.ownElemOrbs}×0.05) = <b>${d.toLocaleString()}</b> ｜劍舞 ${p.jianwu}/10 (迴避${p.jianwu*5}%)`);
             await sleep(180);
@@ -1357,7 +1162,7 @@
             if (hasQixiuVfx()) spawnQixiuSeqVfx(2, w * 0.72, h * 0.9 - 46, 138, 13);
             else spawnVfx('water', w * 0.72, h * 0.56);
             const bf = state.enemies[state.targetEnemyIndex]?.alive;
-            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * 0.8 * curComboMult * orbBonusMult), 'water', false);
+            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * 0.8 * curComboMult * orbBonusMult), 'water', false, { source: 'main' });
             if (bf && !state.enemies[state.targetEnemyIndex]?.alive) killed = true;
             await sleep(150);
           }
@@ -1373,7 +1178,7 @@
         await sleep(MELEE_DASH.outMs);
         const tid = state.targetEnemyIndex;
         const d = Math.round(curEffAtk * curComboMult * orbBonusMult), b = state.enemies[tid]?.alive;
-        dealDamageToEnemy(tid, d, p.sect.element, true); if (b && !state.enemies[tid]?.alive) killed = true;
+        dealDamageToEnemy(tid, d, p.sect.element, true, { source: 'main' }); if (b && !state.enemies[tid]?.alive) killed = true;
         ensureJiStrip();
         spawnElementAttackVfx(p.sect.element, w * 0.72 - 52, h * 0.9 - 60);
         addLog(`普通攻擊（近身斬）：${Math.round(curEffAtk)}×${curComboMult.toFixed(2)}×(1+自身珠${tel.ownElemOrbs}×0.05) = <b>${d.toLocaleString()}</b>${getJiNote()}`);
@@ -1390,7 +1195,7 @@
           // R4 追擊斬擊比照兩儀化形連斬：一刀一刀依序播放、固定四方位走位、傷害於峰值格落地
           await playQixiuJiangHaiChaseVfx(p.jianghaiStacks, w, h, () => {
             if (!ensureAliveTarget()) return false;
-            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * orbBonusMult), 'water', false);
+            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * orbBonusMult), 'water', false, { source: 'main' });
             return true;
           });
         } else {
@@ -1398,7 +1203,7 @@
             if (!ensureAliveTarget()) break;
             if (qxVfx) spawnQixiuSeqVfx(3, w * 0.73, h * 0.9, 108, 12, { anchorY: 1.0, alpha: 0.9 });
             else spawnVfx('water', w * 0.72, h * 0.56);
-            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * orbBonusMult), 'water', false);
+            dealDamageToEnemy(state.targetEnemyIndex, Math.round(curEffAtk * orbBonusMult), 'water', false, { source: 'main' });
             await sleep(100);
           }
         }
@@ -1408,7 +1213,7 @@
       if (tel.totalHeartOrbs > 0) {
         const healComboMult = 1 + getEffectiveCombo(tel.comboCount) * getComboStep();
         const heal = Math.round(state.baseHeal * (1 + tel.totalHeartOrbs * 0.1) * healComboMult);
-        p.hp = Math.min(p.maxHp, p.hp + heal); playHealSound(); ensureJiStrip();
+        healPlayer(heal, '心珠回血'); playHealSound(); ensureJiStrip();
         spawnVfx('heart', w * 0.25, h * 0.6); spawnFloatText(w * 0.25, h * 0.52, `+${heal}`, '#86efac', 20);
         addLog(`<span class="text-pink-300">心珠回血</span>：${state.baseHeal} × (1 + ${tel.totalHeartOrbs}珠×0.1) × ${healComboMult.toFixed(2)} = <b>+${heal}</b>${getJiNote()}`);
       }
@@ -1420,24 +1225,99 @@
       const pick = list[Math.floor(Math.random()*list.length)]; state.player[pick[1]] = 2; return pick[0];
     }
 
-    function dealDamageToEnemy(idx, rawDmg, elem, allowOverkill) {
+    /* 統一打擊回饋：閃白、擊退、大傷害閾值震屏。由 dealDamageToEnemy 與玉石俱焚共用（兩者數值公式皆不動）。
+     * dmg 傳結算後傷害（五行倍率已含、未受剩餘 HP 箝制）；Math.max 避免震屏時間疊加。 */
+    function applyEnemyHitFeedback(en, dmg, shakeDmg) {
+      en.hurtFlash = 1.0;
+      en.knockback = 1;
+      const shakeVal = (typeof shakeDmg === 'number') ? shakeDmg : dmg; // S3: 震屏閾值可另傳「HP傷害＋護盾吸收」合計；缺省＝dmg（玉石／無護盾場景數值不變）
+      if (shakeVal > en.maxHp * HIT_FEEDBACK.bigHitRatio)
+        state.screenShake = Math.max(state.screenShake, HIT_FEEDBACK.shakeTime);
+    }
+
+    /* 傷害浮字錨點：x 跟隨敵人現行座席（含擊退），y 依主目標／後排座席上抬至頭頂上方。 */
+    function enemyFloatGeom(idx, w, h, baseSize) {
+      const pos = getEnemyStagePos(idx, w, h);
+      // main: zero-drift branch (x follows seat/knockback, y lifted by h*0.45). standby: font scaled by sprite ratio
+      // 0.56/0.96 (floor 12px), soft class, x clamped to mainPos.x - 34, y = feet - 56 - slot*10. No standby jitter here.
+      if (idx === state.targetEnemyIndex) return { x: pos.x, y: pos.y - h * 0.45, size: baseSize, cls: null };
+      const slot = state.enemies.filter((x, j) => x.alive && j !== state.targetEnemyIndex && j < idx).length;
+      const mp = getEnemyStagePos(state.targetEnemyIndex, w, h);
+      const mainX = (mp && typeof mp.x === 'number') ? mp.x : w * 0.73;
+      return { x: Math.min(pos.x, mainX - 34), y: pos.y - 56 - slot * 10, size: Math.max(12, Math.round(baseSize * 0.56 / 0.96)), cls: 'soft' };
+    }
+
+    /* S3 玩家→敵方統一傷害管線：來源分類 → 目標修正（王者／聖者：正確×2／單體錯→轉補血／aoe錯→0）
+     * → 五行（ignoreElement 跳過）→ 減傷預留段 → 敵方護盾吸收 → HP／擊殺（溢出傷害丟棄）。
+     * opts = { source:'main'|'aoe', ignoreElement?, result? }；4 參數舊呼叫不傳 opts 時 source 缺省 'main'（歷史語意）。
+     * 回傳＝本次實際 HP 傷害（護盾吸收不計、轉補血計 0）；opts.result 回填
+     *   { hpActual, shieldActual, convertedHeal, killed }。
+     * 捨入點：raw×五行×修正倍率×defMult 全部乘完後僅 Math.round 一次（×2 與五行相乘可交換，單點捨入免差1）。
+     * 擊殺／applyEnemyHitFeedback 餵「修正後、扣盾後」傷害；震屏閾值＝HP傷害＋護盾吸收合計。
+     * R5：溢傷一律丟棄，不再轉移到下一隻存活敵（原 over>30 遞迴轉火已移除）。 */
+    // R5: allowOverkill retained for call-site compatibility, now ignored (overflow always discarded)
+    function dealDamageToEnemy(idx, rawDmg, elem, allowOverkill, opts) {
+      opts = opts || {};
+      if (!opts.source) opts.source = 'main';
+      const result = opts.result || { hpActual: 0, shieldActual: 0, convertedHeal: 0, killed: false };
+      result.hpActual = 0; result.shieldActual = 0; result.convertedHeal = 0; result.killed = false;
       const en = state.enemies[idx]; if (!en || !en.alive) return 0;
-      const mult = getElementMultiplier(elem, en.element), dmg = Math.max(1, Math.round(rawDmg * mult));
-      const prevHp = Math.max(0, en.hp);
-      en.hp -= dmg; en.hurtFlash = 1.0; playHitSound(false);
-      let totalActual = prevHp - Math.max(0, en.hp);
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420, h = document.getElementById('battle-stage-wrap').clientHeight || 240;
-      spawnFloatText(w * 0.72 + (Math.random()*24-12), h * 0.45 + (Math.random()*14-7), dmg.toLocaleString(), mult > 1 ? '#f5d76e' : '#fff', mult > 1 ? 23 : 19);
-      if (en.hp <= 0) {
-        const over = Math.abs(en.hp); en.hp = 0; en.alive = false;
-        if (allowOverkill && over > 30) {
-          const n = state.enemies.findIndex(e => e.alive);
-          if (n >= 0) {
-            state.targetEnemyIndex = n;
-            totalActual += dealDamageToEnemy(n, over, elem, false);
-          }
+      const isMainTarget = idx === state.targetEnemyIndex;
+      /* ---- 目標修正：僅玩家具 targetAffix 狀態（任一 statuses 項帶 targetAffix.correctTag）時啟用；舊關卡無狀態零漂移 ----
+       * 陣營 tag 集合判定順序：①狀態自帶 targetAffix.affixTags ②state.waveAffixTags ③缺省 ['king_sword','saint_sword']；再併入 correctTag。 */
+      const p = state.player || {};
+      const affixSt = (Array.isArray(p.statuses) ? p.statuses.find(st => st && st.targetAffix && st.targetAffix.correctTag) : null) || null;
+      let affixMult = 1, wrongTarget = false;
+      if (affixSt) {
+        const enTags = Array.isArray(en.tags) ? en.tags : [];
+        const correctTag = affixSt.targetAffix.correctTag;
+        let factionTags = Array.isArray(affixSt.targetAffix.affixTags) ? affixSt.targetAffix.affixTags : (Array.isArray(state.waveAffixTags) ? state.waveAffixTags : ['king_sword', 'saint_sword']);
+        if (!factionTags.includes(correctTag)) factionTags = factionTags.concat([correctTag]);
+        if (enTags.includes(correctTag)) affixMult = 2; // 正確命中：傷害×2（浮字顯示修正後數字）
+        else if (enTags.some(t => factionTags.includes(t))) wrongTarget = true; // 帶其他陣營 tag＝錯誤目標
+        if (wrongTarget && opts.source === 'main') { // D6：單體攻錯誤陣營 tag → 不扣血不扣盾，改回血＝五行後傷害（夾 maxHp）
+          const healMult = opts.ignoreElement ? 1 : getElementMultiplier(elem, en.element);
+          const healAmt = Math.max(1, Math.round(rawDmg * healMult));
+          const prevHpHeal = en.hp;
+          en.hp = Math.max(en.hp, Math.min(en.maxHp, en.hp + healAmt)); // 夾 maxHp；防禦：hp 已超上限的回血不造成掉血
+          result.convertedHeal = en.hp - prevHpHeal;
+          const fgH = enemyFloatGeom(idx, w, h, 21);
+          spawnFloatText(fgH.x + (isMainTarget ? Math.random()*24-12 : 0), fgH.y, `+${healAmt.toLocaleString()}`, '#86efac', fgH.size, fgH.cls);
+          updateHud();
+          return 0;
         }
+        if (wrongTarget) { updateHud(); return 0; } // aoe 攻錯誤陣營 tag → 0 傷害、不補血、不扣盾
       }
+      const mult = opts.ignoreElement ? 1 : getElementMultiplier(elem, en.element);
+      const defMult = (typeof en.defensePct === 'number') ? (1 - en.defensePct) : 1; // 減傷預留段：本期不開 schema，恆為 1
+      let dmg = Math.max(1, Math.round(rawDmg * mult * affixMult * defMult));
+      /* ---- 敵方護盾吸收（en.shield 缺省 undefined 視為 0 安全通過；S4 shield 效果依賴本段） ---- */
+      const curShield = (typeof en.shield === 'number' && en.shield > 0) ? en.shield : 0;
+      let shieldActual = 0;
+      if (curShield > 0) {
+        shieldActual = Math.min(curShield, dmg);
+        en.shield = curShield - shieldActual;
+        dmg -= shieldActual;
+        result.shieldActual = shieldActual;
+        const fgS = enemyFloatGeom(idx, w, h, 17);
+        spawnFloatText(fgS.x + (isMainTarget ? Math.random()*12-6 : 0), fgS.y - 22, `護盾 −${shieldActual.toLocaleString()}`, '#22d3ee', fgS.size, fgS.cls);
+        if (en.shield <= 0) { playShieldBreakSound(); const fgB = enemyFloatGeom(idx, w, h, 19); spawnFloatText(fgB.x, fgB.y - 42, '護盾破碎!', '#f5d76e', fgB.size, fgB.cls); } // 比照玩家盾破碎回饋：音效＋簡化浮字
+      }
+      const prevHp = Math.max(0, en.hp);
+      if (dmg > 0 || shieldActual > 0) { playHitSound(false); applyEnemyHitFeedback(en, dmg, dmg + shieldActual); }
+      en.hp -= dmg;
+      let totalActual = prevHp - Math.max(0, en.hp);
+      const bigHit = isMainTarget && dmg > en.maxHp * HIT_FEEDBACK.bigHitRatio;
+      const mainBase = bigHit ? 27 : (mult > 1 || affixMult > 1 ? 23 : 19);
+      const fg = enemyFloatGeom(idx, w, h, mainBase);
+      if (dmg > 0) spawnFloatText(fg.x + (isMainTarget ? Math.random()*24-12 : 0), fg.y + (isMainTarget ? Math.random()*14-7 : 0), dmg.toLocaleString(), bigHit || mult > 1 || affixMult > 1 ? '#f5d76e' : '#fff', fg.size, fg.cls);
+      if (en.hp <= 0) {
+        en.hp = 0; en.alive = false; result.killed = true;
+        enforceWaveAffixAliveGate(); // R3 gate; R5: overflow damage discarded, no spill
+      }
+      // R5: 溢出傷害於擊殺當下直接丟棄，不再轉給下一隻存活敵（各技能自有的範圍迴圈不受影響）
+      result.hpActual = totalActual;
       updateHud();
       return totalActual;
     }
@@ -1488,7 +1368,7 @@
           if (p.chunniStacks <= 0) state.whChunniFx = { mode: 'fade', age: 0 };
         }
         const heal = Math.round(p.maxHp * 0.10);
-        p.hp = Math.min(p.maxHp, p.hp + heal);
+        healPlayer(heal, '春泥護花');
         spawnFloatText(w * 0.25, h * 0.64, `+${heal}`, '#86efac', 15);
         notes.push(`春泥-1(剩${p.chunniStacks})回血+${heal}`);
       }
@@ -1529,6 +1409,151 @@
       await sleep(220);
     }
 
+    /* ---- S4 敵方行動解析器（四步驟管線 D1）輔助函式 ---- */
+    /* buffs 防重掛：selfBuff 與步驟① atkBuff 以來源技能 id 為鍵，同 id 整項刷新替換（不疊加） */
+    function enemyBuffUpsert(en, buff) {
+      const idx = en.buffs.findIndex(b => b && b.id === buff.id);
+      if (idx >= 0) en.buffs[idx] = buff; else en.buffs.push(buff);
+    }
+    /* 步驟② 抽招：passive!==true、skillCdNow<=0、HP 門檻（hpBelow ≤／hpAbove ≥）通過者，
+     * 依 weight（缺省 1）加權隨機抽 1；候選空回 null（跳過步驟③）。 */
+    function enemyRollSkill(en) {
+      return enemyPickWeightedSkill(en); // R2: eligibility + weighted draw share one implementation in js/enemy-telegraph.js
+    }
+    /* 步驟①＋③：回傳 false＝步驟③致玩家死亡，呼叫端中止整場敵方回合（不執行其步驟④）。 */
+    function enemyActionSteps(en) {
+      const p = state.player;
+      const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
+      const hh = document.getElementById('battle-stage-wrap').clientHeight || 240;
+      // ① 招式結算（在抽招前：結算回血參與本回合 hpBelow/hpAbove 判定）
+      if (en.shieldExpire) {
+        const oe = en.shieldExpire;
+        if (en.shield > 0) {
+          const srcName = oe.srcSkillName || oe.srcSkillId || '護盾';
+          if (oe.kind === 'atkBuff') {
+            const buffPct = typeof oe.atkPct === 'number' ? oe.atkPct : 0;
+            const buffTurns = typeof oe.durationTurns === 'number' ? oe.durationTurns : 1;
+            enemyBuffUpsert(en, { id: oe.srcSkillId || 'shield_atkbuff', atkPct: buffPct, turns: buffTurns });
+            addLog(`<span class="text-amber-300">[招式結算] ${en.name}</span>：${srcName}結算——護盾未破（剩盾 ${Math.round(en.shield)}），攻擊 +${Math.round(buffPct * 100)}%（${buffTurns}T）`);
+          } else if (oe.kind === 'healFromRemainingShield') {
+            const mult = typeof oe.multiplier === 'number' ? oe.multiplier : 1;
+            const theory = Math.round(en.shield * mult);
+            const prevHp = en.hp;
+            en.hp = Math.min(en.maxHp, en.hp + theory);
+            const gain = en.hp - prevHp;
+            const fgH = enemyFloatGeom(state.enemies.indexOf(en), w, hh, 17);
+            if (gain > 0) spawnFloatText(fgH.x, fgH.y, `+${gain}`, '#86efac', fgH.size, fgH.cls);
+            addLog(`<span class="text-emerald-300">[招式結算] ${en.name}</span>：${srcName}結算——剩盾 ${Math.round(en.shield)} × ${mult} = 理論 +${theory}，實際 +${gain}${gain < theory ? '（已夾 maxHp 上限）' : ''}`);
+          }
+        }
+        // 不論盾存活與否皆清除（md 字面只清 shield/shieldExpire，maxShield 一併歸零供 S6 HUD，已註明）
+        en.shield = 0;
+        en.shieldExpire = null;
+        en.maxShield = 0;
+      }
+      // ② 抽招（空則跳過③）
+      /* R2 消耗示警（三態）：planned.ref 存在且仍合規→直接沿用；planned.ref 存在但不合規
+       * （僅 HP 門檻可能被玩家行動改變）→重抽並寫 [示警變更] 日誌；planned 為 {ref:null}
+       * ＝已定案普攻（skill 維持 null → 跳過③）；planned 為 null 總值＝未預抽 → 比照舊制現抽。 */
+      const planned = en.telegraph; en.telegraph = null;
+      let skill = null;
+      if (planned && planned.ref) {
+        if (enemySkillEligible(en, planned.ref)) skill = planned.ref;
+        else {
+          skill = enemyRollSkill(en);
+          addLog(`<span class="text-amber-300">[示警變更] ${en.name}</span>：原預告「${planned.ref.name || planned.ref.id}」已不合規（HP 門檻變動），改爲${skill ? `「${skill.name || skill.id}」` : '普攻'}`);
+        }
+      } else if (!planned) {
+        skill = enemyRollSkill(en);
+      }
+      if (!skill) return true;
+      showStageBanner(`${skill.name || skill.id}！`);
+      addLog(`<span class="text-amber-300">[敵方技能] ${en.name}</span>：施放「${skill.name || skill.id}」`);
+      // ③ 依 effects[] 順序執行（順序即語意）；逐項之間檢定玩家致死
+      const effects = Array.isArray(skill.effects) ? skill.effects : [];
+      for (const ef of effects) {
+        if (!ef) continue;
+        if (p.hp <= 0) { addLog(`<span class="text-red-300">[敵方回合中止]</span>：「${skill.name || skill.id}」的效果致玩家倒下，終止本回合敵方行動`); return false; }
+        switch (ef.kind) {
+          case 'extraHits': {
+            const n = typeof ef.count === 'number' ? ef.count : 0;
+            en.buffs.push({ id: `${skill.id}:hits`, extraHits: n, turns: 1 });
+            addLog(`<span class="text-amber-300">[${skill.name || skill.id}]</span>：本回合普攻段數 +${n}`);
+            break;
+          }
+          case 'selfBuff': {
+            const pct = typeof ef.atkPct === 'number' ? ef.atkPct : 0;
+            const turns = typeof ef.durationTurns === 'number' ? ef.durationTurns : 1;
+            enemyBuffUpsert(en, { id: skill.id, atkPct: pct, turns: turns });
+            addLog(`<span class="text-amber-300">[${skill.name || skill.id}]</span>：自身攻擊 +${Math.round(pct * 100)}%（${turns}T）`);
+            break;
+          }
+          case 'shield': {
+            const val = Math.round(en.maxHp * (typeof ef.pctMaxHp === 'number' ? ef.pctMaxHp : 0));
+            en.shield = val;
+            en.maxShield = val;
+            // onExpire 複本＋執行期來源欄位（非 schema 欄位，僅執行期，供步驟①識別與防重鍵）
+            en.shieldExpire = ef.onExpire ? Object.assign({}, ef.onExpire, { srcSkillId: skill.id, srcSkillName: skill.name || skill.id }) : null;
+            const fgS = enemyFloatGeom(state.enemies.indexOf(en), w, hh, 17);
+            spawnFloatText(fgS.x, fgS.y - 22, `護盾+${val}`, '#22d3ee', fgS.size, fgS.cls);
+            addLog(`<span class="text-cyan-300">[${skill.name || skill.id}]</span>：展開護盾 ${val.toLocaleString()}`);
+            break;
+          }
+          case 'playerStatus': {
+            let stTurns = ef.durationTurns;
+            if (typeof stTurns !== 'number') {
+              stTurns = 1;
+              addLog(`<span class="text-red-300">[組態警告]</span>：playerStatus「${ef.statusId}」缺少 durationTurns，採安全缺省 turns=1`);
+            }
+            applyPlayerStatus({
+              id: ef.statusId,
+              name: skill.name || ef.statusId,
+              atkMultiplier: ef.atkMultiplier,
+              endTurnSelfDamagePct: ef.endTurnSelfDamagePct,
+              cleanseOnHealPct: ef.cleanseOnHealPct,
+              targetAffix: ef.targetAffix,
+              turns: stTurns
+            }, 'enemy');
+            break;
+          }
+          case 'damagePlayerPctMaxHp': {
+            const aliveN = state.enemies.filter(e2 => e2.alive && Array.isArray(e2.tags) && e2.tags.includes(ef.tag)).length;
+            const dmgAmt = Math.round(p.maxHp * (typeof ef.pctPerAliveTag === 'number' ? ef.pctPerAliveTag : 0) * aliveN);
+            if (dmgAmt > 0) damagePlayerTrueFlat(dmgAmt, skill.name || skill.id);
+            break;
+          }
+          case 'respawnMissing': {
+            state.enemies.forEach((e2, e2i) => {
+              if (!e2 || e2.alive || !Array.isArray(e2.tags) || !e2.tags.includes(ef.tag)) return;
+              e2.alive = true;
+              e2.hp = e2.maxHp;
+              e2.cdNow = Math.max(1, Number(e2.initCd) || e2.cdMax); // 重生 CD＝創建時 initCd（無則比照創建退 cdMax）
+              e2.shield = 0;
+              e2.shieldExpire = null;
+              e2.buffs = [];
+              e2.acupoint = 0;
+              e2.acupointTurns = 0;
+              e2.atkDownStacks = 0;
+              e2.atkDownTurns = 0;
+              e2.stunTurns = 0;
+              e2.skipNextAct = true;
+              // skillCdNow 不在 md 重置清單：不動（保留死亡前技能冷卻）
+              const fgR = enemyFloatGeom(e2i, w, hh, 19);
+              spawnFloatText(fgR.x, fgR.y, '重生!', '#f5d76e', fgR.size, fgR.cls);
+              addLog(`<span class="text-amber-300">[${skill.name || skill.id}]</span>：召回 ${e2.name}（HP 全滿，CD ${e2.cdNow}，本回合不行動）`);
+            });
+            break;
+          }
+          case 'aliveCountAtkPct':
+            addLog(`<span class="text-red-300">[組態警告]</span>：「${skill.name || skill.id}」非被動技能卻含 aliveCountAtkPct，執行期已忽略（驗證器雙重防呆）`);
+            break;
+        }
+      }
+      skill.skillCdNow = (typeof skill.cd === 'number' ? skill.cd : 0); // 施放完成
+      if (p.hp <= 0) { addLog(`<span class="text-red-300">[敵方回合中止]</span>：「${skill.name || skill.id}」的效果致玩家倒下，終止本回合敵方行動`); return false; }
+      return true;
+    }
+
     async function executeEnemyTurn() {
       await waitFxIdle(); // 等我方特效全部播完再開始敵回合，避免重疊
       state.phase = 'enemy_attack';
@@ -1536,12 +1561,33 @@
         const en = state.enemies[i];
         if (!en.alive) continue;
         if (en.stunTurns > 0) { en.stunTurns--; addLog(`<span class="text-amber-300">${en.name} 擊暈中</span>（略過，剩${en.stunTurns}T）`); continue; }
+        if (en.skipNextAct === true) { en.skipNextAct = false; addLog(`<span class="text-[#cbbfa6]">${en.name} 剛重生</span>（本回合不行動，CD 保留 ${en.cdNow}）`); continue; }
         en.cdNow--;
         if (en.cdNow <= 0) {
           en.cdNow = en.cdMax; en.lunge = 1.0;
-          for (let h = 1; h <= en.hitCount; h++) {
+          if (state.player.hp <= 0) continue; // 玩家已被前面敵人擊倒：比照現行，本敵無實際動作
+          // ①招式結算 → ②抽招 → ③施放 effects（回傳 false＝③致玩家死亡，中止整場敵方回合）
+          if (!enemyActionSteps(en)) return;
+          // ④ 普通攻擊：段數＝hitCount＋Σ buffs.extraHits（僅 turns>0）
+          let totalHits = en.hitCount;
+          for (const b of en.buffs) { if (b && b.turns > 0 && typeof b.extraHits === 'number') totalHits += b.extraHits; }
+          const passiveAtkEffects = [];
+          for (const sk of en.skills) {
+            if (sk && sk.passive === true && Array.isArray(sk.effects)) {
+              for (const ef of sk.effects) { if (ef && ef.kind === 'aliveCountAtkPct') passiveAtkEffects.push(ef); }
+            }
+          }
+          for (let h = 1; h <= totalHits; h++) {
             if (state.player.hp <= 0) break;
-            await executeEnemyHitSegment(en.name, en.atk, en.atkDownStacks, h, en.hitCount);
+            // 面板＝atk ×(1+Σ buffs.atkPct) ×Π(1+pctPerUnit×存活帶tag數)；aliveCount 逐段當下計算（D7）；不在此捨入（executeEnemyHitSegment 內捨入）
+            let atkPctSum = 0;
+            for (const b of en.buffs) { if (b && b.turns > 0 && typeof b.atkPct === 'number') atkPctSum += b.atkPct; }
+            let panelMult = 1 + atkPctSum;
+            for (const ef of passiveAtkEffects) {
+              const aliveN = state.enemies.filter(e2 => e2.alive && Array.isArray(e2.tags) && e2.tags.includes(ef.tag)).length;
+              panelMult *= 1 + (typeof ef.pctPerUnit === 'number' ? ef.pctPerUnit : 0) * aliveN;
+            }
+            await executeEnemyHitSegment(en.name, en.atk * panelMult, en.atkDownStacks, h, totalHits);
           }
         }
       }
@@ -1551,7 +1597,7 @@
         p.shengTaiJi.turns -= 1;
         if (p.shengTaiJi.turns <= 0) {
           const heal = Math.round(p.shengTaiJi.shield * 4);
-          p.hp = Math.min(p.maxHp, p.hp + heal);
+          healPlayer(heal, '生太極期滿回復');
           const w = document.getElementById('battle-stage-wrap').clientWidth || 420, h = document.getElementById('battle-stage-wrap').clientHeight || 240;
           playHealSound(); playShieldOpenSound();
           spawnFloatText(w * 0.25, h * 0.36, `生太極期滿 +${heal}!`, '#2dd4bf', 19);
@@ -1573,6 +1619,29 @@
       if (p.undyingTurns > 0) p.undyingTurns--;
       if (p.wuxiangTurns > 0) p.wuxiangTurns--;
       if (p.jianghaiTurns > 0) { p.jianghaiTurns--; if (p.jianghaiTurns === 0) p.jianghaiStacks = 0; }
+      /* S2b 玩家狀態 tick（順序固定：①自傷 → ②遞減 → ③重置 turnHealTheory）。
+       * 插入位置：既有玩家欄位遞減之後、moveTimeMods 段之前。 */
+      if (Array.isArray(p.statuses) && p.statuses.length > 0) {
+        // ①自傷：damagePlayerTrueFlat 不拋錯、hp 挾 0，致死亦不中斷後續清理。
+        //   skipDecayOnce（敵方施放當回合）依「語意驗證點」連自傷一併跳過，非僅跳遞減。
+        for (const st of p.statuses) {
+          if (st && typeof st.endTurnSelfDamagePct === 'number' && !st.skipDecayOnce) {
+            damagePlayerTrueFlat(Math.round(p.maxHp * st.endTurnSelfDamagePct), st.name || st.id);
+          }
+        }
+        // ②遞減：skipDecayOnce 消耗旗標並保留；其餘 turns--，到期（0）移除並日誌。
+        const keptStatuses = [];
+        for (const st of p.statuses) {
+          if (!st) continue;
+          if (st.skipDecayOnce) { st.skipDecayOnce = false; keptStatuses.push(st); continue; }
+          st.turns--;
+          if (st.turns > 0) keptStatuses.push(st);
+          else addLog(`<span class="text-[#cbbfa6]">[狀態到期]</span>「${st.name || st.id}」結束`);
+        }
+        p.statuses = keptStatuses;
+      }
+      // ③重置理論回血累計（cleanseOnHealPct 的結算窗尾點；此後回血歸下一回合累計）
+      state.turnHealTheory = 0;
       if (state.moveTimeMods.length > 0) {
         const kept = [];
         state.moveTimeMods.forEach(m => {
@@ -1594,7 +1663,37 @@
           }
         }
         if (en.atkDownTurns > 0) { en.atkDownTurns--; if (en.atkDownTurns === 0) en.atkDownStacks = 0; }
+        /* S4：技能冷卻與行動增益遞減（插入於點穴／降魔段之後、同一存活 forEach 內；
+         * 與敵人本體 cdNow（executeEnemyTurn 內遞減）是兩套計數。extraHits turns=1 於此到期，
+         * 因步驟④在遞減前讀取，故施放當回合生效（D2/D3）。死敵不遞減（上方 !alive return）。 */
+        if (Array.isArray(en.skills)) {
+          for (const sk of en.skills) {
+            if (sk) sk.skillCdNow = Math.max(0, (typeof sk.skillCdNow === 'number' ? sk.skillCdNow : 0) - 1);
+          }
+        }
+        if (Array.isArray(en.buffs) && en.buffs.length > 0) {
+          const keptBuffs = [];
+          for (const b of en.buffs) {
+            if (!b) continue;
+            b.turns = (typeof b.turns === 'number' ? b.turns : 0) - 1;
+            if (b.turns > 0) keptBuffs.push(b);
+            else addLog(`<span class="text-[#cbbfa6]">[敵方增益到期]</span> ${en.name}「${b.id}」結束`);
+          }
+          en.buffs = keptBuffs;
+        }
       });
+      enforceWaveAffixAliveGate(); // R3：回合末兜底閘門（位置固定：enemies forEach 之後、函式結束前）
+    }
+
+    /* S5：依目前波次 clearWhen 判定是否過波（呼叫點：resolveTurn 敵回合前檢查點、triggerActiveSkill 末）。
+     * "boss"：!state.enemies.some(e => e.alive && e.isBoss)——多 Boss 波次採用「全部 Boss 死亡（無存活 Boss）」
+     *   才過波之語意（非「任一 Boss 死亡」；梵空三王僅一 Boss，兩種解讀同結果，定案以無存活 Boss 為準）。
+     * 缺省／"all"：state.enemies.every(e => !e.alive)（現行全滅語意）。
+     * 無 currentDungeon／wave 讀不到 clearWhen 時安全回退 "all" 語意。 */
+    function isWaveCleared() {
+      const w = (state.currentDungeon && Array.isArray(state.currentDungeon.waves)) ? state.currentDungeon.waves[state.waveIndex] : null;
+      if (w && w.clearWhen === 'boss') return !state.enemies.some(e => e.alive && e.isBoss);
+      return state.enemies.every(e => !e.alive);
     }
 
     async function handleWaveCleared() {
@@ -1672,261 +1771,6 @@
     }
     boardCanvas.addEventListener('pointerup', finishDrag);
     boardCanvas.addEventListener('pointercancel', finishDrag);
-
-    /* =========================================================================
-     * 14. 彈窗控制：技能詳情、規則/紀錄、QA 測試抽屜
-     * ========================================================================= */
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-    function openSectDetailModal() {
-      if (!state.player) return;
-      const s = state.player.sect, v = getActiveSkillView();
-      document.getElementById('sdm-title').textContent = `${s.name}（${ELEMENTS[s.element].name}）— 技能詳情與即時試算`;
-      document.getElementById('sdm-body').innerHTML = `
-        <div class="rounded-xl bg-[#191e27] border border-[#f5d76e]/40 p-2.5">
-          <div class="text-[11px] font-bold text-[#f5d76e] mb-0.5">目前主動技即時狀態：【${s.activeName}】— ${v.stateText}</div>
-          <div class="text-xs font-bold text-[#f5ebd6]">${v.sub1}</div>
-          <div class="text-[10px] text-[#cbbfa6] mt-0.5">${v.sub2}</div>
-        </div>
-        <div class="text-[11px] text-[#cbbfa6]">${s.resourceDesc}</div>
-        ${s.skills.map(sk => `
-          <div class="rounded-xl bg-[#191e27] border border-white/10 p-2.5">
-            <div class="font-bold ${sk.type==='主動'?'text-[#f5d76e]':'text-[#86efac]'} mb-0.5">[${sk.type}] ${sk.name}</div>
-            <div class="text-[10px] text-[#cbbfa6]/85">觸發條件：${sk.cond}</div>
-            <div class="text-[11px] text-[#f5ebd6] mt-0.5">${formatSkillDesc(sk)}</div>
-          </div>`).join('')}`;
-      document.getElementById('sect-detail-modal').classList.add('open');
-    }
-
-    function buildSectFormulaHtml(s, ctx) {
-      const { baseAtk, maxHp } = ctx;
-      const fmt = n => Math.round(n).toLocaleString();
-      if (s.id === 'chunyang') {
-        const shield = Math.round(maxHp * 0.25);
-        return `
-          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px] mb-1">
-            ${[3, 4, 5].map(n => `<div class="bg-[#0d1117] p-1 rounded">${n}氣:<b>${fmt(baseAtk * n * (1 + n * 0.5))}</b></div>`).join('')}
-          </div>
-          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded text-[#cbbfa6]">生太極護盾（25% maxHp）：<b>${fmt(shield)}</b>（3T，跨波次保留，到期剩盾×4回血）</div>`;
-      }
-      if (s.id === 'wanhua') {
-        const fallbackDungeon = (typeof DUNGEONS_DATA !== 'undefined' && DUNGEONS_DATA[0]) ? DUNGEONS_DATA[0] : { waves: [] };
-        const poolEnemies = ((state.currentDungeon || fallbackDungeon).waves || []).flatMap(w => w.enemies || []);
-        const sampleEnemy = poolEnemies.reduce((best, e) => (!best || (e.hp || 0) > (best.hp || 0)) ? e : best, null);
-        const sampleHp = sampleEnemy?.hp || 30000;
-        const sampleLabel = sampleEnemy ? `${sampleEnemy.name} ${fmt(sampleHp)} HP` : `${fmt(sampleHp)} HP`;
-        return `
-          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mb-1 space-y-0.5">
-            <div>陽明指：10~11顆 N=1(0~1) ｜ 12~17顆 N=2(0~2) ｜ 18+顆 N=3(0~3)</div>
-            <div>春泥護花每段回血（10% maxHp）：<b>${fmt(maxHp * 0.10)}</b></div>
-          </div>
-          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded space-y-0.5">
-            <div class="text-[#f5d76e]">玉石試算（參考目標：${sampleLabel}）：</div>
-            ${[3, 4, 5].map(st => {
-              const pct = st * 20;
-              const bonus = Math.round(sampleHp * (st * 0.2));
-              return `<div>${st}層(${pct}%)：${fmt(baseAtk)} + ${fmt(bonus)} = <b>${fmt(baseAtk + bonus)}</b></div>`;
-            }).join('')}
-          </div>`;
-      }
-      if (s.id === 'tiance') {
-        return `
-          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px] mb-1">
-            <div class="bg-[#0d1117] p-1 rounded">戰八方(全體):<b>${fmt(baseAtk * 0.8)}</b></div>
-            <div class="bg-[#0d1117] p-1 rounded">龍牙:<b>${fmt(baseAtk * 1.2)}</b></div>
-            <div class="bg-[#0d1117] p-1 rounded">撼如雷攻:<b>${fmt(baseAtk * 1.25)}</b></div>
-          </div>
-          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded text-[#cbbfa6]">戰八方回復量＝實際扣血總合（無溢出轉火）｜疾如風：最終Combo +5（攻與回血共用）</div>`;
-      }
-      if (s.id === 'shaolin') {
-        return `
-          <div class="grid grid-cols-3 gap-1 text-center font-mono text-[10px]">
-            <div class="bg-[#0d1117] p-1 rounded">韋陀:<b>${fmt(baseAtk)}</b></div>
-            <div class="bg-[#0d1117] p-1 rounded">摩訶:<b>${fmt(baseAtk * 1.5)}</b></div>
-            <div class="bg-[#0d1117] p-1 rounded">無相防禦:<b>+300</b></div>
-          </div>
-          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded mt-1">禪那：每層回合開始回血 5% maxHp（${fmt(maxHp * 0.05)}/層，上限3層）｜韋陀命中 50% +1 禪那｜降魔：命中後 50% 觸發，敵人攻擊 -50%（2T，重複觸發重置 2T）｜無相訣防禦結算於降魔換算之後扣除</div>`;
-      }
-      if (s.id === 'qixiu') {
-        return `
-          <div class="text-[10px] font-mono bg-[#0d1117] p-1.5 rounded space-y-0.5">
-            <div>迴避率：每層 5%（1~10層 = 5%~<b>50%</b>）｜劍主:<b>${fmt(baseAtk * 1.1)}</b>｜玳弦:<b>${fmt(baseAtk * 0.8)}×2</b></div>
-            <div>江海回血：5~10層 = 50%~<b>100%</b>（${fmt(maxHp * 0.5)}~${fmt(maxHp)}）</div>
-          </div>`;
-      }
-      return '';
-    }
-
-    function openRulesModal(tab = 'general') {
-      const ctx = getSkillStatsCtx();
-      document.getElementById('opt-elem-counter').checked = ruleOptions.elementCounter;
-      document.getElementById('opt-active-combo').checked = ruleOptions.activeUsesCombo;
-      const { delta, total } = getMoveTimeBreakdown();
-      const showMod = state.screen === 'battle' && Math.abs(delta) > 0.001;
-      const modStr = showMod ? `（目前修正 ${delta > 0 ? '+' : ''}${delta.toFixed(1)}s → ${total.toFixed(1)}s）` : '';
-      document.getElementById('rm-base-params').textContent = `baseAtk = ${ctx.baseAtk.toLocaleString()} ｜ baseDef = ${ctx.baseDef.toLocaleString()} ｜ maxHp = ${ctx.maxHp.toLocaleString()} ｜ baseHeal = ${ctx.baseHeal.toLocaleString()} ｜ 轉珠基礎 = ${ctx.moveTimeLimit.toFixed(1)}s${modStr} ｜ Combo倍率 = 1 + Combo×0.1（疾如風：最終Combo +5）｜ 自身珠增傷 = 1 + 本回合自身屬性珠顆數×0.05（依照屬性珠顆增傷，含連鎖/天降，僅計入傷害）｜ 心珠回血 = baseHeal × (1 + 心珠顆數×0.1) × Combo倍率`;
-      document.getElementById('rules-modal').classList.add('open');
-      document.getElementById('rm-skills-table').innerHTML = SECTS.map(s => `
-        <div class="rounded-xl bg-[#191e27] border p-2.5 space-y-1.5" style="border-color:${s.primaryColor}55;">
-          <div class="font-serif-tc font-bold text-[#f5d76e]">${s.name}（${ELEMENTS[s.element].name}）— ${s.resourceDesc}</div>
-          ${buildSectFormulaHtml(s, ctx)}
-          <div>
-            ${s.skills.map(sk => `<div class="text-[11px] py-0.5">• <b class="${sk.type==='主動'?'text-[#f5d76e]':'text-[#86efac]'}">[${sk.type}] ${sk.name}</b>：${sk.cond} → ${formatSkillDesc(sk)}</div>`).join('')}
-          </div>
-        </div>`).join('');
-      switchRulesTab(tab); renderCombatLog();
-    }
-    function switchRulesTab(tab) {
-      ['general','log'].forEach(k => {
-        document.getElementById(`rm-panel-${k}`).classList.toggle('hidden', k !== tab);
-        document.getElementById(`rm-tab-${k}`).className = k === tab
-          ? 'px-3 py-1.5 text-xs font-bold rounded-t-lg bg-[#232936] text-[#f5d76e] border-t border-x border-[#d4af37]/40'
-          : 'px-3 py-1.5 text-xs font-bold rounded-t-lg text-[#cbbfa6]';
-      });
-    }
-    function buildCombatLogHtml() {
-      let out = '', lastTurn = null;
-      for (const e of combatLog) {
-        if (e.turn !== lastTurn) {
-          out += `<div class="mt-1.5 mb-0.5 px-1 text-[10px] font-bold tracking-wider text-[#f5d76e]/90 border-t border-[#d4af37]/40">◈ 第 ${e.turn} 回合</div>`;
-          lastTurn = e.turn;
-        }
-        out += `<div class="border-b border-white/5 pb-1">${e.html}</div>`;
-      }
-      return out;
-    }
-    function renderCombatLog() {
-      document.getElementById('combat-log-list').innerHTML = combatLog.length
-        ? buildCombatLogHtml()
-        : '<div class="text-[#cbbfa6]/60">尚無戰鬥紀錄</div>';
-    }
-    function toggleRuleOption(k, v) { ruleOptions[k] = v; updateHud(); showToast('已更新規則開關'); }
-
-    // QA 測試抽屜
-    function openQaDrawer() { if (!ENABLE_QA_TOOLS) return; document.getElementById('qa-modal').classList.add('open'); }
-    function qaFullHp() { if (!ENABLE_QA_TOOLS) return; if (!state.player) return; state.player.hp = state.player.maxHp; state.player.animLocked = false; state.player.animState = 'idle'; state.player.animElapsed = 0; updateHud(); showToast('已補滿血量'); }
-    async function qaNextWave() { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return; closeModal('qa-modal'); state.enemies.forEach(e => { e.hp = 0; e.alive = false; }); await handleWaveCleared(); }
-    function qaClearEnemyStatuses() { if (!ENABLE_QA_TOOLS) return; state.enemies.forEach(e => { e.acupoint = 0; e.acupointTurns = 0; e.atkDownStacks = 0; e.atkDownTurns = 0; e.stunTurns = 0; }); updateHud(); showToast('已清除敵人狀態'); }
-    function qaSetEnemies1Hp() { if (!ENABLE_QA_TOOLS) return; state.enemies.forEach(e => { if (e.alive) e.hp = 1; }); updateHud(); showToast('已強制存活敵人剩 1 HP'); }
-
-    function qaSetAcupoint(n) { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return;
-      state.enemies.forEach(e => { e.acupoint = 0; e.acupointTurns = 0; e.refreshedThisTurn = false; });
-      const t = state.enemies[state.targetEnemyIndex];
-      if (t && t.alive) { t.acupoint = n; t.acupointTurns = 2; }
-      updateHud(); showToast(`已設 ${t?.name} 點穴 ${n}/5 (2T)`);
-    }
-    function qaSwitchToUnmarked() { if (!ENABLE_QA_TOOLS) return; const idx = state.enemies.findIndex(e => e.alive && e.acupoint === 0);
-      if (idx < 0) return showToast('無可切換的無點穴旁怪');
-      state.targetEnemyIndex = idx; updateHud(); showToast(`已切換至無點穴：${state.enemies[idx].name}`);
-    }
-    function qaSetupNonHeartBoard(count) { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return showToast('請先進入戰鬥');
-      initBoardNoMatches();
-      // 穩定安排無互相干擾的橫排 3~6 連非心珠供首消驗證
-      if (count === 10) {
-        const pat = [
-          ['metal','metal','metal','metal','wood','water'],
-          ['fire','fire','fire','earth','earth','earth'],
-          ['water','wood','heart','water','wood','heart'],
-          ['earth','heart','metal','wood','heart','fire'],
-          ['heart','water','earth','fire','metal','wood']
-        ];
-        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
-      } else if (count === 12) {
-        const pat = [
-          ['metal','metal','metal','wood','wood','wood'],
-          ['fire','fire','fire','earth','earth','earth'],
-          ['water','wood','heart','water','wood','heart'],
-          ['earth','heart','metal','wood','heart','fire'],
-          ['heart','water','earth','fire','metal','wood']
-        ];
-        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
-      } else {
-        const pat = [
-          ['metal','metal','metal','wood','wood','wood'],
-          ['fire','fire','fire','earth','earth','earth'],
-          ['water','water','water','metal','metal','metal'],
-          ['earth','heart','wood','heart','fire','heart'],
-          ['heart','water','earth','fire','metal','wood']
-        ];
-        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
-      }
-      closeModal('qa-modal'); showToast(`已擺盤首消 ${count} 顆非心珠`);
-    }
-
-    function qaSetQi(v) { if (!ENABLE_QA_TOOLS) return; if (!state.player) return; state.player.qi = v; updateHud(); showToast(`純陽氣 = ${v}/5`); }
-    function qaSetupFullBoard() { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return showToast('請先進入戰鬥');
-      const pat = [['metal','metal','metal','fire','fire','fire'],['water','water','water','wood','wood','wood'],['earth','earth','earth','heart','heart','heart'],['fire','fire','fire','metal','metal','metal'],['wood','wood','wood','water','water','water']];
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
-      closeModal('qa-modal'); showToast('已擺全盤 30/30 可消除盤面');
-    }
-    async function qaEnemyHeavyHit(dmg, hits) { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return; closeModal('qa-modal');
-      for (let i = 1; i <= hits; i++) { if (state.player.hp <= 0) break; await executeEnemyHitSegment('QA測試攻擊', dmg, 0, i, hits); }
-      updateHud();
-    }
-    function qaSetJianwu(v) { if (!ENABLE_QA_TOOLS) return; if (!state.player) return; state.player.jianwu = v; updateHud(); showToast(`劍舞 ${v}/10 (迴避 ${v*5}%)`); }
-    function qaSetupQixiuBoard(mode) { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return showToast('請先進入戰鬥');
-      initBoardNoMatches();
-      // 穩定安排七秀首消 7 顆無心珠測試盤面（底三排無互相干擾，水4+火3）
-      const pat = mode === 'no_heart_7'
-        ? [
-            ['water','water','water','water','metal','wood'],
-            ['fire','fire','fire','earth','heart','metal'],
-            ['metal','wood','heart','water','wood','heart'],
-            ['earth','heart','metal','wood','heart','fire'],
-            ['heart','water','earth','fire','metal','wood']
-          ]
-        : null;
-      if (!pat) return;
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
-      closeModal('qa-modal');
-      showToast('已擺盤：首消 7 顆無心珠（測劍主天地）');
-    }
-    function qaTianceReady() { if (!ENABLE_QA_TOOLS) return; if (!state.player) return; state.player.hp = Math.floor(state.player.maxHp * 0.4); state.player.activeCd = 0; updateHud(); showToast('已降血40%且嘯如虎CD歸零'); }
-    function qaTianceFullReady() { if (!ENABLE_QA_TOOLS) return; if (!state.player) return; state.player.hp = state.player.maxHp; state.player.activeCd = 0; updateHud(); showToast('已滿血且嘯如虎CD歸零（測無不死）'); }
-    function qaSetupTianceBoard(mode) { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return showToast('請先進入戰鬥');
-      initBoardNoMatches();
-      // 穩定安排首消 11 顆測試盤面（底三排無互相干擾）
-      const pat = mode === 'no_heart_11'
-        ? [
-            ['fire','fire','fire','fire','fire','metal'],
-            ['water','water','water','earth','earth','earth'],
-            ['water','wood','heart','water','wood','heart'],
-            ['earth','heart','metal','wood','heart','fire'],
-            ['heart','water','earth','fire','metal','wood']
-          ]
-        : [
-            ['fire','fire','fire','fire','fire','metal'],
-            ['water','water','water','heart','heart','heart'],
-            ['water','wood','earth','water','wood','earth'],
-            ['earth','heart','metal','wood','earth','fire'],
-            ['heart','water','earth','fire','metal','wood']
-          ];
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) state.board[r][c] = createOrb(pat[r][c], r, c);
-      closeModal('qa-modal');
-      showToast(mode === 'no_heart_11' ? '已擺盤：首消 11 顆無心珠（測戰八方與吸血）' : '已擺盤：首消 11 顆 3 種含心（測龍牙）');
-    }
-    function qaShaolinReady() { if (!ENABLE_QA_TOOLS) return; if (!state.player) return; state.player.channa = 3; state.player.activeCd = 0; updateHud(); showToast('已設禪那3層且摩訶CD歸零'); }
-    function qaAddMoveTimeMod(delta, turns, label) { if (!ENABLE_QA_TOOLS) return; if (state.screen !== 'battle') return showToast('請先進入戰鬥');
-      addMoveTimeMod({
-        id: delta < 0 ? 'qa_time_debuff' : 'qa_time_buff',
-        label,
-        delta,
-        turns,
-        clearOnWave: delta < 0
-      });
-      showToast(`${label}：${delta > 0 ? '+' : ''}${delta.toFixed(1)}s (${turns}T)`);
-    }
-    function qaClearMoveTimeMods() { if (!ENABLE_QA_TOOLS) return; clearMoveTimeMods();
-      updateHud();
-      showToast('已清除轉珠時間效果');
-    }
-
-    /* ---------------------------------------------------------------------
-     * QA 入口依 ENABLE_QA_TOOLS 顯示；false 時按鈕隱藏，QA 函式本體亦直接返回
-     * --------------------------------------------------------------------- */
-    function applyQaEntryVisibility() {
-      document.querySelectorAll('[data-qa-entry]').forEach(el => el.classList.toggle('hidden', !ENABLE_QA_TOOLS));
-    }
 
     window.onload = () => {
       applyQaEntryVisibility();
