@@ -191,6 +191,13 @@
 
         <div id="orb-board-container" class="relative flex-1 rounded-xl border border-[#d4af37]/45 bg-gradient-to-b from-[#171b24] to-[#0e1116] overflow-hidden shadow-inner">
           <canvas id="board-canvas" class="w-full h-full block"></canvas>
+          <div id="narrative-overlay" class="hidden">
+            <div id="narrative-panel">
+              <div id="narrative-speaker"><span id="narrative-speaker-chip"></span><span id="narrative-speaker-name"></span><span id="narrative-speaker-sub" class="text-[10px] text-[#cbbfa6] font-bold"></span></div>
+              <p id="narrative-text"></p>
+              <button id="narrative-continue-btn" type="button" class="btn-gold rounded-xl px-4 py-2 text-sm font-bold" disabled>繼續</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -402,6 +409,8 @@
   <!-- 梵空禪院改版計畫 S2a：統一回血入口 healPlayer 與真傷入口 damagePlayerTrueFlat -->
   <script src="./js/enemy-mechanics.js"></script>
   <script src="./js/enemy-telegraph.js"></script>
+  <!-- 敵方喊話改版計畫 S2a：盤面覆蓋層打字機模組 -->
+  <script src="./js/enemy-shout.js"></script>
 
   <!-- 第一階段拆分模組：規則／技能詳情／戰鬥日誌 -->
   <script src="./js/rules-modal.js"></script>
@@ -591,6 +600,9 @@
       initBoardNoMatches(); loadWave(0); resizeAllCanvases(); updateHud();
       // 開場與換波同節奏：先上鎖 → 等波次橫幅與場上特效清空 → 再解鎖開放轉珠
       state.isAnimating = true; state.phase = 'resolving';
+      // S3：開場旁白 → 首波開場（introText＋入場喊話），鎖定中玩家不可操作
+      await showNarrativeText(state.currentDungeon.openingText);
+      await showWaveIntroSequence(state.currentDungeon.waves[0]);
       await sleep(600);
       await waitFxIdle();
       state.isAnimating = false; state.phase = 'idle';
@@ -600,6 +612,8 @@
     function restartCurrentBattle() { if (state.currentDungeon && state.player) startBattleWith(state.player.sect, state.currentDungeon); }
     /* 離開戰鬥時清除所有戰鬥中途狀態；不儲存任何續戰資料，由 AppFlow.returnToLobby() 呼叫 */
     function resetBattleState() {
+      cancelPendingEnemyShout();
+      state.pendingDefeatShouts = [];
       clearMoveTimeout();
       state.phase = 'idle'; state.isAnimating = false; state.dragging = null;
       state.player = null; state.currentDungeon = null; state.enemies = []; state.enemyHitBoxes = [];
@@ -685,6 +699,7 @@
         // S3 收斂：原直扣段（en.hp=Math.max(0,en.hp-dmg)＋手動 alive 判定）全數改走 dealDamageToEnemy
         //   （source:'aoe'＋ignoreElement:true；固定公式與「調用前快照」時機維持原樣，逐目標傳同一 dmg）。
         //   護盾吸收與目標修正由新入口生效；存活以 result.killed 逐目標判定；浮字／震屏收斂至新入口。
+        state.suspendTargetSwitch = true;
         state.enemies.forEach((en, idx) => {
           if (en.alive) {
             const res = { hpActual: 0, shieldActual: 0, convertedHeal: 0, killed: false };
@@ -693,6 +708,7 @@
           }
           en.acupoint = 0; en.acupointTurns = 0; en.refreshedThisTurn = false;
         });
+        state.suspendTargetSwitch = false;
         addLog(`<span class="text-fuchsia-300">[主動] 玉石俱焚 (${stacks}層·${pct}%)</span>：${state.baseAtk.toLocaleString()} + ${marked.enemy.name}當前HP(${Math.round(targetHp).toLocaleString()})×${pct}% = <b>${dmg.toLocaleString()}</b> 全體範圍傷 → ${hitNames.join('、')}`);
         if (hasWanhuaVfx()) {
           aliveTargets.forEach(pt => {
@@ -745,6 +761,7 @@
 
       updateHud();
       await sleep(320);
+      await drainDefeatShouts();
       if (isWaveCleared()) await handleWaveCleared();
       else { await waitFxIdle(); state.isAnimating = false; state.phase = 'idle'; } // 主動技特效播完才解鎖轉珠
       updateHud();
@@ -890,6 +907,7 @@
       syncMoveTimeLimit(true);
 
       await executeTurnCombat(tel);
+      await drainDefeatShouts();
       if (isWaveCleared()) { await handleWaveCleared(); return; }
       await executeEnemyTurn();
       endOfTurnDecay();
@@ -1037,6 +1055,7 @@
           let totalActualDmg = 0;
           const b = state.enemies[m]?.alive;
           const resZbMain = {};
+          state.suspendTargetSwitch = true;
           dealDamageToEnemy(m, hitDmg, 'fire', false, { source: 'aoe', result: resZbMain }); // S3: 戰八方主目標＝aoe
           totalActualDmg += resZbMain.hpActual || 0; // S3: 吸血彙總改用各-target opts.result.hpActual 累加
           if (b && !state.enemies[m]?.alive) killed = true;
@@ -1047,7 +1066,8 @@
             totalActualDmg += resZbStandby.hpActual || 0; // S3: 吸血彙總改用各-target opts.result.hpActual 累加
             if (bb && !state.enemies[i]?.alive) killed = true;
           });
-          let actualHealed = 0;
+          state.suspendTargetSwitch = false;
+        let actualHealed = 0;
           if (totalActualDmg > 0) {
             actualHealed = healPlayer(totalActualDmg, '戰八方');
             playHealSound();
@@ -1238,13 +1258,12 @@
     /* 傷害浮字錨點：x 跟隨敵人現行座席（含擊退），y 依主目標／後排座席上抬至頭頂上方。 */
     function enemyFloatGeom(idx, w, h, baseSize) {
       const pos = getEnemyStagePos(idx, w, h);
-      // main: zero-drift branch (x follows seat/knockback, y lifted by h*0.45). standby: font scaled by sprite ratio
-      // 0.56/0.96 (floor 12px), soft class, x clamped to mainPos.x - 34, y = feet - 56 - slot*10. No standby jitter here.
+      // main: zero-drift branch (x follows seat/knockback, y lifted by h*0.45). standby: x is the enemy's own
+      // seat from getEnemyStagePos (no clamp toward main), y lifted by the main offset scaled by sprite ratio
+      // 0.56/0.96, font size scaled by the same ratio (floor 10px). No standby jitter here.
       if (idx === state.targetEnemyIndex) return { x: pos.x, y: pos.y - h * 0.45, size: baseSize, cls: null };
-      const slot = state.enemies.filter((x, j) => x.alive && j !== state.targetEnemyIndex && j < idx).length;
-      const mp = getEnemyStagePos(state.targetEnemyIndex, w, h);
-      const mainX = (mp && typeof mp.x === 'number') ? mp.x : w * 0.73;
-      return { x: Math.min(pos.x, mainX - 34), y: pos.y - 56 - slot * 10, size: Math.max(12, Math.round(baseSize * 0.56 / 0.96)), cls: 'soft' };
+      const standbyScale = 0.56 / 0.96;
+      return { x: pos.x, y: pos.y - h * 0.45 * standbyScale, size: Math.max(10, Math.round(baseSize * standbyScale)), cls: 'soft' };
     }
 
     /* S3 玩家→敵方統一傷害管線：來源分類 → 目標修正（王者／聖者：正確×2／單體錯→轉補血／aoe錯→0）
@@ -1315,6 +1334,7 @@
       if (en.hp <= 0) {
         en.hp = 0; en.alive = false; result.killed = true;
         enforceWaveAffixAliveGate(); // R3 gate; R5: overflow damage discarded, no spill
+        if (en.shouts && typeof en.shouts.onDefeat === 'string' && en.shouts.onDefeat.trim() && Array.isArray(state.pendingDefeatShouts) && !state.pendingDefeatShouts.includes(en)) state.pendingDefeatShouts.push(en);
       }
       // R5: 溢出傷害於擊殺當下直接丟棄，不再轉給下一隻存活敵（各技能自有的範圍迴圈不受影響）
       result.hpActual = totalActual;
@@ -1421,7 +1441,8 @@
       return enemyPickWeightedSkill(en); // R2: eligibility + weighted draw share one implementation in js/enemy-telegraph.js
     }
     /* 步驟①＋③：回傳 false＝步驟③致玩家死亡，呼叫端中止整場敵方回合（不執行其步驟④）。 */
-    function enemyActionSteps(en) {
+    async function enemyActionSteps(en) {
+      en._shoutedSkillThisAction = false;
       const p = state.player;
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
       const hh = document.getElementById('battle-stage-wrap').clientHeight || 240;
@@ -1467,6 +1488,10 @@
         skill = enemyRollSkill(en);
       }
       if (!skill) return true;
+      if (typeof skill.shout === 'string' && skill.shout.trim()) {
+        await showBoardText({ kind: 'dialogue', speaker: en.name, subLabel: skill.name || skill.id, element: en.element, text: skill.shout });
+        en._shoutedSkillThisAction = true;
+      }
       showStageBanner(`${skill.name || skill.id}！`);
       addLog(`<span class="text-amber-300">[敵方技能] ${en.name}</span>：施放「${skill.name || skill.id}」`);
       // ③ 依 effects[] 順序執行（順序即語意）；逐項之間檢定玩家致死
@@ -1567,7 +1592,7 @@
           en.cdNow = en.cdMax; en.lunge = 1.0;
           if (state.player.hp <= 0) continue; // 玩家已被前面敵人擊倒：比照現行，本敵無實際動作
           // ①招式結算 → ②抽招 → ③施放 effects（回傳 false＝③致玩家死亡，中止整場敵方回合）
-          if (!enemyActionSteps(en)) return;
+          if (!(await enemyActionSteps(en))) return;
           // ④ 普通攻擊：段數＝hitCount＋Σ buffs.extraHits（僅 turns>0）
           let totalHits = en.hitCount;
           for (const b of en.buffs) { if (b && b.turns > 0 && typeof b.extraHits === 'number') totalHits += b.extraHits; }
@@ -1576,6 +1601,9 @@
             if (sk && sk.passive === true && Array.isArray(sk.effects)) {
               for (const ef of sk.effects) { if (ef && ef.kind === 'aliveCountAtkPct') passiveAtkEffects.push(ef); }
             }
+          }
+          if (!en._shoutedSkillThisAction && en.shouts && typeof en.shouts.beforeAttack === 'string' && en.shouts.beforeAttack.trim()) {
+            await showBoardText({ kind: 'dialogue', speaker: en.name, element: en.element, text: en.shouts.beforeAttack });
           }
           for (let h = 1; h <= totalHits; h++) {
             if (state.player.hp <= 0) break;
@@ -1703,10 +1731,22 @@
         await waitFxIdle(); // 等本波特效全部播完再進下一波
         // 先清結算旗標再 loadWave：loadWave 內部的 updateHud 才會把主動技按鈕渲染為可按，
         // 否則會出現「氣已滿、提示可施放，但按鈕停留在 disabled 按不動」的過波卡頓
+        // S3：本波清除旁白（特效等待之後、清旗標之前，維持鎖定）
+        await showNarrativeText(state.currentDungeon.waves[state.waveIndex].clearText);
         state.isAnimating = false; state.phase = 'idle';
         loadWave(state.waveIndex + 1);
         updateHud();
-      } else { state.isAnimating = false; state.phase = 'victory'; playVictorySound(); showResult(true); }
+        // S3：loadWave 已把 waveIndex 推進到下一波；重新上鎖再播下一波開場，文本全播完才解鎖
+        state.isAnimating = true; state.phase = 'resolving';
+        await showWaveIntroSequence(state.currentDungeon.waves[state.waveIndex]);
+        state.isAnimating = false; state.phase = 'idle';
+        updateHud();
+      } else {
+        // S3：最終波依序播本波 clearText 與關卡 endingText，之後才進勝利結算
+        await showNarrativeText(state.currentDungeon.waves[state.waveIndex].clearText);
+        await showNarrativeText(state.currentDungeon.endingText);
+        state.isAnimating = false; state.phase = 'victory'; playVictorySound(); showResult(true);
+      }
     }
 
     function showResult(win) {

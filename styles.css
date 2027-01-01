@@ -112,6 +112,35 @@ html, body {
   box-shadow: 0 24px 70px rgba(0,0,0,0.92);
 }
 
+/* 敵方喊話改版計畫 S2a：盤面覆蓋層（narrative overlay）。
+   初始帶 .hidden（display:none !important）蓋過 display:flex，JS 移除 hidden 即顯示。 */
+#narrative-overlay {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10,12,16,0.88); padding: 14px;
+}
+#narrative-panel {
+  width: 100%; height: 100%; max-width: 460px;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--gold); border-radius: 14px;
+  background: #12151c; padding: 14px; gap: 10px;
+}
+#narrative-speaker {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--parchment);
+}
+#narrative-speaker-chip {
+  width: 10px; height: 10px; border-radius: 3px;
+  display: inline-block; border: 1px solid rgba(255,255,255,0.35); flex-shrink: 0;
+}
+#narrative-text {
+  flex: 1; overflow-y: auto; margin: 0;
+  font-family: 'Noto Serif TC', serif; font-size: 15px; line-height: 1.8;
+  color: var(--parchment); white-space: pre-wrap;
+}
+#narrative-continue-btn { align-self: flex-end; }
+#narrative-continue-btn:disabled { opacity: 0.45; }
+
 #toast {
   position: fixed; bottom: 22px; left: 50%;
   transform: translateX(-50%) translateY(18px);
