@@ -6,5 +6,6 @@
 window.JX3_DUNGEON_FILES = [
   'sancai.js',
   'kongwufeng.js',
-  'tiangongfang.js'
+  'tiangongfang.js',
+  'fankong.js'
 ];
