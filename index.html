@@ -863,6 +863,7 @@
       // S5 rotateAffix 輪換檢查點（位置固定：禪那回血之後、消除迴圈之前）
       // R3 劍意合併閘門：正確 tag 存活種數 <2 → 清 affix_*、本波停止輪換（冪等）
       enforceWaveAffixAliveGate();
+      enforceLastAliveMergeBuffs(); // R6 劍意合併授予檢查點（位置固定：enforceWaveAffixAliveGate 之後、rotateWaveAffixIfNeeded 之前）
       rotateWaveAffixIfNeeded();
 
       while (true) {
@@ -1284,14 +1285,14 @@
       const w = document.getElementById('battle-stage-wrap').clientWidth || 420, h = document.getElementById('battle-stage-wrap').clientHeight || 240;
       const isMainTarget = idx === state.targetEnemyIndex;
       /* ---- 目標修正：僅玩家具 targetAffix 狀態（任一 statuses 項帶 targetAffix.correctTag）時啟用；舊關卡無狀態零漂移 ----
-       * 陣營 tag 集合判定順序：①狀態自帶 targetAffix.affixTags ②state.waveAffixTags ③缺省 ['king_sword','saint_sword']；再併入 correctTag。 */
+       * 陣營 tag 集合判定順序：①狀態自帶 targetAffix.affixTags ②state.waveAffixTags ③缺省 []（空集合，R6：舊雙劍缺省已移除，正式來源為 ①affixTags／②waveAffixTags）；再併入 correctTag。 */
       const p = state.player || {};
       const affixSt = (Array.isArray(p.statuses) ? p.statuses.find(st => st && st.targetAffix && st.targetAffix.correctTag) : null) || null;
       let affixMult = 1, wrongTarget = false;
       if (affixSt) {
         const enTags = Array.isArray(en.tags) ? en.tags : [];
         const correctTag = affixSt.targetAffix.correctTag;
-        let factionTags = Array.isArray(affixSt.targetAffix.affixTags) ? affixSt.targetAffix.affixTags : (Array.isArray(state.waveAffixTags) ? state.waveAffixTags : ['king_sword', 'saint_sword']);
+        let factionTags = Array.isArray(affixSt.targetAffix.affixTags) ? affixSt.targetAffix.affixTags : (Array.isArray(state.waveAffixTags) ? state.waveAffixTags : []);
         if (!factionTags.includes(correctTag)) factionTags = factionTags.concat([correctTag]);
         if (enTags.includes(correctTag)) affixMult = 2; // 正確命中：傷害×2（浮字顯示修正後數字）
         else if (enTags.some(t => factionTags.includes(t))) wrongTarget = true; // 帶其他陣營 tag＝錯誤目標
@@ -1435,6 +1436,38 @@
       const idx = en.buffs.findIndex(b => b && b.id === buff.id);
       if (idx >= 0) en.buffs[idx] = buff; else en.buffs.push(buff);
     }
+    /* R6 劍意合併授予（lastAliveAtkBuff 執行語意，唯一呼叫點：resolveTurn 起始、enforceWaveAffixAliveGate 之後）：
+     * 逐存活且未授予（latch _lastAliveGranted，loadWave 初始化／respawnMissing 重置）的敵人，
+     * 依序找第一個 passive===true 技能內的 lastAliveAtkBuff 效果（多效果取第一個符合者，本期語意）；
+     * 正確 tag 存活數 ≤ 上限（maxAlive，非數值則 1）且 atkPct>0 才授予（同 id 刷新不疊加，由 upsert 保證）；
+     * 條件未達或 atkPct 非正值不設 latch，下回合仍可檢查。授予於回合開始→當回合敵方階段即吃加成。 */
+    function enforceLastAliveMergeBuffs() {
+      if (!state.player || !Array.isArray(state.enemies)) return;
+      const w = document.getElementById('battle-stage-wrap').clientWidth || 420;
+      const h = document.getElementById('battle-stage-wrap').clientHeight || 240;
+      for (const en of state.enemies) {
+        if (!en || !en.alive || en._lastAliveGranted === true) continue;
+        if (!Array.isArray(en.skills)) continue;
+        let grantEf = null, grantSkill = null;
+        for (const sk of en.skills) {
+          if (!sk || sk.passive !== true || !Array.isArray(sk.effects)) continue;
+          grantEf = sk.effects.find(e => e && e.kind === 'lastAliveAtkBuff') || null;
+          if (grantEf) { grantSkill = sk; break; }
+        }
+        if (!grantEf) continue;
+        const aliveN = state.enemies.filter(e2 => e2.alive && Array.isArray(e2.tags) && e2.tags.includes(grantEf.tag)).length;
+        const cap = typeof grantEf.maxAlive === 'number' ? grantEf.maxAlive : 1;
+        if (aliveN > cap) continue; // 條件未達：不設 latch，下回合再檢
+        if (typeof grantEf.atkPct !== 'number' || grantEf.atkPct <= 0) continue; // atkPct 非正值：跳過且不設 latch
+        const turns = (typeof grantEf.durationTurns === 'number' && grantEf.durationTurns > 0) ? grantEf.durationTurns : 1;
+        en._lastAliveGranted = true;
+        enemyBuffUpsert(en, { id: grantSkill.id, name: grantSkill.name || grantSkill.id, atkPct: grantEf.atkPct, turns });
+        const gName = grantSkill.name || grantSkill.id;
+        addLog(`<span class="text-amber-300">[${gName}]</span>：${en.name} 攻擊 +${Math.round(grantEf.atkPct * 100)}%（${turns}T）`);
+        const fgG = enemyFloatGeom(state.enemies.indexOf(en), w, h, 17);
+        spawnFloatText(fgG.x, fgG.y - 42, `${gName}!`, '#f5d76e', fgG.size, fgG.cls); // 比照照護盾浮字 y-22 再上移一檔
+      }
+    }
     /* 步驟② 抽招：passive!==true、skillCdNow<=0、HP 門檻（hpBelow ≤／hpAbove ≥）通過者，
      * 依 weight（缺省 1）加權隨機抽 1；候選空回 null（跳過步驟③）。 */
     function enemyRollSkill(en) {
@@ -1556,6 +1589,7 @@
               e2.shield = 0;
               e2.shieldExpire = null;
               e2.buffs = [];
+              e2._lastAliveGranted = false; // R6: 重生重置授予 latch（en.buffs 已清空，授予旗標亦歸零）
               e2.acupoint = 0;
               e2.acupointTurns = 0;
               e2.atkDownStacks = 0;
@@ -1569,6 +1603,9 @@
             });
             break;
           }
+          case 'lastAliveAtkBuff':
+            addLog(`<span class="text-red-300">[組態警告]</span>：「${skill.name || skill.id}」非被動技能卻含 lastAliveAtkBuff，執行期已忽略（驗證器雙重防呆）`);
+            break;
           case 'aliveCountAtkPct':
             addLog(`<span class="text-red-300">[組態警告]</span>：「${skill.name || skill.id}」非被動技能卻含 aliveCountAtkPct，執行期已忽略（驗證器雙重防呆）`);
             break;
@@ -1705,7 +1742,7 @@
             if (!b) continue;
             b.turns = (typeof b.turns === 'number' ? b.turns : 0) - 1;
             if (b.turns > 0) keptBuffs.push(b);
-            else addLog(`<span class="text-[#cbbfa6]">[敵方增益到期]</span> ${en.name}「${b.id}」結束`);
+            else addLog(`<span class="text-[#cbbfa6]">[敵方增益到期]</span> ${en.name}「${b.name || b.id}」結束`);
           }
           en.buffs = keptBuffs;
         }
