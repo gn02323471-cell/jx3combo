@@ -48,16 +48,16 @@ JX3Dungeons.register({
       "enemies": [
         {
           "id": "fk_4a", "name": "王者劍意", "element": "metal", "hp": 25000, "atk": 480, "cd": 2, "initCd": 2, "hitCount": 1, "isBoss": false, "spriteId": "enemy_blade",
-          "tags": ["king_sword", "sword"],
+          "tags": ["king_intent", "sword_intent"],
           "skills": [
-            { "id": "jianyi_king", "name": "劍意合併", "passive": true, "effects": [ { "kind": "aliveCountAtkPct", "tag": "sword", "pctPerUnit": 0.3 } ] }
+            { "id": "jianyi_king", "name": "劍意合併", "passive": true, "effects": [ { "kind": "lastAliveAtkBuff", "tag": "sword_intent", "maxAlive": 1, "atkPct": 1.0, "durationTurns": 2 } ] }
           ]
         },
         {
           "id": "fk_4b", "name": "聖者劍意", "element": "wood", "hp": 25000, "atk": 480, "cd": 2, "initCd": 2, "hitCount": 1, "isBoss": false, "spriteId": "enemy_mech",
-          "tags": ["saint_sword", "sword"],
+          "tags": ["saint_intent", "sword_intent"],
           "skills": [
-            { "id": "jianyi_saint", "name": "劍意合併", "passive": true, "effects": [ { "kind": "aliveCountAtkPct", "tag": "sword", "pctPerUnit": 0.3 } ] }
+            { "id": "jianyi_saint", "name": "劍意合併", "passive": true, "effects": [ { "kind": "lastAliveAtkBuff", "tag": "sword_intent", "maxAlive": 1, "atkPct": 1.0, "durationTurns": 2 } ] }
           ]
         }
       ],
@@ -65,8 +65,8 @@ JX3Dungeons.register({
         {
           "id": "fk4_rotate", "kind": "rotateAffix", "intervalTurns": 3, "durationTurns": 3,
           "options": [
-            { "stateId": "king", "correctTag": "king_sword" },
-            { "stateId": "saint", "correctTag": "saint_sword" }
+            { "stateId": "king", "correctTag": "king_intent" },
+            { "stateId": "saint", "correctTag": "saint_intent" }
           ]
         }
       ]
