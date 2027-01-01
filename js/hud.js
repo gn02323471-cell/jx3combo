@@ -123,7 +123,8 @@
         if (typeof st.cleanseOnHealPct === 'number') stTips.push(`當回合回血 ≥ ${Math.round(st.cleanseOnHealPct * 100)}% 解除`);
         if (st.targetAffix && typeof st.targetAffix.correctTag === 'string' && st.targetAffix.correctTag) {
           const tag = st.targetAffix.correctTag;
-          const tagName = tag.indexOf('king') >= 0 ? '王者劍' : (tag.indexOf('saint') >= 0 ? '聖者劍' : tag);
+          const byTagName = (typeof enemyNameByTag === 'function') ? enemyNameByTag(tag) : null;
+          const tagName = byTagName || stName || tag;
           stTips.push(`攻擊 ${tagName} 傷害+100%，攻錯目標轉補血`);
         }
         res.push(pill(stLabel, stCls, stTips.join('；') || undefined));
@@ -176,7 +177,7 @@
             for (const ef of sk.effects) {
               if (!ef || ef.kind !== 'aliveCountAtkPct') continue;
               const aliveN = state.enemies.filter(e2 => e2 && e2.alive && Array.isArray(e2.tags) && e2.tags.includes(ef.tag)).length;
-              st.push(`劍意合併 +${Math.round((typeof ef.pctPerUnit === 'number' ? ef.pctPerUnit : 0) * aliveN * 100)}%`);
+              st.push(`${sk.name || sk.id} +${Math.round((typeof ef.pctPerUnit === 'number' ? ef.pctPerUnit : 0) * aliveN * 100)}%`);
             }
           }
         }

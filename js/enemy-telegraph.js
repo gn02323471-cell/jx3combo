@@ -65,7 +65,7 @@ function enemySkillKindSummary(skill) {
   const labelMap = {
     extraHits: '追擊段', shield: '護盾', playerStatus: '異常',
     damagePlayerPctMaxHp: '真傷', respawnMissing: '召回',
-    selfBuff: '攻擊↑', aliveCountAtkPct: '合併'
+    selfBuff: '攻擊↑', aliveCountAtkPct: '合併', lastAliveAtkBuff: '合併'
   };
   const parts = [];
   for (const ef of skill.effects) {

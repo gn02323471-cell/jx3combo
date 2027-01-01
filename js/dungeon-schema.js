@@ -11,7 +11,8 @@
   const TAG_PATTERN = /^[a-z0-9][a-z0-9_-]{0,29}$/;
   const EFFECT_KINDS = [
     'extraHits', 'selfBuff', 'shield', 'playerStatus',
-    'damagePlayerPctMaxHp', 'respawnMissing', 'aliveCountAtkPct'
+    'damagePlayerPctMaxHp', 'respawnMissing', 'aliveCountAtkPct',
+    'lastAliveAtkBuff'
   ];
   const CLEAR_WHEN_VALUES = ['all', 'boss'];
 
@@ -199,6 +200,18 @@
         if (ef.tag !== undefined) out.tag = ef.tag;
         if (ef.pctPerUnit !== undefined) out.pctPerUnit = ef.pctPerUnit;
         if (!skillPassive) add(`${ep}.kind`, 'aliveCountAtkPct 只能用在 passive 為 true 的技能');
+        break;
+      }
+      case 'lastAliveAtkBuff': {
+        validateTagValue(`${ep}.tag`, ef.tag, add);
+        if (!isPositiveNumber(ef.atkPct)) add(`${ep}.atkPct`, '攻擊加成必須是大於 0 的數值');
+        if (!isIntegerInRange(ef.durationTurns, 1, 10)) add(`${ep}.durationTurns`, '持續回合必須是 1～10 的整數');
+        if (ef.maxAlive !== undefined && !isIntegerInRange(ef.maxAlive, 0, 10)) add(`${ep}.maxAlive`, '存活上限必須是 0～10 的整數');
+        if (ef.tag !== undefined) out.tag = ef.tag;
+        if (ef.atkPct !== undefined) out.atkPct = ef.atkPct;
+        if (ef.durationTurns !== undefined) out.durationTurns = ef.durationTurns;
+        if (ef.maxAlive !== undefined) out.maxAlive = ef.maxAlive;
+        if (!skillPassive) add(`${ep}.kind`, 'lastAliveAtkBuff 只能用在 passive 為 true 的技能');
         break;
       }
     }

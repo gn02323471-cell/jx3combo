@@ -37,6 +37,7 @@ function loadWave(idx) {
     en.skills = Array.isArray(e.skills) ? JSON.parse(JSON.stringify(e.skills)) : [];
     en.skills.forEach(sk => { sk.skillCdNow = Math.max(0, Number(sk.initCd) || 0); });
     en.buffs = []; // {id, atkPct, extraHits, turns}
+    en._lastAliveGranted = false; // R6: lastAliveAtkBuff 每波仅授予一次的 latch（loadWave 每波重置；重生重置见 U4 respawnMissing）
     en.skipNextAct = false;
     en.telegraph = null; // R2 示警三態：{ref} 已定案招式／{ref:null} 已定案普攻／null 未預抽（由 planEnemyTelegraph 管理）
     return en;
@@ -100,6 +101,28 @@ function countAliveTagged(tagList) {
   return found.size;
 }
 
+/* R6-D4：以 tag 查同波次敵人名（不分存活：死亡敵人的 name/tags 仍在 state.enemies 中）。
+ * tag 非字串或 state.enemies 非陣列回 null；無 tag 相符且 name 為非空字串的敵人回 null。 */
+function enemyNameByTag(tag) {
+  if (typeof tag !== 'string' || !Array.isArray(state.enemies)) return null;
+  for (const en of state.enemies) {
+    if (!en || !Array.isArray(en.tags) || !en.tags.includes(tag)) continue;
+    if (typeof en.name === 'string' && en.name) return en.name;
+  }
+  return null;
+}
+
+/* R6-D4：rotateAffix option 顯示名解析：enemyNameByTag(correctTag) → stateId（非空字串）→ correctTag；
+ * op 為空或三段皆取不到回空字串（呼叫端自行處理退回）。 */
+function waveAffixOptionLabel(op) {
+  if (!op) return '';
+  const byTag = enemyNameByTag(op.correctTag);
+  if (byTag) return byTag;
+  if (typeof op.stateId === 'string' && op.stateId) return op.stateId;
+  if (typeof op.correctTag === 'string' && op.correctTag) return op.correctTag;
+  return '';
+}
+
 /* R3（劍意合併閘門）：目前波次有 rotateAffix 且「正確陣營 tag 存活種數 < 2」時，
  * 立刻清除玩家全部 affix_* 狀態（直接複用 removeWaveAffixStatuses）並令本波停止輪換
  * （state.waveAffixSuspended=true，rotateWaveAffixIfNeeded 開頭讀取）。冪等：已停止時
@@ -115,7 +138,8 @@ function enforceWaveAffixAliveGate() {
   if (n >= 2) return false;
   state.waveAffixSuspended = true;
   const removed = removeWaveAffixStatuses();
-  addLog(`<span class="text-amber-300">[劍意合併]</span>：正確陣營存活僅 ${n} 種 → 王者／聖者標記解除${removed > 0 ? `（清除 ${removed} 個）` : ''}，本波停止輪換`);
+  const affixLabels = rot.options.map(op => waveAffixOptionLabel(op)).filter(Boolean).join('／');
+  addLog(`<span class="text-amber-300">[劍意合併]</span>：正確陣營存活僅 ${n} 種${affixLabels ? ` → ${affixLabels}標記解除` : ''}${removed > 0 ? `（清除 ${removed} 個）` : ''}，本波停止輪換`);
   return true;
 }
 
@@ -141,12 +165,13 @@ function pickWaveAffixOption(options, exclTags) {
 
 /* 輪換／開場共用的狀態 def（applyPlayerStatus 白名單拷貝形狀）：
  * affixTags 必須巢狀放進 targetAffix（頂層欄位會被 applyPlayerStatus 丟棄；S3 判定①讀 targetAffix.affixTags）。
- * 顯示名：king→王者、saint→聖者，其餘 stateId 直呼其名（HUD 顯示於 S6）。 */
+ * 顯示名：waveAffixOptionLabel(op)（correctTag 查同波次敵人名 → stateId → correctTag），
+ * 空值退回 'affix_' + stateId（HUD 顯示於 S6）。 */
 function buildWaveAffixStatusDef(rot, op) {
   const stateId = (typeof op.stateId === 'string' && op.stateId) ? op.stateId : op.correctTag;
   return {
     id: 'affix_' + stateId,
-    name: stateId === 'king' ? '王者' : (stateId === 'saint' ? '聖者' : stateId),
+    name: waveAffixOptionLabel(op) || ('affix_' + stateId),
     targetAffix: {
       correctTag: op.correctTag,
       affixTags: rot.options.map(o => o && o.correctTag).filter(t => typeof t === 'string')
@@ -184,6 +209,6 @@ function rotateWaveAffixIfNeeded() {
   const removed = removeWaveAffixStatuses();
   state.waveAffixLastTag = op.correctTag;
   applyPlayerStatus(buildWaveAffixStatusDef(rot, op), 'wave');
-  const newName = op.stateId === 'king' ? '王者' : (op.stateId === 'saint' ? '聖者' : (op.stateId || op.correctTag));
+  const newName = waveAffixOptionLabel(op);
   addLog(`<span class="text-amber-300">[輪換 rotateAffix]</span>：${oldName || '無'} → <b>${newName}</b>（波次回合 ${state.waveTurnCount}／間隔 ${interval}，取代舊狀態 ${removed} 個）`);
 }

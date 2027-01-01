@@ -94,6 +94,11 @@
           return `召回已倒下【${ef.tag}】：HP 全滿、冷卻重置、本回合不行動`;
         case 'aliveCountAtkPct':
           return `被動：攻擊乘 (1 + ${pctInt(ef.pctPerUnit)}% × 存活【${ef.tag}】數)，逐段當下計算，本招不會被抽中施放`;
+        case 'lastAliveAtkBuff': {
+          const tagLabel = (typeof enemyNameByTag === 'function') ? enemyNameByTag(ef.tag) : null;
+          const label = tagLabel || ef.tag;
+          return `被動：每回合開始檢查，場上存活【${label}】數 ≤ ${num(ef.maxAlive, 1)} 時，持有者攻擊 +${pctInt(ef.atkPct)}%（持續 ${num(ef.durationTurns, 1)}T）；每隻僅授予一次（重生後重置），本招不會被抽中施放`;
+        }
         default:
           return `效果 ${ef && ef.kind ? ef.kind : '未知'}（說明未定義）`;
       }
@@ -118,6 +123,7 @@
       if (hasKind('shield')) answers.push('應對：在盾到期結算前打掉護盾可避免結算效果。');
       if (hasKind('playerStatus') && allEf.some(ef => ef.kind === 'playerStatus' && typeof ef.cleanseOnHealPct === 'number')) answers.push('應對：單回合湊足累計回血可解除異常。');
       if (hasKind('extraHits') || hasKind('selfBuff')) answers.push('應對：該回合攻擊段數/攻擊力上升，預留保命資源。');
+      if (hasKind('lastAliveAtkBuff')) answers.push('應對：暈眩可順延持有者出手，但加成不會凍結、照常遞減；看準技能冷卻讓其出手落在加成到期後最有效。');
       // 5. 本波標記列（僅 rotateAffix 波次；waveAffixSuspended 為 R3 前向相容顯示）
       let waveLine = '';
       const rot = (state.currentDungeon && typeof getWaveRotateEffect === 'function')
@@ -129,12 +135,13 @@
         const affixName = affixSt ? (affixSt.name || affixSt.id) : '無';
         const correctTag = (affixSt && affixSt.targetAffix && typeof affixSt.targetAffix.correctTag === 'string')
           ? affixSt.targetAffix.correctTag : (state.waveAffixLastTag || '—');
+        const nameByTag = t => ((typeof enemyNameByTag === 'function') ? enemyNameByTag(t) : null) || t;
         const aliveParts = rot.options.map(op => {
           const tag = op && op.correctTag;
           const n = state.enemies.filter(e2 => e2 && e2.alive && Array.isArray(e2.tags) && e2.tags.includes(tag)).length;
-          return `【${tag}】×${n}`;
+          return `【${nameByTag(tag)}】×${n}`;
         }).join('、');
-        waveLine = `本波標記：目前持有「${affixName}」；攻擊【${correctTag}】2 倍傷害，單體攻錯轉為補血、範圍攻錯無傷害；目前存活${aliveParts}`
+        waveLine = `本波標記：目前持有「${affixName}」；攻擊【${nameByTag(correctTag)}】2 倍傷害，單體攻錯轉為補血、範圍攻錯無傷害；目前存活${aliveParts}`
           + (state.waveAffixSuspended === true ? '（輪換已因僅剩單一陣營停止）' : '');
       }
       // 2.＋3.＋6. 逐招列（全部技能含 passive；預告同物件才加 ★）
